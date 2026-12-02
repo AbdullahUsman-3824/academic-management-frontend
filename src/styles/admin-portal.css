@@ -1145,3 +1145,134 @@
     font-size: 10px;
   }
 }
+
+
+/* ---------- Result management (Course Allocation → Manage Results / View History) ---------- */
+.admin-portal .result-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
+}
+.admin-portal .result-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.admin-portal .result-filter .select { min-width: 190px; }
+.admin-portal .result-filter--wide { flex: 1; min-width: 240px; }
+.admin-portal .result-search {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 7px 10px;
+  font-size: 13px;
+  color: var(--ink);
+  background: #fff;
+  width: 100%;
+}
+.admin-portal .result-search:focus { outline: none; border-color: var(--green-800); }
+
+.admin-portal .result-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.admin-portal .result-row--selected td { background: var(--green-100); }
+.admin-portal .result-actions { border-top: 1px solid var(--line); }
+
+/* Pass / Fail segmented toggle */
+.admin-portal .pf-toggle { display: inline-flex; }
+.admin-portal .pf-toggle__btn {
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 5px 14px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.admin-portal .pf-toggle__btn:first-child { border-radius: 5px 0 0 5px; }
+.admin-portal .pf-toggle__btn:last-child { border-radius: 0 5px 5px 0; border-left: 0; }
+.admin-portal .pf-toggle__btn:hover:not(:disabled) { background: var(--green-100); }
+.admin-portal .pf-toggle__btn.is-pass {
+  background: var(--green-800);
+  border-color: var(--green-800);
+  color: #fff;
+}
+.admin-portal .pf-toggle__btn.is-fail {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+.admin-portal .pf-toggle__btn:disabled { cursor: not-allowed; opacity: 0.7; }
+
+/* Inline success / error banner */
+.admin-portal .result-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 14px 0;
+  padding: 9px 12px;
+  border-radius: 5px;
+  font-size: 13px;
+}
+.admin-portal .result-notice--success { background: var(--green-100); color: var(--green-800); }
+.admin-portal .result-notice--error { background: #fbe9e6; color: var(--red); }
+.admin-portal .result-notice__close {
+  background: none;
+  border: 0;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  color: inherit;
+}
+
+/* Student search suggestions */
+.admin-portal .result-suggestions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.admin-portal .result-suggestions li + li { border-top: 1px solid var(--line); }
+.admin-portal .result-suggestions button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 12px;
+  background: #fff;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.admin-portal .result-suggestions button:hover { background: var(--green-100); }
+
+/* Student-wise history: one block per semester */
+.admin-portal .result-semester { border-top: 1px solid var(--line); }
+.admin-portal .result-semester__head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 14px 4px;
+}
+.admin-portal .result-semester__head h3 {
+  margin: 0;
+  font-size: 15px;
+  color: var(--green-900);
+}
+
+@media (max-width: 768px) {
+  .admin-portal .result-filter { width: 100%; }
+  .admin-portal .result-filter .select { width: 100%; min-width: 0; }
+}
