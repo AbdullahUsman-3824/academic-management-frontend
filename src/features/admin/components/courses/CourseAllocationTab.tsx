@@ -1,48 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import AllocationFacultyModal from "./AllocationFacultyModal";
 import AllocationHistoryModal from "./AllocationHistoryModal";
-import ManageResultsPanel from "./results/ManageResultsPanel";
-import ResultHistoryPanel from "./results/ResultHistoryPanel";
 import {
   useCurrentSectionAllocations,
   useCurrentSessionGroups,
 } from "../../hooks/useCourseQueries";
 
-type AllocationView = "allocations" | "results" | "history";
-
-const VIEWS: ReadonlyArray<readonly [AllocationView, string]> = [
-  ["allocations", "Allocations"],
-  ["results", "Manage Results"],
-  ["history", "View History"],
-];
-
 export default function CourseAllocationTab() {
-  const [view, setView] = useState<AllocationView>("allocations");
-
-  return (
-    <>
-      <div className="tabs-row" role="tablist" aria-label="Course allocation views">
-        {VIEWS.map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={view === key}
-            className={`tab-btn${view === key ? " active" : ""}`}
-            onClick={() => setView(key)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      {view === "allocations" && <AllocationsView />}
-      {view === "results" && <ManageResultsPanel />}
-      {view === "history" && <ResultHistoryPanel />}
-    </>
-  );
+  return <AllocationsView />;
 }
 
-// Existing allocation screen — unchanged, only renamed.
 function AllocationsView() {
   const [sectionId, setSectionId] = useState("");
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);

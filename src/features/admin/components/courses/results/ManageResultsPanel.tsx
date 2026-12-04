@@ -16,7 +16,11 @@ import { useClassCourseSelection } from "./useClassCourseSelection";
 const errorMessage = (error: unknown, fallback: string) =>
   error instanceof Error ? error.message : fallback;
 
-export default function ManageResultsPanel() {
+export default function ManageResultsPanel({
+  onPreviewHistory,
+}: {
+  onPreviewHistory: () => void;
+}) {
   const selection = useClassCourseSelection();
   const [notice, setNotice] = useState<NoticeState | null>(null);
   const dismissNotice = useCallback(() => setNotice(null), []);
@@ -25,8 +29,17 @@ export default function ManageResultsPanel() {
 
   return (
     <>
-      <div className="card-head">
-        <ClassCourseFilters selection={selection} showCourseStatus />
+      <div className="card-head" style={{ alignItems: "flex-end" }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <ClassCourseFilters selection={selection} showCourseStatus />
+        </div>
+        <button
+          type="button"
+          className="btn secondary"
+          onClick={onPreviewHistory}
+        >
+          Preview Results History
+        </button>
       </div>
 
       <ResultNotice notice={notice} onDismiss={dismissNotice} />

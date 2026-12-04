@@ -23,14 +23,14 @@ type CurriculumSemesterDraft = {
 };
 
 type PendingConfirmation =
-  | { type: "remove-course"; courseId: string }
+  | { type: "remove-course"; semesterId: string; courseId: string }
   | { type: "discard-draft" };
 
 export default function BatchCurriculumTab() {
   const [batchId, setBatchId] = useState("");
-  const [selectedSemester, setSelectedSemester] = useState(1);
-  const [showCoursePicker, setShowCoursePicker] = useState(false);
-  const [showCopyModal, setShowCopyModal] = useState(false);
+  // Which semester section opened the Add Course / Copy From dialog.
+  const [pickerSemesterId, setPickerSemesterId] = useState<string | null>(null);
+  const [copySemesterId, setCopySemesterId] = useState<string | null>(null);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [pendingConfirmation, setPendingConfirmation] =
     useState<PendingConfirmation | null>(null);
@@ -54,15 +54,23 @@ export default function BatchCurriculumTab() {
     }
   }, [batchId, batches]);
 
-  const semester = curriculum?.semesters.find(
-    (item) => item.semesterNumber === selectedSemester,
+  const creditsOf = (item: BatchCurriculumSemester) =>
+    getSemesterCourses(item, courseDrafts[item.semesterId]).reduce(
+      (total, course) => total + course.creditHours,
+      0,
+    );
+  const pickerSemester = curriculum?.semesters.find(
+    (item) => item.semesterId === pickerSemesterId,
   );
-  const semesterCourses = semester
-    ? getSemesterCourses(semester, courseDrafts[semester.semesterId])
+  const pickerCourses = pickerSemester
+    ? getSemesterCourses(pickerSemester, courseDrafts[pickerSemester.semesterId])
     : [];
-  const totalCredits = useMemo(
-    () => semesterCourses.reduce((total, course) => total + course.creditHours, 0),
-    [semesterCourses],
+  const pickerCredits = pickerCourses.reduce(
+    (total, course) => total + course.creditHours,
+    0,
+  );
+  const copySemester = curriculum?.semesters.find(
+    (item) => item.semesterId === copySemesterId,
   );
   const changedSemesters = useMemo(
     () =>
@@ -74,15 +82,14 @@ export default function BatchCurriculumTab() {
     [courseDrafts, curriculum],
   );
   const hasInvalidDraft = changedSemesters.some((item) => {
-    const credits = getSemesterCourses(
-      item,
-      courseDrafts[item.semesterId],
-    ).reduce((total, course) => total + course.creditHours, 0);
+    const credits = creditsOf(item);
     return credits < item.minCredits || credits > item.maxCredits;
   });
 
   const addCourseToSemester = (course: Course) => {
+    const semester = pickerSemester;
     if (!semester || semester.isLocked) return;
+    const totalCredits = pickerCredits;
     const currentDraft = courseDrafts[semester.semesterId] ?? emptySemesterDraft();
     const isInOriginal = semester.courses.some(
       (item) => item.courseId === course.id,
@@ -130,12 +137,22 @@ export default function BatchCurriculumTab() {
     });
   };
 
-  const requestRemoveCourse = (courseId: string) => {
-    if (!semester || semester.isLocked) return;
-    setPendingConfirmation({ type: "remove-course", courseId });
+  const requestRemoveCourse = (
+    semester: BatchCurriculumSemester,
+    courseId: string,
+  ) => {
+    if (semester.isLocked) return;
+    setPendingConfirmation({
+      type: "remove-course",
+      semesterId: semester.semesterId,
+      courseId,
+    });
   };
 
-  const removeCourse = (courseId: string) => {
+  const removeCourse = (semesterId: string, courseId: string) => {
+    const semester = curriculum?.semesters.find(
+      (item) => item.semesterId === semesterId,
+    );
     if (!semester || semester.isLocked) return;
     setSaveMessage(null);
     setCourseDrafts((current) => {
@@ -284,7 +301,7 @@ export default function BatchCurriculumTab() {
     if (!confirmation) return;
     setPendingConfirmation(null);
     if (confirmation.type === "remove-course") {
-      removeCourse(confirmation.courseId);
+      removeCourse(confirmation.semesterId, confirmation.courseId);
     } else {
       discardDraft();
     }
@@ -292,6 +309,7 @@ export default function BatchCurriculumTab() {
 
   return (
     <>
+      {/* Batch-level row: selector + actions that apply to the whole batch */}
       <div
         className="card-head"
         style={{
@@ -315,9 +333,10 @@ export default function BatchCurriculumTab() {
             value={batchId}
             onChange={(event) => {
               setBatchId(event.target.value);
-              setSelectedSemester(1);
               setCourseDrafts({});
               setSaveMessage(null);
+              setPickerSemesterId(null);
+              setCopySemesterId(null);
             }}
             style={{
               padding: "6px 10px",
@@ -332,31 +351,58 @@ export default function BatchCurriculumTab() {
               </option>
             ))}
           </select>
-          {semester && (
-            <span
-              className={`status ${semester.isLocked ? "inactive" : "upcoming"}`}
-            >
-              {semester.isLocked ? "Locked" : "Upcoming"}
-            </span>
-          )}
+        </div>
+        <div
+          style={{
+            display: "flex",
+            gap: 8,
+            flexWrap: "wrap",
+            marginLeft: "auto",
+          }}
+        >
+          <button
+            type="button"
+            className="btn secondary"
+            disabled={saveCurriculum.isPending || changedSemesters.length === 0}
+            onClick={requestDiscardDraft}
+          >
+            Discard All Changes
+          </button>
+          <button
+            type="button"
+            className="btn"
+            disabled={
+              saveCurriculum.isPending ||
+              hasInvalidDraft ||
+              changedSemesters.length === 0
+            }
+            onClick={saveDraft}
+          >
+            {saveCurriculum.isPending ? "Saving..." : "Save Curriculum"}
+          </button>
         </div>
       </div>
 
-      <div
-        className="tabs-row"
-        style={{ borderBottom: "1px solid var(--line)" }}
-      >
-        {(curriculum?.semesters ?? []).map((item) => (
-          <button
-            key={item.semesterNumber}
-            type="button"
-            className={`tab-btn${selectedSemester === item.semesterNumber ? " active" : ""}`}
-            onClick={() => setSelectedSemester(item.semesterNumber)}
-          >
-            Semester {item.semesterNumber}
-          </button>
-        ))}
-      </div>
+      {saveMessage && (
+        <div
+          className="card-body"
+          role={saveMessage === "Curriculum saved." ? "status" : "alert"}
+          style={{
+            color:
+              saveMessage === "Curriculum saved."
+                ? "var(--green-800)"
+                : "var(--red)",
+          }}
+        >
+          {saveMessage}
+        </div>
+      )}
+      {hasInvalidDraft && (
+        <div className="card-body" role="alert" style={{ color: "var(--red)" }}>
+          One or more changed semesters are outside their credit limits. Adjust
+          the draft before saving.
+        </div>
+      )}
 
       {loadingCurriculum ? (
         <div className="card-body" style={{ color: "var(--ink-faint)" }}>
@@ -381,158 +427,183 @@ export default function BatchCurriculumTab() {
         <div className="card-body" style={{ color: "var(--ink-faint)" }}>
           No curriculum has been created for this batch.
         </div>
-      ) : semester ? (
-        <>
-          <div
-            className="card-head"
-            style={{
-              borderBottom: "1px solid var(--line)",
-              gap: 12,
-              flexWrap: "wrap",
-            }}
-          >
-            <span className="meta">
-              {semesterCourses.length} courses · {totalCredits} /{" "}
-              {semester.maxCredits} credit hours
-            </span>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {!semester.isLocked && (
-                <>
-                  <button
-                    type="button"
-                    className="btn secondary"
-                    disabled={loadingBatches || !batches}
-                    onClick={() => setShowCopyModal(true)}
-                  >
-                    Copy From
-                  </button>
-                  <button
-                    type="button"
-                    className="btn"
-                    onClick={() => setShowCoursePicker(true)}
-                  >
-                    + Add Course
-                  </button>
-                </>
-              )}
-              {changedSemesters.length > 0 && (
-                <>
-                  <button
-                    type="button"
-                    className="btn secondary"
-                    disabled={saveCurriculum.isPending}
-                    onClick={requestDiscardDraft}
-                  >
-                    Discard All Changes
-                  </button>
-                  <button
-                    type="button"
-                    className="btn"
-                    disabled={saveCurriculum.isPending || hasInvalidDraft}
-                    onClick={saveDraft}
-                  >
-                    {saveCurriculum.isPending ? "Saving..." : "Save Curriculum"}
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-          {saveMessage && (
-            <div
-              className="card-body"
-              role={saveMessage === "Curriculum saved." ? "status" : "alert"}
+      ) : (
+        curriculum.semesters.map((semester, index) => {
+          const semesterCourses = getSemesterCourses(
+            semester,
+            courseDrafts[semester.semesterId],
+          );
+          const totalCredits = semesterCourses.reduce(
+            (total, course) => total + course.creditHours,
+            0,
+          );
+          const headingId = `curriculum-semester-${semester.semesterNumber}`;
+
+          return (
+            <section
+              key={semester.semesterId}
+              aria-labelledby={headingId}
               style={{
-                color:
-                  saveMessage === "Curriculum saved."
-                    ? "var(--green-800)"
-                    : "var(--red)",
+                borderTop: index > 0 ? "1px solid var(--line)" : undefined,
               }}
             >
-              {saveMessage}
-            </div>
-          )}
-          {hasInvalidDraft && (
-            <div className="card-body" role="alert" style={{ color: "var(--red)" }}>
-              One or more changed semesters are outside their credit limits.
-              Adjust the draft before saving.
-            </div>
-          )}
-          {semester.isLocked && (
-            <div className="card-body" style={{ color: "var(--ink-faint)" }}>
-              This semester has started and its curriculum is locked.
-            </div>
-          )}
-          {totalCredits > semester.maxCredits && (
-            <div className="card-body" style={{ color: "var(--red)" }}>
-              Credit-hour limit exceeded: maximum {semester.maxCredits} credits.
-            </div>
-          )}
-          {totalCredits < semester.minCredits && (
-            <div className="card-body" style={{ color: "var(--red)" }}>
-              Credit-hour minimum not met: at least {semester.minCredits} credits are required.
-            </div>
-          )}
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Code</th>
-                  <th>Course Name</th>
-                  <th>Credit Hours</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {semesterCourses.map((course) => (
-                  <tr key={course.courseId}>
-                    <td className="subj-title">{course.code}</td>
-                    <td>{course.name}</td>
-                    <td>{course.creditHours}</td>
-                    <td>
-                      {!semester.isLocked && (
-                        <button
-                          type="button"
-                          className="btn secondary"
-                          style={{ padding: "4px 10px", fontSize: 12 }}
-                          onClick={() => requestRemoveCourse(course.courseId)}
-                        >
-                          Remove
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-                {semesterCourses.length === 0 && (
-                  <tr>
-                    <td
-                      colSpan={4}
-                      style={{ textAlign: "center", color: "var(--ink-faint)" }}
+              {/* Semester-level row: heading + actions for this semester only */}
+              <div
+                className="card-head"
+                style={{ borderBottom: "1px solid var(--line)", gap: 12 }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    gap: 12,
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <h2 id={headingId}>Semester {semester.semesterNumber}</h2>
+                  <span
+                    className={`status ${semester.isLocked ? "inactive" : "upcoming"}`}
+                  >
+                    {semester.isLocked ? "Locked" : "Upcoming"}
+                  </span>
+                  <span className="meta">
+                    {semesterCourses.length} courses · {totalCredits} /{" "}
+                    {semester.maxCredits} credit hours
+                  </span>
+                </div>
+                {!semester.isLocked && (
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      className="btn secondary"
+                      style={{ padding: "4px 10px", fontSize: 12 }}
+                      disabled={loadingBatches || !batches}
+                      onClick={() => setCopySemesterId(semester.semesterId)}
                     >
-                      No courses have been added.
-                    </td>
-                  </tr>
+                      Copy From
+                    </button>
+                    <button
+                      type="button"
+                      className="btn secondary"
+                      style={{ padding: "4px 10px", fontSize: 12 }}
+                      onClick={() => setPickerSemesterId(semester.semesterId)}
+                    >
+                      + Add Course
+                    </button>
+                  </div>
                 )}
-              </tbody>
-            </table>
-          </div>
-        </>
-      ) : null}
+              </div>
 
-      {showCoursePicker && semester && (
+              {semester.isLocked && (
+                <div className="card-body" style={{ color: "var(--ink-faint)" }}>
+                  This semester has started and its curriculum is locked.
+                </div>
+              )}
+              {totalCredits > semester.maxCredits && (
+                <div className="card-body" style={{ color: "var(--red)" }}>
+                  Credit-hour limit exceeded: maximum {semester.maxCredits}{" "}
+                  credits.
+                </div>
+              )}
+              {totalCredits < semester.minCredits && (
+                <div className="card-body" style={{ color: "var(--red)" }}>
+                  Credit-hour minimum not met: at least {semester.minCredits}{" "}
+                  credits are required.
+                </div>
+              )}
+
+              <div className="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Code</th>
+                      <th>Course Name</th>
+                      <th>Credit Hours</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {semesterCourses.map((course) => (
+                      <tr key={course.courseId}>
+                        <td className="subj-title">{course.code}</td>
+                        <td>{course.name}</td>
+                        <td>{course.creditHours}</td>
+                        <td>
+                          {!semester.isLocked && (
+                            <button
+                              type="button"
+                              className="btn secondary"
+                              style={{
+                                padding: "4px 10px",
+                                fontSize: 12,
+                                color: "var(--red)",
+                              }}
+                              onClick={() =>
+                                requestRemoveCourse(semester, course.courseId)
+                              }
+                            >
+                              Remove
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                    {semesterCourses.length === 0 && (
+                      <tr>
+                        <td
+                          colSpan={4}
+                          style={{
+                            textAlign: "center",
+                            color: "var(--ink-faint)",
+                          }}
+                        >
+                          No courses have been added.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          );
+        })
+      )}
+
+      {pickerSemester && (
         <AddCurriculumCourseModal
-          semester={semester}
-          existingCourseIds={semesterCourses.map((course) => course.courseId)}
-          currentCredits={totalCredits}
+          semester={pickerSemester}
+          existingCourseIds={pickerCourses.map((course) => course.courseId)}
+          currentCredits={pickerCredits}
           onAddCourse={addCourseToSemester}
-          onClose={() => setShowCoursePicker(false)}
+          onClose={() => setPickerSemesterId(null)}
         />
       )}
-      {showCopyModal && curriculum && batches && (
+      {copySemester && batches && (
         <CopyCurriculumModal
           targetBatchId={batchId}
           batches={batches}
-          onApply={addCopiedCourses}
-          onClose={() => setShowCopyModal(false)}
+          // Scoped to the semester whose button was clicked: a single picked
+          // source semester lands here; "all semesters" keeps only the match.
+          onApply={(sourceSemesters) => {
+            const scoped =
+              sourceSemesters.length === 1
+                ? [
+                    {
+                      ...sourceSemesters[0],
+                      semesterNumber: copySemester.semesterNumber,
+                    },
+                  ]
+                : sourceSemesters.filter(
+                    (item) => item.semesterNumber === copySemester.semesterNumber,
+                  );
+            if (scoped.length === 0) {
+              return [
+                `The source batch has no Semester ${copySemester.semesterNumber}.`,
+              ];
+            }
+            return addCopiedCourses(scoped);
+          }}
+          onClose={() => setCopySemesterId(null)}
         />
       )}
       <ConfirmationDialog

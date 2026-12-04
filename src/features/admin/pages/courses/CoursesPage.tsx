@@ -3,17 +3,17 @@ import { useSearchParams } from "react-router-dom";
 import { useCourses } from "../../hooks/useCourseQueries";
 import CatalogTab from "../../components/courses/CatalogTab";
 import CourseForm from "../../components/courses/CourseForm";
-import CourseManagementOverview from "../../components/courses/CourseManagementOverview";
 import BatchCurriculumTab from "../../components/courses/BatchCurriculumTab";
 import CourseAllocationTab from "../../components/courses/CourseAllocationTab";
-import StudentEnrollmentsTab from "../../components/courses/StudentEnrollmentsTab";
+import CourseEnrollmentsTab from "../../components/courses/CourseEnrollmentsTab";
+import ResultsTab from "../../components/courses/results/ResultsTab";
 
 type MainTab =
-  | "overview"
   | "catalog"
   | "curriculum"
   | "allocations"
-  | "enrollments";
+  | "enrollments"
+  | "results";
 
 type CourseDialogState = {
   mode: "create" | "edit" | "view";
@@ -21,12 +21,14 @@ type CourseDialogState = {
 } | null;
 
 const TABS: ReadonlyArray<readonly [MainTab, string]> = [
-  ["overview", "Overview"],
   ["catalog", "Catalog"],
   ["curriculum", "Batch Curriculum"],
   ["allocations", "Course Allocation"],
-  ["enrollments", "Student Enrollments"],
+  ["enrollments", "Course Enrollments"],
+  ["results", "Results"],
 ];
+
+const DEFAULT_TAB: MainTab = "catalog";
 
 const isMainTab = (value: string | null): value is MainTab =>
   value !== null && TABS.some(([key]) => key === value);
@@ -34,11 +36,11 @@ const isMainTab = (value: string | null): value is MainTab =>
 export default function CoursesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get("tab");
-  const mainTab: MainTab = isMainTab(rawTab) ? rawTab : "overview";
+  const mainTab: MainTab = isMainTab(rawTab) ? rawTab : DEFAULT_TAB;
 
   const setMainTab = (tab: MainTab) => {
     const next = new URLSearchParams(searchParams);
-    if (tab === "overview") next.delete("tab");
+    if (tab === DEFAULT_TAB) next.delete("tab");
     else next.set("tab", tab);
     setSearchParams(next);
   };
@@ -66,7 +68,7 @@ export default function CoursesPage() {
           <h1>Course Management</h1>
           <div className="today">
             Operate the centralized catalog, batch curricula, faculty
-            allocations, and student enrollments.
+            allocations, course enrollments, and results.
           </div>
         </div>
         {mainTab === "catalog" && (
@@ -81,28 +83,20 @@ export default function CoursesPage() {
       </div>
 
       <div className="card">
-        <div
-          className="tabs-row"
-          role="tablist"
-          aria-label="Course management sections"
-        >
+        <nav className="acad-nav-tabs" role="tablist" aria-label="Course management sections">
           {TABS.map(([key, label]) => (
             <button
               key={key}
               type="button"
               role="tab"
               aria-selected={mainTab === key}
-              className={`tab-btn${mainTab === key ? " active" : ""}`}
+              className={`acad-nav-tab${mainTab === key ? " acad-nav-tab--active" : ""}`}
               onClick={() => setMainTab(key)}
             >
               {label}
             </button>
           ))}
-        </div>
-
-        {mainTab === "overview" && (
-          <CourseManagementOverview onNavigate={setMainTab} />
-        )}
+        </nav>
 
         {mainTab === "catalog" && (
           <CatalogTab
@@ -123,7 +117,8 @@ export default function CoursesPage() {
 
         {mainTab === "curriculum" && <BatchCurriculumTab />}
         {mainTab === "allocations" && <CourseAllocationTab />}
-        {mainTab === "enrollments" && <StudentEnrollmentsTab />}
+        {mainTab === "enrollments" && <CourseEnrollmentsTab />}
+        {mainTab === "results" && <ResultsTab />}
       </div>
 
       {courseDialog && (
