@@ -98,11 +98,11 @@ export default function CourseOfferingsList({
                 <span>Reappear: {course.counts?.reappear ?? 0}</span>
               </div>
 
-              <div className="action-row">
+              <div className="action-row" style={{ justifyContent: "flex-end" }}>
                 <button
                   type="button"
                   className="btn"
-                  style={{ flex: 1, justifyContent: "center" }}
+                  style={{ padding: "6px 14px", fontSize: 13 }}
                   disabled={!allocationId}
                   title={missingTitle}
                   onClick={() => allocationId && onView(allocationId)}
@@ -113,6 +113,7 @@ export default function CourseOfferingsList({
                   <button
                     type="button"
                     className="btn secondary"
+                    style={{ padding: "6px 14px", fontSize: 13 }}
                     disabled={!allocationId}
                     title={missingTitle}
                     onClick={() => allocationId && onAdd(allocationId)}
