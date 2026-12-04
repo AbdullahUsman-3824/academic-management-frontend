@@ -315,6 +315,7 @@ export default function BatchCurriculumTab() {
         style={{
           borderBottom: "1px solid var(--line)",
           gap: 12,
+          minHeight: 64,
           alignItems: "center",
         }}
       >
@@ -352,35 +353,34 @@ export default function BatchCurriculumTab() {
             ))}
           </select>
         </div>
-        <div
-          style={{
-            display: "flex",
-            gap: 8,
-            flexWrap: "wrap",
-            marginLeft: "auto",
-          }}
-        >
-          <button
-            type="button"
-            className="btn secondary"
-            disabled={saveCurriculum.isPending || changedSemesters.length === 0}
-            onClick={requestDiscardDraft}
+                {/* Only shown while there are unsaved changes */}
+        {changedSemesters.length > 0 && (
+          <div
+            style={{
+              display: "flex",
+              gap: 8,
+              flexWrap: "wrap",
+              marginLeft: "auto",
+            }}
           >
-            Discard All Changes
-          </button>
-          <button
-            type="button"
-            className="btn"
-            disabled={
-              saveCurriculum.isPending ||
-              hasInvalidDraft ||
-              changedSemesters.length === 0
-            }
-            onClick={saveDraft}
-          >
-            {saveCurriculum.isPending ? "Saving..." : "Save Curriculum"}
-          </button>
-        </div>
+            <button
+              type="button"
+              className="btn secondary"
+              disabled={saveCurriculum.isPending}
+              onClick={requestDiscardDraft}
+            >
+              Discard All Changes
+            </button>
+            <button
+              type="button"
+              className="btn"
+              disabled={saveCurriculum.isPending || hasInvalidDraft}
+              onClick={saveDraft}
+            >
+              {saveCurriculum.isPending ? "Saving..." : "Save Curriculum"}
+            </button>
+          </div>
+        )}
       </div>
 
       {saveMessage && (

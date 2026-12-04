@@ -65,22 +65,27 @@ export default function AllocationStudentsView({
   return (
     <>
       {/* 3.1 Course details */}
+      <div className="card-body" style={{ paddingBottom: 0 }}>
+        <button
+          type="button"
+          className="btn secondary"
+          style={{ padding: "4px 10px", fontSize: 12 }}
+          onClick={onBack}
+        >
+          ← Back
+        </button>
+      </div>
       <div className="card-head">
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <button type="button" className="btn secondary" onClick={onBack}>
-            ← Back
-          </button>
-          <div>
-            <h2>{allocation.course.name}</h2>
-            <div className="meta">
-              {allocation.course.code} · {allocation.course.creditHours} credit hrs ·{" "}
-              {allocation.faculty.name}
-            </div>
-            <div className="meta">
-              {allocation.academicSession.name} · Semester{" "}
-              {allocation.semester.number} · {allocation.section.batch.name} ·{" "}
-              {allocation.section.name}
-            </div>
+        <div>
+          <h2>{allocation.course.name}</h2>
+          <div className="meta">
+            {allocation.course.code} · {allocation.course.creditHours} credit hrs ·{" "}
+            {allocation.faculty.name}
+          </div>
+          <div className="meta">
+            {allocation.academicSession.name} · Semester{" "}
+            {allocation.semester.number} · {allocation.section.batch.name} ·{" "}
+            {allocation.section.name}
           </div>
         </div>
         <span className="status active">{totalEnrolled} Enrolled</span>
