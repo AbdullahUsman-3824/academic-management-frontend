@@ -32,7 +32,7 @@ export default function CourseManagementOverview({
     { label: "Allocated Classes", value: allocated, tab: "allocations" },
     { label: "Pending Allocations", value: pending, tab: "allocations" },
     {
-      label: "Total Student Enrollments",
+      label: "Total Course Enrollments",
       value: totalEnrollments,
       tab: "enrollments",
     },

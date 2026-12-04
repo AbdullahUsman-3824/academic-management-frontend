@@ -915,6 +915,9 @@
   margin-bottom: -1px; /* sit on top of the container border */
 }
 
+/* CoursesPage renders these tabs as <button>s (state-driven, not routes) */
+.admin-portal button.acad-nav-tab { font-family: inherit; }
+
 .admin-portal .acad-nav-tab:hover {
   color: var(--ink);
 }
