@@ -89,3 +89,67 @@ export interface StudentProfile {
   createdAt: string;
   updatedAt: string | null;
 }
+
+/* ---- Finance self-service (GET /finance/me/*) ---- */
+
+export interface StudentFeeInstallment {
+  id: string;
+  sequence: number;
+  amount: string;
+  fineAmount: string;
+  paidAmount: string;
+  dueDate: string;
+  status: string;
+}
+
+export interface StudentFeeRecordItem {
+  id: string;
+  planName: string | null;
+  semesterNumber: number | null;
+  sessionName: string | null;
+  totalAmount: string;
+  discountAmount: string;
+  fineAmount: string;
+  paidAmount: string;
+  netAmount: string;
+  outstanding: string;
+  dueDate: string;
+  status: string;
+  components: Array<{ name: string; amount: number }>;
+  installments: StudentFeeInstallment[];
+}
+
+/** GET /finance/me/fee-status */
+export interface StudentFeeStatus {
+  records: StudentFeeRecordItem[];
+  totals: { outstanding: string; paid: string; fine: string };
+}
+
+/** GET /finance/me/active-voucher */
+export interface StudentActiveVoucher {
+  id: string;
+  voucherNo: string;
+  amountDue: string;
+  fineAmount: string;
+  totalAmount: string;
+  validFrom: string;
+  validUntil: string;
+  installmentSequence: number | null;
+  semesterNumber: number | null;
+  sessionName: string | null;
+  snapshot: unknown;
+}
+
+/** GET /finance/me/fee-history */
+export interface StudentFeeHistoryItem {
+  id: string;
+  amount: string;
+  method: string;
+  status: string;
+  paidAt: string;
+  transactionRef: string | null;
+  bankName: string | null;
+  remarks: string | null;
+  installmentSequence: number | null;
+  voucherNo: string | null;
+}

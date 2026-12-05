@@ -17,6 +17,8 @@ import BatchDetail from "./pages/academics/batches/BatchDetail";
 import BatchEdit from "./pages/academics/batches/BatchEdit";
 import AcademicsSetupPage from "./pages/academics/AcademicsSetupPage";
 import CoursesPage from "./pages/courses/CoursesPage";
+import FinanceManagementPage from "../finance/pages/FinanceManagementPage";
+import ReportsPage from "../finance/pages/ReportsPage";
 
 export const adminRoutes = {
   layout: AdminLayout,
@@ -47,9 +49,30 @@ export const adminRoutes = {
     { path: "students/:id", element: <ViewStudentPage /> },
     { path: "students/:id/edit", element: <EditStudentPage /> },
     { path: "faculty", element: <FacultyManagementPage /> },
+    { path: "users", element: <Navigate to="/finance?tab=users" replace /> },
 
     { path: "courses", element: <CoursesPage /> },
     { path: "batch-courses", element: <Navigate to="/courses" replace /> },
 
+    {
+      path: "finance",
+      element: <FinanceManagementPage />,
+    },
+    {
+      path: "finance/fee-plans",
+      element: <Navigate to="/finance?tab=plans" replace />,
+    },
+    {
+      path: "finance/fee-records",
+      element: <Navigate to="/finance?tab=records" replace />,
+    },
+    {
+      path: "finance/scholarships",
+      element: <Navigate to="/finance?tab=scholarships" replace />,
+    },
+    {
+      path: "finance/reports",
+      element: <ReportsPage />,
+    },
   ],
 };

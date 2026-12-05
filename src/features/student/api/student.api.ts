@@ -1,15 +1,23 @@
 import apiClient from "../../../api/client";
 import type {
   ApiResponse,
+  StudentActiveVoucher,
   StudentBasicInfo,
   StudentDashboard,
   StudentCourseOption,
+  StudentFeeHistoryItem,
+  StudentFeeStatus,
   StudentMark,
   StudentMarksParams,
   StudentProfile,
 } from "../types/student.types";
 
 const BASE = "/students/me";
+const FINANCE_ME = "/finance/me";
+
+const apiBase = (): string =>
+  (import.meta as ImportMeta & { env: { VITE_API_BASE_URL?: string } }).env
+    .VITE_API_BASE_URL ?? "";
 
 /** GET /students/me */
 export const getMyBasicInfo = async (): Promise<StudentBasicInfo> => {
@@ -57,14 +65,33 @@ export const getMyResults = async (): Promise<unknown> => {
   return res.data?.data ?? null;
 };
 
-/** GET /students/me/fees (placeholder on the backend, no payload yet) */
-export const getMyFees = async (): Promise<unknown> => {
-  const res = await apiClient.get<ApiResponse<unknown> | undefined>(
-    `${BASE}/fees`,
+/** GET /finance/me/fee-status — own fee records + installments + totals */
+export const getMyFeeStatus = async (): Promise<StudentFeeStatus> => {
+  const res = await apiClient.get<ApiResponse<StudentFeeStatus>>(
+    `${FINANCE_ME}/fee-status`,
   );
-  // React Query forbids `undefined`, and the placeholder route has no body.
-  return res.data?.data ?? null;
+  return res.data.data;
 };
+
+/** GET /finance/me/active-voucher — the in-window challan, or null */
+export const getMyActiveVoucher = async (): Promise<StudentActiveVoucher | null> => {
+  const res = await apiClient.get<ApiResponse<StudentActiveVoucher | null>>(
+    `${FINANCE_ME}/active-voucher`,
+  );
+  return res.data.data ?? null;
+};
+
+/** GET /finance/me/fee-history — own payments */
+export const getMyFeeHistory = async (): Promise<StudentFeeHistoryItem[]> => {
+  const res = await apiClient.get<ApiResponse<StudentFeeHistoryItem[]>>(
+    `${FINANCE_ME}/fee-history`,
+  );
+  return res.data.data;
+};
+
+/** Absolute URL for printing the student's own challan (cookie auth). */
+export const myVoucherPrintUrl = (id: string): string =>
+  `${apiBase()}${FINANCE_ME}/vouchers/${id}/print`;
 
 /** GET /students/me/profile */
 export const getMyProfile = async (): Promise<StudentProfile> => {

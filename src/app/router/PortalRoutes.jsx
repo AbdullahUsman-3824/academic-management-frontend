@@ -3,13 +3,13 @@ import { usePortal } from "../providers/PortalContext";
 import { studentRoutes } from "../../features/student/routes";
 import { adminRoutes } from "../../features/admin/routes";
 import { facultyRoutes } from "../../features/faculty/routes";
-// import { financeRoutes } from "../../features/finance/routes";
+import { financeRoutes } from "../../features/finance/routes";
 
 const portalRoutes = {
   student: studentRoutes,
   admin: adminRoutes,
   faculty: facultyRoutes,
-  //   finance: financeRoutes,
+  finance: financeRoutes,
 };
 
 export function PortalRoutes() {

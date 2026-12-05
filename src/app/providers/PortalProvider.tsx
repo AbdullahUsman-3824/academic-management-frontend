@@ -12,7 +12,12 @@ export function PortalProvider() {
 
   const portalName = typeof user.portal === "string" ? user.portal.toLowerCase() : "";
 
-  if (portalName !== "admin" && portalName !== "student" && portalName !== "faculty") {
+  if (
+    portalName !== "admin" &&
+    portalName !== "student" &&
+    portalName !== "faculty" &&
+    portalName !== "finance"
+  ) {
     return <Navigate to="/login" replace />;
   }
 

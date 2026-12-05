@@ -15,6 +15,9 @@ import {
   MenuRounded as MenuIcon,
   CloseRounded as CloseIcon,
   BookmarksRounded as BatchCoursesIcon,
+  AccountBalanceRounded as FinanceIcon,
+  AssessmentRounded as ReportsIcon,
+  ManageAccountsRounded as UsersIcon,
 } from "@mui/icons-material";
 
 const navIcons: Record<string, ReactNode> = {
@@ -22,8 +25,11 @@ const navIcons: Record<string, ReactNode> = {
   [adminPaths.academics]: <SchoolIcon fontSize="small" />,
   [adminPaths.students]: <PeopleIcon fontSize="small" />,
   [adminPaths.faculty]: <BadgeIcon fontSize="small" />,
+  [adminPaths.users]: <UsersIcon fontSize="small" />,
   [adminPaths.courses]: <CoursesIcon fontSize="small" />,
   [adminPaths.batchCourses]: <BatchCoursesIcon fontSize="small" />,
+  [adminPaths.finance]: <FinanceIcon fontSize="small" />,
+  [adminPaths.financeReports]: <ReportsIcon fontSize="small" />,
 };
 
 function AdminLayout() {
@@ -88,7 +94,7 @@ function AdminLayout() {
           <NavLink
             key={item.path}
             to={item.path}
-            end={item.path === adminPaths.dashboard}
+            end={item.path === adminPaths.dashboard || item.path === adminPaths.finance}
             className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}
           >
             {navIcons[item.path]}

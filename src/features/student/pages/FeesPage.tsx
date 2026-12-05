@@ -1,50 +1,193 @@
-import { useStudentFees } from "../hooks/useStudentQueries";
+import { useStudentActiveVoucher, useStudentFeeHistory, useStudentFeeStatus } from "../hooks/useStudentQueries";
+import { myVoucherPrintUrl } from "../api/student.api";
+import type { StudentFeeRecordItem } from "../types/student.types";
+
+const money = (v: string | number | null | undefined) =>
+  Number(v ?? 0).toLocaleString("en-PK");
+const d10 = (v?: string | null) => (v ? String(v).slice(0, 10) : "—");
+
+const daysLeft = (until: string): number =>
+  Math.ceil((new Date(until).getTime() - Date.now()) / 86_400_000);
+
+const STATUS_LABEL: Record<string, string> = {
+  PENDING: "Pending",
+  PARTIAL: "Partially paid",
+  PAID: "Paid",
+  OVERDUE: "Overdue",
+  CANCELLED: "Cancelled",
+};
+
+function RecordCard({ r }: { r: StudentFeeRecordItem }) {
+  return (
+    <div className="card" style={{ marginBottom: 14 }}>
+      <div className="card-body">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
+          <div>
+            <strong>{r.planName ?? "Fee record"}</strong>
+            <div className="today">
+              {r.sessionName ?? "—"}
+              {r.semesterNumber != null ? ` · Semester ${r.semesterNumber}` : ""}
+              {` · Due ${d10(r.dueDate)}`}
+            </div>
+          </div>
+          <span className={`status ${r.status === "PAID" ? "active" : r.status === "OVERDUE" ? "inactive" : "pending"}`}>
+            {STATUS_LABEL[r.status] ?? r.status}
+          </span>
+        </div>
+
+        <table className="table" style={{ marginTop: 10 }}>
+          <tbody>
+            <tr><td>Total</td><td className="amount">{money(r.totalAmount)}</td></tr>
+            {Number(r.discountAmount) > 0 && (
+              <tr><td>Discount / scholarship</td><td className="amount">− {money(r.discountAmount)}</td></tr>
+            )}
+            {Number(r.fineAmount) > 0 && (
+              <tr><td>Late fine</td><td className="amount">+ {money(r.fineAmount)}</td></tr>
+            )}
+            <tr><td>Paid</td><td className="amount">{money(r.paidAmount)}</td></tr>
+            <tr><td><strong>Outstanding</strong></td><td className="amount"><strong>{money(r.outstanding)}</strong></td></tr>
+          </tbody>
+        </table>
+
+        {r.installments.length > 0 && (
+          <div className="table-scroll" style={{ marginTop: 10 }}>
+            <table className="table">
+              <thead>
+                <tr><th>Installment</th><th>Due date</th><th>Amount</th><th>Paid</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                {r.installments.map((i) => (
+                  <tr key={i.id}>
+                    <td>#{i.sequence}</td>
+                    <td>{d10(i.dueDate)}</td>
+                    <td className="amount">{money(Number(i.amount) + Number(i.fineAmount))}</td>
+                    <td className="amount">{money(i.paidAmount)}</td>
+                    <td>{STATUS_LABEL[i.status] ?? i.status}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 function FeesPage() {
-  // GET /students/me/fees — backend route is still a placeholder.
-  const { data, isLoading, isError } = useStudentFees();
+  const status = useStudentFeeStatus();
+  const voucher = useStudentActiveVoucher();
+  const history = useStudentFeeHistory();
 
-  const hasData =
-    data !== undefined &&
-    data !== null &&
-    !(Array.isArray(data) && data.length === 0);
+  const active = voucher.data;
 
   return (
     <>
       <div className="topbar">
         <div>
           <h1>Fees</h1>
-          <div className="today">
-            Fee status, active voucher, and payment history.
-          </div>
+          <div className="today">Your fee status, current challan and payment history.</div>
         </div>
       </div>
 
-      <div className="card">
-        <div className="card-body">
-          {isLoading ? (
-            <p className="page-placeholder__todo">Loading fee information…</p>
-          ) : isError ? (
-            <p className="page-placeholder__todo">
-              Unable to load fee information right now. Please try again later.
-            </p>
-          ) : !hasData ? (
-            <>
-              <span className="status pending">Not available yet</span>
-              <p className="page-placeholder__todo" style={{ marginTop: 10 }}>
-                Fee details and vouchers will appear here once they are
-                available.
-              </p>
-            </>
-          ) : (
-            // TODO: render the fees payload (and wire handlePrintVoucher to it)
-            // once the backend defines its shape
-            <pre style={{ fontSize: 12, overflow: "auto" }}>
-              {JSON.stringify(data, null, 2)}
-            </pre>
-          )}
+      {/* Active challan (only shown while its validity window is open) */}
+      {voucher.isLoading && <div className="empty-note">Loading challan…</div>}
+      {active && (
+        <div className="card" style={{ marginBottom: 14, borderColor: "#145c43" }}>
+          <div className="card-body">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: 10 }}>
+              <div>
+                <span className="status active">Active challan</span>
+                <h3 style={{ margin: "8px 0 2px" }}>{active.voucherNo}</h3>
+                <div className="today">
+                  Total payable <strong>PKR {money(active.totalAmount)}</strong>
+                  {active.installmentSequence != null ? ` · Installment #${active.installmentSequence}` : ""}
+                </div>
+              </div>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => window.open(myVoucherPrintUrl(active.id), "_blank")}
+              >
+                Print / Download challan
+              </button>
+            </div>
+            <div className="today" style={{ marginTop: 8 }}>
+              Valid {d10(active.validFrom)} → {d10(active.validUntil)}
+              {` · ${Math.max(0, daysLeft(active.validUntil))} day(s) left`}
+              {Number(active.fineAmount) > 0 && ` · includes fine PKR ${money(active.fineAmount)}`}
+            </div>
+          </div>
         </div>
-      </div>
+      )}
+      {voucher.data === null && !voucher.isLoading && (
+        <div className="card" style={{ marginBottom: 14 }}>
+          <div className="card-body">
+            <span className="status pending">No active challan</span>
+            <p style={{ marginTop: 8, color: "#6b7280" }}>
+              You currently have no challan within its validity window. If a payment is due, please collect
+              a challan from the Finance department.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Totals */}
+      {status.data && (
+        <div className="card" style={{ marginBottom: 14 }}>
+          <div className="card-body" style={{ display: "flex", gap: 28, flexWrap: "wrap" }}>
+            <div>
+              <div className="today">Total outstanding</div>
+              <strong style={{ fontSize: 20 }}>PKR {money(status.data.totals.outstanding)}</strong>
+            </div>
+            <div>
+              <div className="today">Total paid</div>
+              <strong style={{ fontSize: 20 }}>PKR {money(status.data.totals.paid)}</strong>
+            </div>
+            {Number(status.data.totals.fine) > 0 && (
+              <div>
+                <div className="today">Late fines</div>
+                <strong style={{ fontSize: 20 }}>PKR {money(status.data.totals.fine)}</strong>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Records */}
+      {status.isLoading && <div className="empty-note">Loading fee information…</div>}
+      {status.data && status.data.records.length === 0 && (
+        <div className="empty-note">No fee records have been assigned to you yet.</div>
+      )}
+      {status.data?.records.map((r) => <RecordCard key={r.id} r={r} />)}
+
+      {/* Payment history */}
+      {history.data && history.data.length > 0 && (
+        <div className="card">
+          <div className="card-body">
+            <h3 style={{ marginTop: 0 }}>Payment history</h3>
+            <div className="table-scroll">
+              <table className="table">
+                <thead>
+                  <tr><th>Date</th><th>Challan</th><th>Amount</th><th>Method</th><th>Status</th><th>Reference</th></tr>
+                </thead>
+                <tbody>
+                  {history.data.map((p) => (
+                    <tr key={p.id}>
+                      <td>{d10(p.paidAt)}</td>
+                      <td>{p.voucherNo ?? "—"}</td>
+                      <td className="amount">{money(p.amount)}</td>
+                      <td>{p.method}</td>
+                      <td>{p.status}</td>
+                      <td>{p.transactionRef ?? "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
