@@ -9,6 +9,7 @@ export interface User {
   id: string;
   username: string;
   portal: string; // "ADMIN" | "FACULTY" | "STUDENT" | "FINANCE"
+  permissions: string[];
 }
 
 export interface LoginResponse {

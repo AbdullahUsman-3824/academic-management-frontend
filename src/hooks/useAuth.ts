@@ -21,6 +21,8 @@ export const useAuth = () => {
   const loginMutation = useMutation({
     mutationFn: (data: LoginRequest) => login(data),
     onSuccess: (data) => {
+      // Prevent cached data from a previous account appearing after account switch.
+      queryClient.clear();
       // Save user in Redux
       dispatch(setUser(data.user));
 
@@ -51,15 +53,13 @@ export const useAuth = () => {
     mutationFn: logoutApi,
     onSuccess: () => {
       dispatch(clearUser());
-      queryClient.removeQueries({ queryKey: ["auth", "me"] });
-      queryClient.removeQueries({ queryKey: ["student"] });
+      queryClient.clear();
     },
     onError: () => {
       // Even if the network call fails, clear client-side state
       // so the user isn't stuck looking "logged in" in the UI.
       dispatch(clearUser());
-      queryClient.removeQueries({ queryKey: ["auth", "me"] });
-      queryClient.removeQueries({ queryKey: ["student"] });
+      queryClient.clear();
     },
   });
 
