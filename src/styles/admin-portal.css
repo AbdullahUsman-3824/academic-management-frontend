@@ -1279,3 +1279,87 @@
   .admin-portal .result-filter { width: 100%; }
   .admin-portal .result-filter .select { width: 100%; min-width: 0; }
 }
+
+/* ---------- Result management: bulk entry / preview / history ---------- */
+.admin-portal .result-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.admin-portal .result-kpis .kpi-card .kpi-value { overflow-wrap: anywhere; }
+.admin-portal .kpi-card--warn { border-color: #e6c36a; background: var(--gold-100); }
+.admin-portal .kpi-card--warn .kpi-value { color: var(--gold-700); }
+
+.admin-portal .result-import-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.admin-portal .result-finalize-btn { padding: 10px 22px; font-size: 14px; font-weight: 700; }
+.admin-portal .result-finalize-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.admin-portal .result-persist-notice {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 14px 0;
+}
+
+.admin-portal .result-expand-btn { padding: 4px 10px; font-size: 12px; }
+.admin-portal .result-course-row > td { background: #fafaf8; padding: 10px 18px 14px; }
+.admin-portal .result-courses { width: 100%; background: #fff; border: 1px solid var(--line); }
+.admin-portal .result-row--changed td { background: var(--gold-100); }
+.admin-portal .result-edit-cell { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.admin-portal .result-edited { font-size: 11px; font-weight: 700; color: var(--gold-700); text-transform: uppercase; }
+
+.admin-portal .result-dialog-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 0 0 16px;
+}
+.admin-portal .result-dialog-stats div {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+.admin-portal .result-dialog-stats dt { font-size: 11px; color: var(--ink-soft); }
+.admin-portal .result-dialog-stats dd { margin: 2px 0 0; font-size: 18px; font-weight: 700; color: var(--green-900); }
+
+/* ---------- Result management: secondary (pill) sub-navigation ---------- */
+.admin-portal .result-subnav {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 10px 18px;
+  background: #f6f6f4;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.admin-portal .result-subnav::-webkit-scrollbar { display: none; }
+.admin-portal .result-subnav__btn {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 16px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.admin-portal .result-subnav__btn:hover { background: #ebebe8; color: var(--ink); }
+.admin-portal .result-subnav__btn--active,
+.admin-portal .result-subnav__btn--active:hover {
+  background: var(--green-800);
+  border-color: var(--green-800);
+  color: #fff;
+}

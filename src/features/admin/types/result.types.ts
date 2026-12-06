@@ -1,100 +1,129 @@
-export type ResultStatus = "pass" | "fail";
-export type SemesterResultStatus = "active" | "closed";
+/** Backend result values. `null` on a course means "no result entered yet". */
+export type ResultValue = "PASS" | "FAIL";
 
-export interface ResultBatch {
+/** Standard success envelope used by the Results APIs. */
+export interface ApiEnvelope<T> {
+  success: boolean;
+  message?: string;
+  data: T;
+}
+
+export interface ResultAcademicSession {
   id: string;
   name: string;
 }
 
-export interface ResultSemester {
-  id: string;
-  number: number;
-  label: string;
-  /** "active" = current session, results editable. "closed" = session ended, read-only. */
-  status: SemesterResultStatus;
-  sessionName: string;
-}
-
-export interface ResultSection {
+// ── Eligible batches ─────────────────────────────────────────────────────────
+export interface EligibleBatch {
   id: string;
   name: string;
+  totalStudents: number;
+  totalEnrollments: number;
+  enteredResults: number;
+  pendingResults: number;
 }
 
-export interface ClassKey {
-  batchId: string;
-  semesterId: string;
-  sectionId: string;
+export interface EligibleBatchesData {
+  academicSession: ResultAcademicSession | null;
+  batches: EligibleBatch[];
 }
 
-export interface CourseKey extends ClassKey {
-  courseId: string;
+// ── Preview ──────────────────────────────────────────────────────────────────
+export interface PreviewCourse {
+  courseEnrollmentId: string;
+  courseCode: string;
+  courseName: string;
+  result: ResultValue | null;
 }
 
-export interface ClassCourse {
-  courseId: string;
-  code: string;
-  name: string;
-  creditHours: number;
-  /** true once results for this course were saved for the class */
-  submitted: boolean;
-  submittedAt: string | null;
-}
-
-export interface ClassCoursesResponse {
-  semesterStatus: SemesterResultStatus;
-  courses: ClassCourse[];
-  submittedCount: number;
-  totalCount: number;
-  /** true only when every course in the class has submitted results */
-  semesterComplete: boolean;
-}
-
-export interface CourseResultEntry {
+export interface PreviewStudent {
   studentId: string;
-  studentName: string;
-  registrationNo: string;
-  /** null = not marked yet */
-  result: ResultStatus | null;
-}
-
-export interface CourseResultsResponse {
-  course: { id: string; code: string; name: string; creditHours: number };
-  semesterStatus: SemesterResultStatus;
-  submitted: boolean;
-  entries: CourseResultEntry[];
-}
-
-export interface SaveCourseResultsPayload extends CourseKey {
-  entries: { studentId: string; result: ResultStatus }[];
-}
-
-export interface ResultStudentSummary {
-  id: string;
+  registrationNumber: string;
   name: string;
-  registrationNo: string;
-  batchName: string;
-  sectionName: string;
+  section: string;
+  summary: { passCount: number; failCount: number; pendingCount: number };
+  courses: PreviewCourse[];
 }
 
-export interface StudentHistoryCourse {
-  courseId: string;
-  code: string;
+export interface BatchPreviewData {
+  batch: { id: string; name: string };
+  academicSession: ResultAcademicSession;
+  summary: {
+    totalStudents: number;
+    totalEnrollments: number;
+    enteredResults: number;
+    pendingResults: number;
+  };
+  students: PreviewStudent[];
+}
+
+// ── Finalize ─────────────────────────────────────────────────────────────────
+export interface ResultChange {
+  courseEnrollmentId: string;
+  result: ResultValue;
+}
+
+export interface FinalizeBatchPayload {
+  batchId: string;
+  changes: ResultChange[];
+}
+
+export interface FinalizeBatchData {
+  batchId: string;
+  academicSessionId: string;
+  totalStudents: number;
+  totalResults: number;
+  passCount: number;
+  failCount: number;
+  finalizedAt: string;
+}
+
+// ── History ──────────────────────────────────────────────────────────────────
+export interface HistoryCourse {
+  courseEnrollmentId: string;
+  courseCode: string;
+  courseName: string;
+  result: ResultValue;
+}
+
+export interface HistoryStudent {
+  studentId: string;
+  registrationNumber: string;
   name: string;
-  creditHours: number;
-  /** null = results not submitted for this course yet */
-  result: ResultStatus | null;
+  section: string;
+  summary: { passCount: number; failCount: number };
+  courses: HistoryCourse[];
 }
 
-export interface StudentHistorySemester {
-  semesterId: string;
-  number: number;
-  label: string;
-  status: SemesterResultStatus;
-  sessionName: string;
-  courses: StudentHistoryCourse[];
+export interface BatchHistoryData {
+  batch: { id: string; name: string };
+  academicSession: ResultAcademicSession;
+  finalizedAt: string | null;
+  finalizedBy: { id: string; name: string } | null;
+  summary: {
+    totalStudents: number;
+    totalEnrollments: number;
+    passCount: number;
+    failCount: number;
+  };
+  students: HistoryStudent[];
 }
 
-export interface StudentHistoryResponse {
-  student: ResultStudentSummary;
-  semesters: StudentHistorySemester[];
+// ── Bulk entry ───────────────────────────────────────────────────────────────
+export interface BulkImportRowError {
+  sheet: string;
+  row: number;
+  courseEnrollmentId: string;
+  errors: string[];
+}
+
+export interface BulkImportSummary {
+  totalRows: number;
+  resultsSubmitted: number;
+  created: number;
+  updated: number;
+  skippedBlank: number;
+  skippedFinalized: number;
+  rejected: number;
+  errors: BulkImportRowError[];
 }
