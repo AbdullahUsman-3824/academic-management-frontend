@@ -71,6 +71,12 @@ export interface StudentFeeRecord {
   installments?: FeeInstallment[];
 }
 
+export interface SplitInstallmentsPayload {
+  count: 2 | 3;
+  /** Optional exact amounts (PKR). Omit to split evenly. */
+  amounts?: number[];
+}
+
 export interface CreateFeePlanPayload {
   batchId: string;
   // Optional: the backend resolves the active session and the batch's
@@ -113,6 +119,8 @@ export interface CopyFeePlanPayload {
   totalAmount?: number;
   installmentCount?: number;
   dueDate?: string;
+  /** Overrides the source plan's challan description rows when provided. */
+  components?: FeeComponent[];
 }
 
 export interface AssignFeePayload {
@@ -193,6 +201,9 @@ export const feeRecordsApi = {
     semesterId?: string;
     status?: FeeRecordStatus;
     search?: string;
+    /** Inclusive due-date window (YYYY-MM-DD). */
+    dueFrom?: string;
+    dueTo?: string;
   }): Promise<ListResult<StudentFeeRecord>> =>
     apiClient
       .get("/finance/fee-records", {
@@ -206,6 +217,15 @@ export const feeRecordsApi = {
   installments: (id: string): Promise<FeeInstallment[]> =>
     apiClient
       .get(`/finance/fee-records/${id}/installments`)
+      .then((r) => r.data.data),
+
+  /** Split the outstanding fee into 2 or 3 parts (finance desk). */
+  splitInstallments: (
+    id: string,
+    payload: SplitInstallmentsPayload,
+  ): Promise<FeeInstallment[]> =>
+    apiClient
+      .post(`/finance/fee-records/${id}/installments`, payload)
       .then((r) => r.data.data),
 };
 
@@ -292,6 +312,7 @@ export type StudentSearchParams = {
   page?: number;
   limit?: number;
   search?: string;
+  status?: string;
   batchId?: string;
   sectionId?: string;
   semesterId?: string;
@@ -341,7 +362,8 @@ export interface Scholarship {
 
 export interface GrantScholarshipPayload {
   studentId: string;
-  title: string;
+  /** Optional — the backend derives a readable title from type + value. */
+  title?: string;
   type: ScholarshipType;
   value: number;
   scope?: ScholarshipScope;
@@ -351,6 +373,30 @@ export interface GrantScholarshipPayload {
   effectiveUntilSemesterId?: string;
   status?: ScholarshipStatus;
   reason?: string;
+}
+
+/** The fee a student is currently carrying, shown before granting a discount. */
+export interface StudentCurrentFee {
+  recordId: string;
+  planName: string | null;
+  semesterNumber: number | null;
+  totalAmount: string;
+  discountAmount: string;
+  paidAmount: string;
+  currentPayable: string;
+  dueDate: string | null;
+  installmentCount: number;
+  status: string;
+}
+
+/** Result of a grant that landed on an existing fee record. */
+export interface AppliedToFee {
+  recordId: string;
+  semesterNumber: number | null;
+  previousNet: string;
+  netAmount: string;
+  discountAmount: string;
+  status: string;
 }
 
 export type UpdateScholarshipPayload = Partial<GrantScholarshipPayload>;
@@ -370,6 +416,11 @@ export const scholarshipsApi = {
 
   get: (id: string): Promise<Scholarship> =>
     apiClient.get(`/finance/scholarships/${id}`).then((r) => r.data.data),
+
+  currentFee: (studentId: string): Promise<StudentCurrentFee | null> =>
+    apiClient
+      .get("/finance/scholarships/current-fee", { params: { studentId } })
+      .then((r) => r.data.data ?? null),
 
   grant: (payload: GrantScholarshipPayload): Promise<Scholarship> =>
     apiClient.post("/finance/scholarships", payload).then((r) => r.data.data),
@@ -412,6 +463,14 @@ export interface ChallanSnapshot {
     iban?: string | null;
     channel?: string | null;
   };
+  // --- Values for the client's challan form (optional: older snapshots) ---
+  fatherName?: string | null;
+  mobile?: string | null;
+  section?: string | null;
+  sessionRange?: string | null;
+  dueDate?: string | null;
+  accountNumber?: string | null;
+  lines?: Array<{ label: string; amount: string }> | null;
 }
 
 export interface FeeVoucher {
@@ -425,6 +484,8 @@ export interface FeeVoucher {
   validFrom: string;
   validUntil: string;
   status: VoucherStatus;
+  /** Stopped by the finance desk for the whole class — hidden from students. */
+  blocked?: boolean;
   paymentChannel: string | null;
   bankName: string | null;
   bankBranch: string | null;
@@ -473,6 +534,7 @@ export const vouchersApi = {
     page?: number;
     limit?: number;
     studentFeeRecordId?: string;
+    studentId?: string;
     installmentId?: string;
     status?: VoucherStatus;
   }): Promise<ListResult<FeeVoucher>> =>
@@ -504,14 +566,89 @@ export const vouchersApi = {
   cancel: (id: string): Promise<FeeVoucher> =>
     apiClient.patch(`/finance/vouchers/${id}/cancel`, {}).then((r) => r.data.data),
 
-  // Absolute URL for the printable challan (opened in a new tab; cookie auth).
-  printUrl: (id: string): string => {
-    const base =
-      (import.meta as ImportMeta & { env: { VITE_API_BASE_URL?: string } }).env
-        .VITE_API_BASE_URL ?? "";
-    return `${base}/finance/vouchers/${id}/print`;
-  },
+  // Printable documents are fetched as text (not opened as an API URL) so a
+  // failure such as "no live challan to print" is reported inside the app
+  // instead of as a raw JSON page on the API origin.
+  printHtml: (id: string): Promise<string> =>
+    apiClient
+      .get<string>(`/finance/vouchers/${id}/print`, { responseType: "text" })
+      .then((r) => String(r.data)),
+
+  // ── Class-level challan control ──────────────────────────────────────────
+
+  classes: (): Promise<VoucherClassRow[]> =>
+    apiClient
+      .get<{ data?: VoucherClassRow[] }>("/finance/vouchers/classes")
+      .then((r) => r.data.data ?? []),
+
+  issueClass: (
+    payload: ClassScopePayload,
+  ): Promise<{ message: string; data: ClassIssueResult }> =>
+    apiClient
+      .post("/finance/vouchers/classes/issue", payload)
+      .then((r) => r.data),
+
+  setClassVisibility: (
+    payload: ClassScopePayload & { validFrom: string; validUntil: string },
+  ): Promise<{ message: string }> =>
+    apiClient
+      .post("/finance/vouchers/classes/visibility", payload)
+      .then((r) => r.data),
+
+  setClassBlocked: (
+    payload: ClassScopePayload & { blocked: boolean },
+  ): Promise<{ message: string }> =>
+    apiClient
+      .post("/finance/vouchers/classes/block", payload)
+      .then((r) => r.data),
+
+  /** One page (four copies) per live challan of a class or whole batch. */
+  printClassHtml: (batchId: string, sectionId?: string): Promise<string> =>
+    apiClient
+      .get<string>("/finance/vouchers/classes/print", {
+        params: sectionId ? { batchId, sectionId } : { batchId },
+        responseType: "text",
+      })
+      .then((r) => String(r.data)),
+
+  /** One page (four copies) per live challan of one student. */
+  printStudentHtml: (studentId: string): Promise<string> =>
+    apiClient
+      .get<string>("/finance/vouchers/print-student", {
+        params: { studentId },
+        responseType: "text",
+      })
+      .then((r) => String(r.data)),
 };
+
+export interface ClassScopePayload {
+  batchId: string;
+  sectionId?: string;
+}
+
+export interface ClassIssueResult {
+  issued: number;
+  students: number;
+  skipped: number;
+}
+
+/** One batch + section row of the challan control table. */
+export interface VoucherClassRow {
+  batchId: string;
+  batchName: string;
+  sectionId: string;
+  sectionName: string;
+  semesterNumber: number | null;
+  dueDate: string | null;
+  students: number;
+  studentsWithDue: number;
+  outstanding: string;
+  challansLive: number;
+  challansBlocked: number;
+  visibleFrom: string | null;
+  visibleUntil: string | null;
+  canIssue: boolean;
+}
 
 // ---------------------------------------------------------------------------
 // Payments (finance)
@@ -544,6 +681,8 @@ export interface PaymentRecord {
   voucher?: { id: string; voucherNo: string } | null;
   installment?: { id: string; sequence: number } | null;
   receivedBy?: { username: string } | null;
+  /** Cashier username kept on the row so it survives account deletion. */
+  receivedByName?: string | null;
 }
 
 export interface RecordPaymentPayload {
@@ -551,6 +690,8 @@ export interface RecordPaymentPayload {
   voucherId?: string;
   installmentId?: string;
   amount: number;
+  /** Optional late fine added to the fee record as part of this payment. */
+  fineAmount?: number;
   method: PaymentMethod;
   transactionRef?: string;
   bankName?: string;

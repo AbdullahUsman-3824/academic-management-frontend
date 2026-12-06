@@ -1,72 +1,50 @@
-import { useMemo, useState } from "react";
-import {
-  Alert,
-  Box,
-  Button,
-  Checkbox,
-  Chip,
-  CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Divider,
-  FormControlLabel,
-  List,
-  ListItemButton,
-  ListItemText,
-  MenuItem,
-  Snackbar,
-  TextField,
-  type AlertColor,
-} from "@mui/material";
-import { PersonSearchRounded } from "@mui/icons-material";
+import { useEffect, useState, type CSSProperties } from "react";
+import { Alert, Chip, Snackbar, type AlertColor } from "@mui/material";
 import { useAuth } from "../../../hooks/useAuth";
 import {
   useBatchOptions,
-  useFeePlanOptions,
   useGrantScholarship,
   useRevokeScholarship,
   useScholarships,
-  useSections,
+  useStudentCurrentFee,
   useStudentOptions,
 } from "../hooks/useFinanceQueries";
 import type {
   Scholarship,
-  ScholarshipScope,
   ScholarshipStatus,
-  ScholarshipType,
   StudentSearchRow,
 } from "../../../api/finance";
 
-const STATUS_COLOR: Record<ScholarshipStatus, "success" | "error" | "warning"> = {
-  ACTIVE: "success",
-  REJECTED: "error",
-  REVOKED: "warning",
+const STATUS_COLOR: Record<ScholarshipStatus, "success" | "error" | "warning"> =
+  {
+    ACTIVE: "success",
+    REJECTED: "error",
+    REVOKED: "warning",
+  };
+
+// Same filter options as the Student Management list.
+const STATUS_FILTERS: Array<{ label: string; value: string }> = [
+  { label: "All", value: "all" },
+  { label: "Active", value: "active" },
+  { label: "Inactive", value: "inactive" },
+  { label: "Graduated", value: "graduated" },
+];
+
+const paisa = (v: string | number) => Math.round(Number(v) * 100);
+
+const money = (v: string | number) =>
+  Number(v).toLocaleString("en-PK", { maximumFractionDigits: 2 });
+
+const stepTitle: React.CSSProperties = {
+  fontSize: 12.5,
+  fontWeight: 700,
+  color: "var(--green-900)",
+  margin: "0 0 10px",
 };
 
-const money = (v: string | number) => Number(v).toLocaleString("en-PK");
-
-interface FormState {
-  studentId: string;
-  title: string;
-  type: ScholarshipType;
-  value: string;
-  scope: ScholarshipScope;
-  componentLabel: string;
-  recurring: boolean;
-  reason: string;
-}
-
-const emptyForm: FormState = {
-  studentId: "",
-  title: "",
-  type: "FIXED",
-  value: "",
-  scope: "ALL_COMPONENTS",
-  componentLabel: "",
-  recurring: true,
-  reason: "",
+const faint: React.CSSProperties = {
+  fontSize: 12,
+  color: "var(--ink-soft)",
 };
 
 export default function ScholarshipsPage() {
@@ -75,75 +53,124 @@ export default function ScholarshipsPage() {
 
   const list = useScholarships({ limit: 100 });
   const batches = useBatchOptions(isAdmin);
-  const semesters = useFeePlanOptions(isAdmin); // reuse for semester filter
-
   const grant = useGrantScholarship();
   const revoke = useRevokeScholarship();
 
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState<FormState>(emptyForm);
-  const [snack, setSnack] = useState<{ msg: string; severity: AlertColor } | null>(
-    null,
-  );
+  const [snack, setSnack] = useState<{
+    msg: string;
+    severity: AlertColor;
+  } | null>(null);
 
-  // ── Student finder state ──────────────────────────────────
+  // ── Student picker (same filters as Student Management) ──────────────────
   const [search, setSearch] = useState("");
-  const [batchId, setBatchId] = useState("");
-  const [sectionId, setSectionId] = useState("");
-  const [semesterId, setSemesterId] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [batchFilter, setBatchFilter] = useState("");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
   const [picked, setPicked] = useState<StudentSearchRow | null>(null);
 
-  const sections = useSections(batchId || null);
+  // ── Grant fields ─────────────────────────────────────────────────────────
+  const [amount, setAmount] = useState("");
+  const [reason, setReason] = useState("");
 
-  const finderParams = useMemo(
-    () => ({
-      limit: 10,
-      ...(search.trim() ? { search: search.trim() } : {}),
-      ...(batchId ? { batchId } : {}),
-      ...(sectionId ? { sectionId } : {}),
-      ...(semesterId ? { semesterId } : {}),
-    }),
-    [search, batchId, sectionId, semesterId],
-  );
+  const listParams = {
+    page,
+    limit,
+    ...(search.trim() ? { search: search.trim() } : {}),
+    ...(statusFilter !== "all" ? { status: statusFilter } : {}),
+    ...(batchFilter ? { batchId: batchFilter } : {}),
+  };
 
-  const students = useStudentOptions(finderParams, open);
+  const students = useStudentOptions(listParams, open);
+  const feeQuery = useStudentCurrentFee(picked?.id ?? null);
+  const fee = feeQuery.data ?? null;
 
-  const setField = <K extends keyof FormState>(key: K, value: FormState[K]) =>
-    setForm((f) => ({ ...f, [key]: value }));
+  useEffect(() => {
+    setPage(1);
+  }, [search, statusFilter, batchFilter, limit]);
 
   const openGrant = () => {
-    setForm(emptyForm);
     setSearch("");
-    setBatchId("");
-    setSectionId("");
-    setSemesterId("");
+    setStatusFilter("all");
+    setBatchFilter("");
+    setPage(1);
     setPicked(null);
+    setAmount("");
+    setReason("");
     setOpen(true);
   };
 
   const pickStudent = (s: StudentSearchRow) => {
     setPicked(s);
-    setField("studentId", s.id);
+    setAmount("");
   };
 
+  const rows = students.data?.data ?? [];
+  const meta = students.data?.meta;
+  const currentPage = meta?.page ?? page;
+  const totalPages = meta?.totalPages ?? 1;
+  const total = meta?.total ?? 0;
+
+  // ── Amount maths ─────────────────────────────────────────────────────────
+  const payablePaisa = fee ? paisa(fee.currentPayable) : 0;
+  const paidPaisa = fee ? paisa(fee.paidAmount) : 0;
+
+  const entered =
+    amount === "" || Number.isNaN(Number(amount))
+      ? null
+      : Math.round(Number(amount) * 100);
+
+  let concessionPaisa = 0; // rupees coming off the current payable
+  let storedValue: number | null = null; // what the scholarship stores
+  let resultingPaisa: number | null = null; // payable after the grant
+
+  if (entered !== null && entered >= 0) {
+    if (fee) {
+      concessionPaisa = Math.max(0, payablePaisa - entered);
+      storedValue = concessionPaisa / 100;
+      resultingPaisa = Math.max(paidPaisa, payablePaisa - concessionPaisa);
+    } else {
+      storedValue = Number(amount);
+      concessionPaisa = entered;
+    }
+  }
+
+  const belowPaid = !!fee && entered !== null && entered < paidPaisa;
+  const abovePayable = !!fee && entered !== null && entered > payablePaisa;
+  const nothingToGive = entered === null || (storedValue !== null && storedValue <= 0);
+
+  const canGrant =
+    !!picked &&
+    storedValue !== null &&
+    storedValue > 0 &&
+    !nothingToGive &&
+    !belowPaid &&
+    !abovePayable &&
+    !grant.isPending &&
+    !feeQuery.isFetching;
+
   const submit = async () => {
+    if (!picked || storedValue === null) return;
     try {
-      await grant.mutateAsync({
-        studentId: form.studentId,
-        title: form.title.trim(),
-        type: form.type,
-        value: Number(form.value),
-        scope: form.scope,
-        componentLabel:
-          form.scope === "COMPONENT" ? form.componentLabel.trim() : undefined,
-        recurring: form.recurring,
-        reason: form.reason.trim() || undefined,
+      const res = await grant.mutateAsync({
+        studentId: picked.id,
+        type: "FIXED",
+        value: storedValue,
+        reason: reason.trim() || undefined,
       });
-      setSnack({ msg: "Scholarship granted", severity: "success" });
+      const applied = (res as { appliedTo?: { netAmount: string } }).appliedTo;
+      setSnack({
+        msg: applied
+          ? `Scholarship granted · fee is now PKR ${money(applied.netAmount)}`
+          : "Scholarship granted · applies to the next fee assignment",
+        severity: "success",
+      });
       setOpen(false);
     } catch (e) {
       setSnack({
-        msg: (e as { message?: string })?.message ?? "Could not grant scholarship",
+        msg:
+          (e as { message?: string })?.message ?? "Could not grant scholarship",
         severity: "error",
       });
     }
@@ -160,15 +187,13 @@ export default function ScholarshipsPage() {
     }
   };
 
-  const finderRows = students.data?.data ?? [];
-
   return (
     <>
       <div className="topbar">
         <div>
           <h1>Scholarships &amp; Discounts</h1>
           <div className="today">
-            Recurring scholarships are auto-applied to every new fee assignment.
+            Grant a concession on a student&apos;s current fee.
           </div>
         </div>
         {isAdmin && (
@@ -188,10 +213,9 @@ export default function ScholarshipsPage() {
                   <tr>
                     <th>Student</th>
                     <th>Reg #</th>
-                    <th>Title</th>
-                    <th>Value</th>
-                    <th>Scope</th>
-                    <th>Recurring</th>
+                    <th>Type</th>
+                    <th>Concession</th>
+                    <th>Reason</th>
                     <th>Status</th>
                     <th></th>
                   </tr>
@@ -205,18 +229,15 @@ export default function ScholarshipsPage() {
                           (s.student?.lastName ?? "")}
                       </td>
                       <td>{s.student?.stdRegNumber ?? "—"}</td>
-                      <td>{s.title}</td>
+                      <td>
+                        {s.type === "PERCENTAGE" ? "Percentage" : "Fixed PKR"}
+                      </td>
                       <td>
                         {s.type === "PERCENTAGE"
                           ? `${money(s.value)}%`
                           : `PKR ${money(s.value)}`}
                       </td>
-                      <td>
-                        {s.scope === "COMPONENT"
-                          ? `Component: ${s.componentLabel ?? "—"}`
-                          : "All components"}
-                      </td>
-                      <td>{s.recurring ? "Yes" : "One-off"}</td>
+                      <td>{s.reason || "—"}</td>
                       <td>
                         <Chip
                           size="small"
@@ -226,13 +247,13 @@ export default function ScholarshipsPage() {
                       </td>
                       <td style={{ textAlign: "right" }}>
                         {isAdmin && s.status === "ACTIVE" && (
-                          <Button
-                            size="small"
-                            color="error"
+                          <button
+                            type="button"
+                            className="btn secondary"
                             onClick={() => doRevoke(s)}
                           >
                             Revoke
-                          </Button>
+                          </button>
                         )}
                       </td>
                     </tr>
@@ -248,221 +269,354 @@ export default function ScholarshipsPage() {
         <div className="empty-note">No scholarships yet.</div>
       )}
 
-      <Dialog open={open} onClose={() => setOpen(false)} maxWidth="md" fullWidth>
-        <DialogTitle>Grant Scholarship</DialogTitle>
-        <DialogContent dividers>
-          {/* ── STEP 1: find the student ─────────────────────── */}
-          <Box
-            sx={{
-              display: "grid",
-              gridTemplateColumns: { xs: "1fr", sm: "2fr 1fr" },
-              gap: 2,
-              pt: 1,
+      {open && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.4)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 1000,
+            padding: 16,
+          }}
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setOpen(false);
+          }}
+        >
+          <div
+            className="card"
+            style={{
+              width: 940,
+              maxWidth: "100%",
+              maxHeight: "90vh",
+              display: "flex",
+              flexDirection: "column",
             }}
           >
-            <TextField
-              label="Search student (name or reg #)"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              size="small"
-            />
-            <TextField
-              select
-              label="Batch"
-              value={batchId}
-              onChange={(e) => {
-                setBatchId(e.target.value);
-                setSectionId("");
-              }}
-              size="small"
-            >
-              <MenuItem value="">All batches</MenuItem>
-              {(batches.data ?? []).map((b) => (
-                <MenuItem key={b.id} value={b.id}>
-                  {b.name}
-                </MenuItem>
-              ))}
-            </TextField>
-            <TextField
-              select
-              label="Section"
-              value={sectionId}
-              onChange={(e) => setSectionId(e.target.value)}
-              size="small"
-              disabled={!batchId || sections.isLoading}
-            >
-              <MenuItem value="">All sections</MenuItem>
-              {(sections.data ?? []).map((sec) => (
-                <MenuItem key={sec.id} value={sec.id}>
-                  {sec.name}
-                </MenuItem>
-              ))}
-            </TextField>
-            <TextField
-              select
-              label="Semester"
-              value={semesterId}
-              onChange={(e) => setSemesterId(e.target.value)}
-              size="small"
-              disabled={semesters.isLoading}
-            >
-              <MenuItem value="">All semesters</MenuItem>
-              {(semesters.data?.semesters ?? []).map((sm) => (
-                <MenuItem key={sm.id} value={sm.id}>
-                  Semester {sm.number}
-                </MenuItem>
-              ))}
-            </TextField>
-          </Box>
+            <div className="card-head">
+              <h2>Grant Scholarship</h2>
+              <button
+                type="button"
+                className="btn secondary"
+                onClick={() => setOpen(false)}
+              >
+                Close
+              </button>
+            </div>
 
-          {/* Results */}
-          <Box sx={{ mt: 2, border: "1px solid", borderColor: "divider", borderRadius: 1 }}>
-            {students.isFetching && (
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1, p: 2 }}>
-                <CircularProgress size={16} />
-                <Box sx={{ fontSize: 13, color: "text.secondary" }}>
-                  Searching students…
-                </Box>
-              </Box>
-            )}
-            {!students.isFetching && finderRows.length === 0 && (
-              <Box sx={{ p: 2, fontSize: 13, color: "text.secondary" }}>
-                No students match. Type at least 2 characters to search by name
-                or registration number, or relax the filters.
-              </Box>
-            )}
-            {!students.isFetching && finderRows.length > 0 && (
-              <List dense disablePadding>
-                {finderRows.map((s) => (
-                  <ListItemButton
-                    key={s.id}
-                    selected={picked?.id === s.id}
-                    onClick={() => pickStudent(s)}
+            <div className="card-body" style={{ overflowY: "auto" }}>
+              {/* ── 1 · Select student (same filters as Student Management) ── */}
+              <div style={stepTitle}>1 · Select student</div>
+              <div className="toolbar-grid four-col">
+                <label className="field-label">
+                  Search
+                  <input
+                    className="field-control"
+                    type="search"
+                    placeholder="Name, reg no"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                  />
+                </label>
+
+                <label className="field-label">
+                  Status
+                  <select
+                    className="field-control"
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
                   >
-                    <ListItemText
-                      primary={`${s.fullName} — ${s.stdRegNumber}`}
-                      secondary={[
-                        s.batchName ?? "—",
-                        s.currentSection ? `Section ${s.currentSection}` : null,
-                        s.currentSemester
-                          ? `Semester ${s.currentSemester}`
-                          : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    />
-                    {picked?.id === s.id && (
-                      <Chip size="small" color="primary" label="Selected" />
+                    {STATUS_FILTERS.map((sf) => (
+                      <option key={sf.value} value={sf.value}>
+                        {sf.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="field-label">
+                  Batch
+                  <select
+                    className="field-control"
+                    value={batchFilter}
+                    onChange={(e) => setBatchFilter(e.target.value)}
+                    disabled={batches.isLoading}
+                  >
+                    <option value="">All batches</option>
+                    {(batches.data ?? []).map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="field-label narrow">
+                  Limit
+                  <select
+                    className="field-control"
+                    value={String(limit)}
+                    onChange={(e) => setLimit(Number(e.target.value))}
+                  >
+                    <option value="10">10</option>
+                    <option value="20">20</option>
+                    <option value="50">50</option>
+                  </select>
+                </label>
+              </div>
+
+              <div className="table-scroll" style={{ marginTop: 12 }}>
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th></th>
+                      <th>Student</th>
+                      <th>Reg #</th>
+                      <th>Batch</th>
+                      <th>Section</th>
+                      <th>Semester</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {students.isLoading && (
+                      <tr>
+                        <td colSpan={6}>
+                          <span style={faint}>Loading students…</span>
+                        </td>
+                      </tr>
                     )}
-                  </ListItemButton>
-                ))}
-              </List>
-            )}
-          </Box>
+                    {!students.isLoading && rows.length === 0 && (
+                      <tr>
+                        <td colSpan={6}>
+                          <span style={faint}>
+                            No students match. Type at least 2 characters, or
+                            relax the filters.
+                          </span>
+                        </td>
+                      </tr>
+                    )}
+                    {rows.map((s) => (
+                      <tr
+                        key={s.id}
+                        onClick={() => pickStudent(s)}
+                        style={{ cursor: "pointer" }}
+                      >
+                        <td style={{ width: 36 }}>
+                          <input
+                            type="radio"
+                            name="scholarship-student"
+                            checked={picked?.id === s.id}
+                            onChange={() => pickStudent(s)}
+                          />
+                        </td>
+                        <td>{s.fullName}</td>
+                        <td>{s.stdRegNumber}</td>
+                        <td>{s.batchName ?? "—"}</td>
+                        <td>{s.currentSection ?? "—"}</td>
+                        <td>
+                          {s.currentSemester != null
+                            ? `Semester ${s.currentSemester}`
+                            : "—"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
 
-          <Divider sx={{ my: 2.5 }} />
+              <div className="pager-row" style={{ marginTop: 12 }}>
+                <button
+                  type="button"
+                  className="btn secondary"
+                  disabled={currentPage <= 1 || students.isFetching}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  Previous
+                </button>
+                <span style={faint}>
+                  Page {currentPage} of {totalPages} · {total} result
+                  {total === 1 ? "" : "s"}
+                </span>
+                <button
+                  type="button"
+                  className="btn secondary"
+                  disabled={currentPage >= totalPages || students.isFetching}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                >
+                  Next
+                </button>
+              </div>
 
-          {/* ── STEP 2: scholarship details ──────────────────── */}
-          <Box
-            sx={{
-              display: "grid",
-              gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
-              gap: 2,
-            }}
-          >
-            <TextField
-              select
-              label="Type"
-              value={form.type}
-              onChange={(e) => setField("type", e.target.value as ScholarshipType)}
-              disabled={!picked}
+              {/* ── 2 · Current fee ── */}
+              {picked && (
+                <>
+                  <div style={{ ...stepTitle, marginTop: 20 }}>
+                    2 · Current fee — {picked.fullName} ({picked.stdRegNumber})
+                  </div>
+
+                  {feeQuery.isFetching && (
+                    <div style={faint}>Loading this student&apos;s fee…</div>
+                  )}
+
+                  {!feeQuery.isFetching && !fee && (
+                    <div className="notice">
+                      No open fee for this student yet. Enter the concession
+                      directly below — it is applied automatically when their
+                      next fee is assigned.
+                    </div>
+                  )}
+
+                  {fee && (
+                    <div className="kpi-grid">
+                      <div className="kpi-card">
+                        <div className="kpi-label">Semester</div>
+                        <div className="kpi-value">
+                          {fee.semesterNumber != null
+                            ? `Sem ${fee.semesterNumber}`
+                            : "—"}
+                        </div>
+                        <div className="kpi-sub">
+                          {fee.planName ?? "Current plan"}
+                        </div>
+                      </div>
+                      <div className="kpi-card">
+                        <div className="kpi-label">Total fee</div>
+                        <div className="kpi-value">
+                          PKR {money(fee.totalAmount)}
+                        </div>
+                        <div className="kpi-sub">
+                          Discount so far PKR {money(fee.discountAmount)}
+                        </div>
+                      </div>
+                      <div className="kpi-card">
+                        <div className="kpi-label">Current payable</div>
+                        <div className="kpi-value">
+                          PKR {money(fee.currentPayable)}
+                        </div>
+                        <div className="kpi-sub">
+                          Paid PKR {money(fee.paidAmount)}
+                          {fee.dueDate ? ` · due ${fee.dueDate.slice(0, 10)}` : ""}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {/* ── 3 · Scholarship ── */}
+              {picked && !feeQuery.isFetching && (
+                <>
+                  <div style={{ ...stepTitle, marginTop: 4 }}>
+                    3 · Scholarship
+                  </div>
+
+                  <div className="toolbar-grid four-col">
+                    <label className="field-label">
+                      Scholarship type
+                      <input
+                        className="field-control"
+                        type="text"
+                        value="Fixed amount (PKR)"
+                        readOnly
+                      />
+                    </label>
+
+                    <label className="field-label">
+                      {fee ? "New payable amount (PKR)" : "Concession (PKR)"}
+                      <input
+                        className="field-control"
+                        type="number"
+                        min={0}
+                        step="0.01"
+                        placeholder={fee ? String(payablePaisa / 100) : "0"}
+                        value={amount}
+                        onChange={(e) => setAmount(e.target.value)}
+                      />
+                    </label>
+
+                    <label className="field-label span-2">
+                      Reason
+                      <input
+                        className="field-control"
+                        type="text"
+                        maxLength={500}
+                        placeholder="e.g. Merit — entrance exam topper"
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
+                      />
+                    </label>
+                  </div>
+
+                  {(belowPaid || abovePayable) && (
+                    <div
+                      className="notice error"
+                      style={{ marginTop: 14, marginBottom: 0 }}
+                    >
+                      {belowPaid
+                        ? `The new amount cannot be below what has already been paid (PKR ${money(
+                            paidPaisa / 100,
+                          )}).`
+                        : `The new amount cannot be more than the current payable fee (PKR ${money(
+                            payablePaisa / 100,
+                          )}).`}
+                    </div>
+                  )}
+
+                  {fee && concessionPaisa > 0 && !belowPaid && (
+                    <div
+                      className="notice success"
+                      style={{ marginTop: 14, marginBottom: 0 }}
+                    >
+                      Current payable PKR {money(payablePaisa / 100)} → New
+                      payable PKR {money((resultingPaisa ?? 0) / 100)} ·
+                      concession PKR {money(concessionPaisa / 100)}, applied to
+                      this fee now.
+                    </div>
+                  )}
+
+                  {!fee && storedValue !== null && storedValue > 0 && (
+                    <div
+                      className="notice success"
+                      style={{ marginTop: 14, marginBottom: 0 }}
+                    >
+                      Concession PKR {money(storedValue)} · applied when this
+                      student&apos;s next fee is assigned.
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+
+            <div
+              className="card-body"
+              style={{
+                borderTop: "1px solid var(--line)",
+                display: "flex",
+                justifyContent: "flex-end",
+                gap: 8,
+              }}
             >
-              <MenuItem value="FIXED">Fixed amount (PKR)</MenuItem>
-              <MenuItem value="PERCENTAGE">Percentage (%)</MenuItem>
-            </TextField>
-            <TextField
-              label={
-                form.type === "PERCENTAGE"
-                  ? "Percent (0–100)"
-                  : "Amount (PKR)"
-              }
-              type="number"
-              value={form.value}
-              onChange={(e) => setField("value", e.target.value)}
-              disabled={!picked}
-            />
-            <TextField
-              label="Title"
-              value={form.title}
-              onChange={(e) => setField("title", e.target.value)}
-              disabled={!picked}
-              sx={{ gridColumn: { sm: "1 / span 2" } }}
-            />
-            <TextField
-              select
-              label="Scope"
-              value={form.scope}
-              onChange={(e) => setField("scope", e.target.value as ScholarshipScope)}
-              disabled={!picked}
-            >
-              <MenuItem value="ALL_COMPONENTS">All components</MenuItem>
-              <MenuItem value="COMPONENT">Single component</MenuItem>
-            </TextField>
-            {form.scope === "COMPONENT" && (
-              <TextField
-                label="Component name"
-                value={form.componentLabel}
-                onChange={(e) => setField("componentLabel", e.target.value)}
-                placeholder="e.g. Tuition"
-                disabled={!picked}
-              />
-            )}
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={form.recurring}
-                  onChange={(e) => setField("recurring", e.target.checked)}
-                  disabled={!picked}
-                />
-              }
-              label="Recurring (applies every semester)"
-              sx={{ gridColumn: { sm: "1 / span 2" } }}
-            />
-            <TextField
-              label="Reason (optional)"
-              value={form.reason}
-              onChange={(e) => setField("reason", e.target.value)}
-              multiline
-              minRows={2}
-              disabled={!picked}
-              sx={{ gridColumn: { sm: "1 / span 2" } }}
-            />
-          </Box>
-
-          {picked && (
-            <Alert severity="info" icon={<PersonSearchRounded />} sx={{ mt: 2 }}>
-              Granting to <strong>{picked.fullName}</strong> ({picked.stdRegNumber}
-              {picked.batchName ? `, ${picked.batchName}` : ""})
-            </Alert>
-          )}
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setOpen(false)}>Cancel</Button>
-          <Button
-            variant="contained"
-            disabled={
-              grant.isPending ||
-              !form.studentId ||
-              !form.title.trim() ||
-              !form.value ||
-              (form.type === "PERCENTAGE" && Number(form.value) > 100)
-            }
-            onClick={submit}
-          >
-            Grant
-          </Button>
-        </DialogActions>
-      </Dialog>
+              <button
+                type="button"
+                className="btn secondary"
+                onClick={() => setOpen(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn"
+                disabled={!canGrant}
+                onClick={submit}
+              >
+                {grant.isPending ? "Granting…" : "Grant"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <Snackbar
         open={!!snack}

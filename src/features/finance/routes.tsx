@@ -4,6 +4,7 @@ import {
   FeePlansPage,
   FeeRecordsPage,
   ScholarshipsPage,
+  InstallmentsPage,
   VouchersPage,
   PaymentsPage,
   ReportsPage,
@@ -26,6 +27,10 @@ export const financeRoutes = {
     {
       path: "scholarships",
       element: <ScholarshipsPage />,
+    },
+    {
+      path: "installments",
+      element: <InstallmentsPage />,
     },
     {
       path: "vouchers",

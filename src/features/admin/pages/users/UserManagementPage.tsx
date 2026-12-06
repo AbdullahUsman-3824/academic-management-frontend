@@ -20,6 +20,11 @@ import {
   Snackbar,
   InputAdornment,
   IconButton,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogContentText,
+  DialogActions,
 } from "@mui/material";
 import { Visibility, VisibilityOff, ContentCopy } from "@mui/icons-material";
 
@@ -27,8 +32,10 @@ import {
   useRoles,
   useUsers,
   useCreateUser,
+  useDeleteUser,
 } from "../../hooks/useUserQueries";
 import { MIN_PASSWORD_LENGTH } from "../../types/user.types";
+import type { AdminUser } from "../../types/user.types";
 
 const FINANCE_ROLE_NAME = "finance";
 
@@ -60,6 +67,11 @@ function UserManagementPage() {
   const { data: roles, isLoading: rolesLoading } = useRoles();
   const { data: users, isLoading: usersLoading } = useUsers();
   const createUser = useCreateUser();
+  const deleteUser = useDeleteUser();
+
+  const [confirmUser, setConfirmUser] = useState<AdminUser | null>(null);
+  const [deleteError, setDeleteError] = useState("");
+  const [deletedName, setDeletedName] = useState("");
 
   const financeRole = useMemo(
     () =>
@@ -136,6 +148,25 @@ function UserManagementPage() {
     } catch {
       /* clipboard blocked — user can read the values on screen */
     }
+  };
+
+  const handleDelete = () => {
+    if (!confirmUser) return;
+    const target = confirmUser;
+    deleteUser.mutate(target.id, {
+      onSuccess: () => {
+        setConfirmUser(null);
+        setDeleteError("");
+        setDeletedName(target.username);
+      },
+      onError: (e) => {
+        setConfirmUser(null);
+        setDeletedName("");
+        setDeleteError(
+          extractErrorMessage(e, `Failed to delete "${target.username}".`),
+        );
+      },
+    });
   };
 
   // Only finance accounts are managed here — students/faculty/admin are excluded.
@@ -312,6 +343,15 @@ function UserManagementPage() {
           sx={{ borderBottom: 1, borderColor: "divider", py: 1.5 }}
         />
         <CardContent sx={{ p: 0 }}>
+          {deleteError && (
+            <Alert
+              severity="error"
+              sx={{ mx: 2, mt: 2 }}
+              onClose={() => setDeleteError("")}
+            >
+              {deleteError}
+            </Alert>
+          )}
           <TableContainer>
             <Table size="small">
               <TableHead>
@@ -321,12 +361,13 @@ function UserManagementPage() {
                   <TableCell>Status</TableCell>
                   <TableCell>Last login</TableCell>
                   <TableCell>Created</TableCell>
+                  <TableCell align="right">Action</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {usersLoading ? (
                   <TableRow>
-                    <TableCell colSpan={5}>
+                    <TableCell colSpan={6}>
                       <Stack
                         direction="row"
                         spacing={1}
@@ -342,7 +383,7 @@ function UserManagementPage() {
                   </TableRow>
                 ) : sortedUsers.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={5}>
+                    <TableCell colSpan={6}>
                       <Typography
                         variant="body2"
                         color="text.secondary"
@@ -379,6 +420,19 @@ function UserManagementPage() {
                         </TableCell>
                         <TableCell>{formatDate(u.lastLoginAt)}</TableCell>
                         <TableCell>{formatDate(u.createdAt)}</TableCell>
+                        <TableCell align="right">
+                          <Button
+                            size="small"
+                            color="error"
+                            variant="outlined"
+                            onClick={() => {
+                              setDeleteError("");
+                              setConfirmUser(u);
+                            }}
+                          >
+                            Delete
+                          </Button>
+                        </TableCell>
                       </TableRow>
                     );
                   })
@@ -389,10 +443,42 @@ function UserManagementPage() {
         </CardContent>
       </Card>
 
+      {/* ── Delete confirmation ─────────────────────────────── */}
+      <Dialog open={!!confirmUser} onClose={() => setConfirmUser(null)}>
+        <DialogTitle>Delete finance account</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            Delete <strong>{confirmUser?.username}</strong>? The login stops
+            working immediately and the username becomes free to reuse. Every
+            challan, payment, due date and approval this account handled stays
+            in the database, still showing who did it.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setConfirmUser(null)}>Cancel</Button>
+          <Button
+            color="error"
+            variant="contained"
+            disabled={deleteUser.isPending}
+            onClick={handleDelete}
+          >
+            {deleteUser.isPending ? "Deleting…" : "Delete"}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
       <Snackbar
         open={copyHint}
         autoHideDuration={1800}
         message="Credentials copied to clipboard"
+        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+      />
+
+      <Snackbar
+        open={!!deletedName}
+        autoHideDuration={3000}
+        onClose={() => setDeletedName("")}
+        message={`Account "${deletedName}" deleted`}
         anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
       />
     </>

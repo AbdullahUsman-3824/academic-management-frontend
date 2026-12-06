@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import {
   Alert,
-  Box,
   Button,
   Chip,
   Snackbar,
@@ -15,10 +14,10 @@ import {
 } from "../hooks/useFinanceQueries";
 
 /**
- * Per-semester payment due dates. A fee plan is a degree-wide template, so the
- * due date is set here — one per semester — by the finance portal. Saving
- * backfills any pending fee records / installments that were assigned before
- * the due date existed.
+ * Payment due date for the semester a batch is currently in. A fee plan is a
+ * degree-wide template, so the due date is set here per semester by finance.
+ * Saving backfills pending fee records / installments that were assigned
+ * before the due date existed (or were corrected later).
  */
 export default function DueDatesPage() {
   const { data: batches, isLoading: batchesLoading } = useBatchOptions();
@@ -34,13 +33,13 @@ export default function DueDatesPage() {
   const dueDates = useSemesterDueDates(batchId || null);
   const setDueDate = useSetSemesterDueDate();
 
-  // Local draft of the date input per semester (keyed by semesterId).
+  // Local draft of the date input (keyed by semesterId for a uniform shape).
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [snack, setSnack] = useState<{ msg: string; severity: AlertColor } | null>(
     null,
   );
 
-  // Seed the drafts whenever the loaded rows change.
+  // Seed the draft whenever the loaded row changes.
   useEffect(() => {
     if (dueDates.data?.data) {
       const next: Record<string, string> = {};
@@ -51,7 +50,7 @@ export default function DueDatesPage() {
     }
   }, [dueDates.data]);
 
-  const rows = dueDates.data?.data ?? [];
+  const row = dueDates.data?.data?.[0] ?? null;
 
   const save = async (semesterId: string) => {
     const dueDate = drafts[semesterId];
@@ -80,14 +79,19 @@ export default function DueDatesPage() {
     }
   };
 
+  const current = dueDates.data?.batch?.name ?? "—";
+  const saved = row?.dueDate ? row.dueDate.slice(0, 10) : "";
+  const draft = row ? drafts[row.semesterId] ?? "" : "";
+  const dirty = !!row && draft !== saved;
+
   return (
     <>
       <div className="topbar">
         <div>
-          <h1>Semester Due Dates</h1>
+          <h1>Semester Due Date</h1>
           <div className="today">
-            Set the payment due date for each semester. Fee plans are degree-wide
-            templates — the due date lives here, per semester.
+            Fee plans are degree-wide templates — the payment due date is set
+            here for the semester the batch is currently running.
           </div>
         </div>
       </div>
@@ -114,93 +118,69 @@ export default function DueDatesPage() {
         </div>
       </div>
 
-      {dueDates.isLoading && (
-        <div className="empty-note">Loading semesters…</div>
-      )}
+      {dueDates.isLoading && <div className="empty-note">Loading semester…</div>}
       {dueDates.isError && (
         <Alert severity="error" sx={{ mb: 2 }}>
-          Could not load semesters for this batch.
+          Could not load the current semester for this batch.
         </Alert>
       )}
 
-      {dueDates.data && rows.length > 0 && (
-        <div className="card">
-          <div className="card-body">
-            <div className="table-scroll">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Semester</th>
-                    <th>Status</th>
-                    <th>Current due date</th>
-                    <th>Set due date</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row) => {
-                    const dirty =
-                      (drafts[row.semesterId] ?? "") !==
-                      (row.dueDate ? row.dueDate.slice(0, 10) : "");
-                    return (
-                      <tr key={row.semesterId}>
-                        <td>
-                          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                            <span>Semester {row.number}</span>
-                            {row.isCurrent && (
-                              <Chip size="small" color="primary" label="Current" />
-                            )}
-                          </Box>
-                        </td>
-                        <td>
-                          <Chip
-                            size="small"
-                            label={row.status}
-                            color={row.isActive ? "success" : "default"}
-                          />
-                        </td>
-                        <td>{row.dueDate ? row.dueDate.slice(0, 10) : "—"}</td>
-                        <td>
-                          <TextField
-                            type="date"
-                            size="small"
-                            InputLabelProps={{ shrink: true }}
-                            value={drafts[row.semesterId] ?? ""}
-                            onChange={(e) =>
-                              setDrafts((d) => ({
-                                ...d,
-                                [row.semesterId]: e.target.value,
-                              }))
-                            }
-                          />
-                        </td>
-                        <td>
-                          <Button
-                            size="small"
-                            variant="contained"
-                            disabled={
-                              setDueDate.isPending ||
-                              !drafts[row.semesterId] ||
-                              !dirty
-                            }
-                            onClick={() => save(row.semesterId)}
-                          >
-                            Save
-                          </Button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
+      {dueDates.data && !row && !dueDates.isLoading && (
+        <div className="empty-note">
+          Batch <strong>{current}</strong> has no current semester set yet.
+          Progress the batch in Academic Management first, then the due date can
+          be set here.
         </div>
       )}
 
-      {dueDates.data && rows.length === 0 && !dueDates.isLoading && (
-        <div className="empty-note">
-          No semesters found for this batch yet.
+      {dueDates.data && row && (
+        <div className="card">
+          <div className="card-body">
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                gap: 12,
+              }}
+            >
+              <div>
+                <div className="field-label">Batch</div>
+                <div style={{ fontWeight: 600 }}>{current}</div>
+              </div>
+              <div>
+                <div className="field-label">Current semester</div>
+                <Chip
+                  size="small"
+                  color="primary"
+                  label={`Semester ${row.number}`}
+                />
+              </div>
+              <div>
+                <div className="field-label">Current due date</div>
+                <div style={{ fontWeight: 600 }}>{saved || "Not set"}</div>
+              </div>
+              <label className="field-label">
+                Set due date
+                <TextField
+                  type="date"
+                  size="small"
+                  InputLabelProps={{ shrink: true }}
+                  value={draft}
+                  onChange={(e) =>
+                    setDrafts((d) => ({ ...d, [row.semesterId]: e.target.value }))
+                  }
+                />
+              </label>
+              <Button
+                variant="contained"
+                disabled={setDueDate.isPending || !draft || !dirty}
+                onClick={() => save(row.semesterId)}
+              >
+                {setDueDate.isPending ? "Saving…" : "Save"}
+              </Button>
+            </div>
+          </div>
         </div>
       )}
 

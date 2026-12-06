@@ -45,6 +45,8 @@ export default function FeeRecordsPage() {
     "all",
   );
   const [batchFilter, setBatchFilter] = useState("");
+  const [dueFrom, setDueFrom] = useState("");
+  const [dueTo, setDueTo] = useState("");
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [selected, setSelected] = useState<StudentFeeRecord | null>(null);
@@ -55,6 +57,8 @@ export default function FeeRecordsPage() {
     ...(search.trim() ? { search: search.trim() } : {}),
     ...(statusFilter !== "all" ? { status: statusFilter } : {}),
     ...(batchFilter ? { batchId: batchFilter } : {}),
+    ...(dueFrom ? { dueFrom } : {}),
+    ...(dueTo ? { dueTo } : {}),
   };
 
   const { data: listData, isLoading: listLoading } = useFeeRecords(listParams);
@@ -157,6 +161,49 @@ export default function FeeRecordsPage() {
                 <option value="50">50</option>
               </select>
             </label>
+
+            <label className="field-label">
+              Due from
+              <input
+                className="field-control"
+                type="date"
+                value={dueFrom}
+                onChange={(e) => {
+                  setDueFrom(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+
+            <label className="field-label">
+              Due till
+              <input
+                className="field-control"
+                type="date"
+                value={dueTo}
+                onChange={(e) => {
+                  setDueTo(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+
+            {(dueFrom || dueTo) && (
+              <label className="field-label narrow">
+                &nbsp;
+                <button
+                  type="button"
+                  className="btn secondary"
+                  onClick={() => {
+                    setDueFrom("");
+                    setDueTo("");
+                    setPage(1);
+                  }}
+                >
+                  Clear dates
+                </button>
+              </label>
+            )}
           </div>
         </div>
 

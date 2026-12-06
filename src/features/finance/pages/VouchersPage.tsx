@@ -3,178 +3,179 @@ import {
   Alert,
   Box,
   Button,
-  Checkbox,
   Chip,
+  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
-  FormControlLabel,
-  MenuItem,
   Snackbar,
   TextField,
   type AlertColor,
 } from "@mui/material";
 import {
-  useApplyFine,
-  useCancelVoucher,
-  useFeeRecords,
-  useIssueVoucher,
-  useReissueVoucher,
+  useIssueClassVouchers,
+  useSections,
+  useSetClassBlocked,
+  useSetClassVisibility,
+  useVoucherClasses,
   useVouchers,
 } from "../hooks/useFinanceQueries";
-import { vouchersApi, type FeeVoucher, type VoucherStatus } from "../../../api/finance";
-
-const STATUS_COLOR: Record<VoucherStatus, "success" | "error" | "warning" | "default" | "info"> = {
-  ISSUED: "info",
-  PAID: "success",
-  EXPIRED: "warning",
-  CANCELLED: "default",
-  REISSUED: "default",
-};
+import StudentPicker from "../components/StudentPicker";
+import { openPrintDocument } from "../components/printDocument";
+import {
+  vouchersApi,
+  type StudentSearchRow,
+  type VoucherClassRow,
+} from "../../../api/finance";
 
 const money = (v: string | number) => Number(v).toLocaleString("en-PK");
 const d10 = (v?: string | null) => (v ? v.slice(0, 10) : "—");
 
-type Mode = "issue" | "reissue" | "fine";
-
-interface FormState {
-  studentFeeRecordId: string;
-  installmentId: string;
-  validFrom: string;
-  validUntil: string;
-  includeFine: boolean;
-  fineAmount: string;
-  bankName: string;
-  bankBranch: string;
-  iban: string;
-  paymentChannel: string;
-  reason: string;
+/**
+ * Is a class's challans visible to its students right now? Combines the live /
+ * blocked counts with the visibility window the finance desk set.
+ */
+function studentView(r: VoucherClassRow): {
+  label: string;
+  color: "success" | "warning" | "default" | "info";
+} {
+  const live = r.challansLive - r.challansBlocked;
+  if (r.challansLive === 0) return { label: "Not issued", color: "default" };
+  if (live <= 0) return { label: "Stopped", color: "warning" };
+  const today = new Date().toISOString().slice(0, 10);
+  if (r.visibleFrom && today < r.visibleFrom.slice(0, 10))
+    return { label: `Starts ${d10(r.visibleFrom)}`, color: "info" };
+  if (r.visibleUntil && today > r.visibleUntil.slice(0, 10))
+    return { label: `Ended ${d10(r.visibleUntil)}`, color: "default" };
+  return { label: "Visible now", color: "success" };
 }
 
-const emptyForm: FormState = {
-  studentFeeRecordId: "",
-  installmentId: "",
-  validFrom: "",
-  validUntil: "",
-  includeFine: false,
-  fineAmount: "",
-  bankName: "",
-  bankBranch: "",
-  iban: "",
-  paymentChannel: "",
-  reason: "",
-};
+type Tab = "class" | "print";
+type PrintMode = "class" | "student";
 
 export default function VouchersPage() {
-  const list = useVouchers({ limit: 100 });
-  const records = useFeeRecords({ limit: 200 });
+  const [tab, setTab] = useState<Tab>("class");
 
-  const issue = useIssueVoucher();
-  const reissue = useReissueVoucher();
-  const applyFine = useApplyFine();
-  const cancel = useCancelVoucher();
+  const classes = useVoucherClasses();
 
-  const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<Mode>("issue");
-  const [target, setTarget] = useState<FeeVoucher | null>(null);
-  const [form, setForm] = useState<FormState>(emptyForm);
-  const [snack, setSnack] = useState<{ msg: string; severity: AlertColor } | null>(null);
+  const issueClass = useIssueClassVouchers();
+  const blockClass = useSetClassBlocked();
+  const visibility = useSetClassVisibility();
 
-  const selectedRecord = records.data?.data.find(
-    (r) => r.id === form.studentFeeRecordId,
+  const [visRow, setVisRow] = useState<VoucherClassRow | null>(null);
+  const [visFrom, setVisFrom] = useState("");
+  const [visUntil, setVisUntil] = useState("");
+  const [snack, setSnack] = useState<{
+    msg: string;
+    severity: AlertColor;
+  } | null>(null);
+
+  // Print section state
+  const [printMode, setPrintMode] = useState<PrintMode>("class");
+  const [printBatchId, setPrintBatchId] = useState("");
+  const [printSectionId, setPrintSectionId] = useState("");
+  const [printStudent, setPrintStudent] = useState<StudentSearchRow | null>(null);
+  const printSections = useSections(printMode === "class" ? printBatchId : null);
+
+  // What is actually printable right now — shown in-line so nobody has to
+  // click Print to find out there is nothing to print.
+  const studentChallans = useVouchers(
+    printMode === "student" && printStudent
+      ? { studentId: printStudent.id, limit: 100 }
+      : { limit: 1 },
+    printMode === "student" && !!printStudent,
+  );
+  const studentLive = (studentChallans.data?.data ?? []).filter(
+    (v) => v.status === "ISSUED" && !v.blocked,
+  ).length;
+
+  const classRowsInScope = (classes.data ?? []).filter(
+    (r) =>
+      r.batchId === printBatchId &&
+      (!printSectionId || r.sectionId === printSectionId),
+  );
+  const classLive = classRowsInScope.reduce(
+    (sum, r) => sum + (r.challansLive - r.challansBlocked),
+    0,
+  );
+  const classStopped = classRowsInScope.reduce(
+    (sum, r) => sum + r.challansBlocked,
+    0,
   );
 
-  const setField = <K extends keyof FormState>(k: K, v: FormState[K]) =>
-    setForm((f) => ({ ...f, [k]: v }));
+  const notify = (msg: string, severity: AlertColor = "success") =>
+    setSnack({ msg, severity });
 
-  const openIssue = () => {
-    setMode("issue");
-    setTarget(null);
-    setForm(emptyForm);
-    setOpen(true);
-  };
+  const printClass = (batchId: string, sectionId?: string) =>
+    openPrintDocument(
+      () => vouchersApi.printClassHtml(batchId, sectionId),
+      (msg) => notify(msg, "error"),
+    );
 
-  const openReissue = (v: FeeVoucher) => {
-    setMode("reissue");
-    setTarget(v);
-    setForm({ ...emptyForm, bankName: v.bankName ?? "", bankBranch: v.bankBranch ?? "", iban: v.iban ?? "", paymentChannel: v.paymentChannel ?? "" });
-    setOpen(true);
-  };
+  const printStudentDoc = (studentId: string) =>
+    openPrintDocument(
+      () => vouchersApi.printStudentHtml(studentId),
+      (msg) => notify(msg, "error"),
+    );
 
-  const openFine = (v: FeeVoucher) => {
-    setMode("fine");
-    setTarget(v);
-    setForm({ ...emptyForm });
-    setOpen(true);
-  };
-
-  const submit = async () => {
+  const doIssueClass = async (row: VoucherClassRow) => {
     try {
-      if (mode === "issue") {
-        await issue.mutateAsync({
-          studentFeeRecordId: form.studentFeeRecordId,
-          installmentId: form.installmentId || undefined,
-          validFrom: form.validFrom,
-          validUntil: form.validUntil,
-          fineAmount: form.fineAmount ? Number(form.fineAmount) : undefined,
-          bankName: form.bankName || undefined,
-          bankBranch: form.bankBranch || undefined,
-          iban: form.iban || undefined,
-          paymentChannel: form.paymentChannel || undefined,
-        });
-        setSnack({ msg: "Challan issued", severity: "success" });
-      } else if (mode === "reissue" && target) {
-        await reissue.mutateAsync({
-          id: target.id,
-          payload: {
-            validFrom: form.validFrom,
-            validUntil: form.validUntil,
-            includeFine: form.includeFine,
-            fineAmount: form.fineAmount ? Number(form.fineAmount) : undefined,
-            bankName: form.bankName || undefined,
-            bankBranch: form.bankBranch || undefined,
-            iban: form.iban || undefined,
-            paymentChannel: form.paymentChannel || undefined,
-            reason: form.reason || undefined,
-          },
-        });
-        setSnack({ msg: "Challan reissued", severity: "success" });
-      } else if (mode === "fine" && target) {
-        await applyFine.mutateAsync({
-          id: target.id,
-          payload: {
-            fineAmount: form.fineAmount ? Number(form.fineAmount) : undefined,
-            remarks: form.reason || undefined,
-          },
-        });
-        setSnack({ msg: "Fine applied", severity: "success" });
-      }
-      setOpen(false);
-    } catch (e) {
-      setSnack({
-        msg: (e as { message?: string })?.message ?? "Action failed",
-        severity: "error",
+      const res = await issueClass.mutateAsync({
+        batchId: row.batchId,
+        sectionId: row.sectionId,
       });
+      notify(res.message);
+    } catch (e) {
+      notify(
+        (e as { message?: string })?.message ?? "Could not issue challans",
+        "error",
+      );
     }
   };
 
-  const doCancel = async (v: FeeVoucher) => {
-    if (!window.confirm(`Cancel challan ${v.voucherNo}?`)) return;
+  const doBlock = async (row: VoucherClassRow, blocked: boolean) => {
     try {
-      await cancel.mutateAsync(v.id);
-      setSnack({ msg: "Challan cancelled", severity: "info" });
-    } catch {
-      setSnack({ msg: "Could not cancel", severity: "error" });
+      const res = await blockClass.mutateAsync({
+        batchId: row.batchId,
+        sectionId: row.sectionId,
+        blocked,
+      });
+      notify(res.message, blocked ? "info" : "success");
+    } catch (e) {
+      notify(
+        (e as { message?: string })?.message ?? "Could not update challans",
+        "error",
+      );
     }
   };
 
-  const canSubmit =
-    mode === "fine"
-      ? true
-      : !!form.validFrom && !!form.validUntil && (mode !== "issue" || !!form.studentFeeRecordId);
+  const openVisibility = (row: VoucherClassRow) => {
+    setVisRow(row);
+    setVisFrom(row.visibleFrom ? row.visibleFrom.slice(0, 10) : "");
+    setVisUntil(row.visibleUntil ? row.visibleUntil.slice(0, 10) : "");
+  };
 
-  const busy = issue.isPending || reissue.isPending || applyFine.isPending;
+  const saveVisibility = async () => {
+    if (!visRow) return;
+    try {
+      const res = await visibility.mutateAsync({
+        batchId: visRow.batchId,
+        sectionId: visRow.sectionId,
+        validFrom: visFrom,
+        validUntil: visUntil,
+      });
+      notify(res.message);
+      setVisRow(null);
+    } catch (e) {
+      notify(
+        (e as { message?: string })?.message ?? "Could not set the dates",
+        "error",
+      );
+    }
+  };
+
+  const rows = classes.data ?? [];
 
   return (
     <>
@@ -182,190 +183,349 @@ export default function VouchersPage() {
         <div>
           <h1>Fee Challans</h1>
           <div className="today">
-            Issue challans with a validity window; reissue with a late fine after
-            expiry; print for the student.
+            The admin assigns the fee; finance makes the challans available to
+            the student portal, stops or reopens them, and prints them.
           </div>
         </div>
-        <button type="button" className="btn" onClick={openIssue}>
-          + Issue Challan
-        </button>
       </div>
 
-      {list.isLoading && <div className="empty-note">Loading challans…</div>}
-      {list.data && list.data.data.length > 0 && (
+      <div className="card" style={{ marginBottom: 16 }}>
+        <div className="tabs-row" role="tablist" aria-label="Challan sections">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "class"}
+            className={`tab-btn${tab === "class" ? " active" : ""}`}
+            onClick={() => setTab("class")}
+          >
+            Challans by class
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "print"}
+            className={`tab-btn${tab === "print" ? " active" : ""}`}
+            onClick={() => setTab("print")}
+          >
+            Print Challan
+          </button>
+        </div>
+      </div>
+
+      {tab === "class" && (
+        <>
+          <div className="card">
+            <div className="card-body">
+              {classes.isLoading && (
+                <div className="empty-note">Loading classes…</div>
+              )}
+              {!classes.isLoading && rows.length === 0 && (
+                <div className="empty-note">
+                  No batch sections found — create them in Academic Management
+                  first.
+                </div>
+              )}
+              {rows.length > 0 && (
+                <div className="table-scroll">
+                  <table className="table">
+                    <thead>
+                      <tr>
+                        <th>Batch</th>
+                        <th>Section</th>
+                        <th>Semester</th>
+                        <th>Due date</th>
+                        <th>Students</th>
+                        <th>With dues</th>
+                        <th>Outstanding (PKR)</th>
+                        <th>Challans</th>
+                        <th>Visible till</th>
+                        <th>Student view</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map((r) => {
+                        const stopped =
+                          r.challansLive > 0 && r.challansBlocked === r.challansLive;
+                        const sameRow =
+                          issueClass.variables?.sectionId === r.sectionId &&
+                          issueClass.variables?.batchId === r.batchId;
+                        const blockSameRow =
+                          blockClass.variables?.sectionId === r.sectionId &&
+                          blockClass.variables?.batchId === r.batchId;
+                        const issuing = issueClass.isPending && sameRow;
+                        const blocking = blockClass.isPending && blockSameRow;
+                        const view = studentView(r);
+                        return (
+                          <tr key={r.sectionId}>
+                            <td>{r.batchName}</td>
+                            <td>{r.sectionName}</td>
+                            <td>
+                              {r.semesterNumber != null
+                                ? `Sem ${r.semesterNumber}`
+                                : "—"}
+                            </td>
+                            <td>{d10(r.dueDate)}</td>
+                            <td>{r.students}</td>
+                            <td>{r.studentsWithDue}</td>
+                            <td>{money(r.outstanding)}</td>
+                            <td>
+                              {r.challansLive}
+                              {r.challansBlocked > 0 && (
+                                <Chip
+                                  size="small"
+                                  label={`${r.challansBlocked} stopped`}
+                                  color="warning"
+                                  sx={{ ml: 1 }}
+                                />
+                              )}
+                            </td>
+                            <td>{d10(r.visibleUntil)}</td>
+                            <td>
+                              <Chip size="small" label={view.label} color={view.color} />
+                            </td>
+                            <td>
+                              <Box
+                                sx={{
+                                  display: "flex",
+                                  gap: 1,
+                                  flexWrap: "wrap",
+                                  justifyContent: "flex-end",
+                                }}
+                              >
+                                <Button
+                                  size="small"
+                                  variant="contained"
+                                  disabled={issuing}
+                                  onClick={() => doIssueClass(r)}
+                                >
+                                  {issuing ? (
+                                    <CircularProgress size={16} color="inherit" />
+                                  ) : (
+                                    "Issue Challan"
+                                  )}
+                                </Button>
+                                <Button
+                                  size="small"
+                                  variant="outlined"
+                                  onClick={() => openVisibility(r)}
+                                >
+                                  Show Till Date
+                                </Button>
+                                {stopped ? (
+                                  <Button
+                                    size="small"
+                                    disabled={blocking}
+                                    onClick={() => doBlock(r, false)}
+                                  >
+                                    {blocking ? (
+                                      <CircularProgress size={16} />
+                                    ) : (
+                                      "Reopen Challan"
+                                    )}
+                                  </Button>
+                                ) : (
+                                  <Button
+                                    size="small"
+                                    color="warning"
+                                    disabled={blocking}
+                                    onClick={() => doBlock(r, true)}
+                                  >
+                                    {blocking ? (
+                                      <CircularProgress size={16} />
+                                    ) : (
+                                      "Stop Challan"
+                                    )}
+                                  </Button>
+                                )}
+                                <Button
+                                  size="small"
+                                  disabled={r.challansLive - r.challansBlocked <= 0}
+                                  onClick={() =>
+                                    printClass(r.batchId, r.sectionId)
+                                  }
+                                >
+                                  Print
+                                </Button>
+                              </Box>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+
+      {tab === "print" && (
         <div className="card">
           <div className="card-body">
-            <div className="table-scroll">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Challan #</th>
-                    <th>Student</th>
-                    <th>Amount</th>
-                    <th>Fine</th>
-                    <th>Total</th>
-                    <th>Valid</th>
-                    <th>Status</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {list.data.data.map((v) => (
-                    <tr key={v.id}>
-                      <td>{v.voucherNo}</td>
-                      <td>{v.studentFeeRecord?.student?.stdRegNumber ?? "—"}</td>
-                      <td>{money(v.amountDue)}</td>
-                      <td>{money(v.fineAmount)}</td>
-                      <td>
-                        <b>{money(v.totalAmount)}</b>
-                      </td>
-                      <td>
-                        {d10(v.validFrom)} → {d10(v.validUntil)}
-                      </td>
-                      <td>
-                        <Chip
-                          size="small"
-                          label={v.status}
-                          color={STATUS_COLOR[v.status] ?? "default"}
-                        />
-                      </td>
-                      <td>
-                        <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end", flexWrap: "wrap" }}>
-                          <Button size="small" onClick={() => window.open(vouchersApi.printUrl(v.id), "_blank")}>
-                            Print
-                          </Button>
-                          {v.status !== "PAID" && (
-                            <Button size="small" onClick={() => openFine(v)}>
-                              Apply fine
-                            </Button>
-                          )}
-                          {v.status !== "PAID" && (
-                            <Button size="small" onClick={() => openReissue(v)}>
-                              Reissue
-                            </Button>
-                          )}
-                          {(v.status === "ISSUED" || v.status === "EXPIRED") && (
-                            <Button size="small" color="error" onClick={() => doCancel(v)}>
-                              Cancel
-                            </Button>
-                          )}
-                        </Box>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="action-row" style={{ marginBottom: 16 }}>
+              <button
+                type="button"
+                className={printMode === "class" ? "btn" : "btn secondary"}
+                onClick={() => setPrintMode("class")}
+              >
+                Whole class / batch
+              </button>
+              <button
+                type="button"
+                className={printMode === "student" ? "btn" : "btn secondary"}
+                onClick={() => setPrintMode("student")}
+              >
+                Specific student
+              </button>
             </div>
+
+            {printMode === "class" && (
+              <>
+                <div className="toolbar-grid four-col">
+                  <label className="field-label">
+                    Batch
+                    <select
+                      className="field-control"
+                      value={printBatchId}
+                      onChange={(e) => {
+                        setPrintBatchId(e.target.value);
+                        setPrintSectionId("");
+                      }}
+                      disabled={classes.isLoading}
+                    >
+                      <option value="">Select a batch</option>
+                      {Array.from(
+                        new Map(
+                          (classes.data ?? []).map((r) => [
+                            r.batchId,
+                            r.batchName,
+                          ]),
+                        ).entries(),
+                      ).map(([id, name]) => (
+                        <option key={id} value={id}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="field-label">
+                    Section
+                    <select
+                      className="field-control"
+                      value={printSectionId}
+                      onChange={(e) => setPrintSectionId(e.target.value)}
+                      disabled={!printBatchId}
+                    >
+                      <option value="">Whole batch</option>
+                      {(printSections.data ?? []).map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                <div className="action-row" style={{ marginTop: 16 }}>
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={!printBatchId}
+                    onClick={() =>
+                      printClass(
+                        printBatchId,
+                        printSectionId || undefined,
+                      )
+                    }
+                  >
+                    Print challans
+                  </button>
+                  <span className="meta">
+                    {printBatchId
+                      ? classLive > 0
+                        ? `${classLive} live challan(s) ready to print${
+                            classStopped ? ` · ${classStopped} stopped, skipped` : ""
+                          } — one page each, four copies per page.`
+                        : "Nothing to print yet — no live challan in this class. Issue them from “Challans by class” first."
+                      : "Choose a batch, then Print. One page per challan, four copies on each page."}
+                  </span>
+                </div>
+              </>
+            )}
+
+            {printMode === "student" && (
+              <>
+                <StudentPicker
+                  active
+                  picked={printStudent}
+                  onPick={(s) => setPrintStudent(s)}
+                />
+                <div className="action-row" style={{ marginTop: 16 }}>
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={!printStudent}
+                    onClick={() =>
+                      printStudent && printStudentDoc(printStudent.id)
+                    }
+                  >
+                    Print {printStudent?.stdRegNumber ?? ""}&apos;s challans
+                  </button>
+                  <span className="meta">
+                    {!printStudent
+                      ? "Pick a student above to see what can be printed."
+                      : studentChallans.isFetching
+                        ? "Checking this student's challans…"
+                        : studentLive > 0
+                          ? `${studentLive} live challan(s) ready to print — one page each, four copies per page.`
+                          : "Nothing to print yet — this student has no live challan. Issue one from “Challans by class” or record a challan for their fee."}
+                  </span>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
 
-      {list.data && list.data.data.length === 0 && !list.isLoading && (
-        <div className="empty-note">No challans yet.</div>
-      )}
-
-      <Dialog open={open} onClose={() => setOpen(false)} maxWidth="sm" fullWidth>
+      {/* ── Show till date ── */}
+      <Dialog open={!!visRow} onClose={() => setVisRow(null)}>
         <DialogTitle>
-          {mode === "issue" ? "Issue Challan" : mode === "reissue" ? "Reissue Challan" : "Apply Late Fine"}
+          Show challans to students — {visRow?.batchName} {visRow?.sectionName}
         </DialogTitle>
         <DialogContent dividers>
-          <Box sx={{ display: "grid", gap: 2, pt: 1, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
-            {mode === "issue" && (
-              <>
-                <TextField
-                  select
-                  label="Fee record (student)"
-                  value={form.studentFeeRecordId}
-                  onChange={(e) => setField("studentFeeRecordId", e.target.value)}
-                  disabled={records.isLoading}
-                  sx={{ gridColumn: { sm: "1 / span 2" } }}
-                >
-                  {records.data?.data.map((r) => (
-                    <MenuItem key={r.id} value={r.id}>
-                      {r.student?.stdRegNumber} — {(r.student?.firstName ?? "") + " " + (r.student?.lastName ?? "")} (due {money(r.netAmount)})
-                    </MenuItem>
-                  ))}
-                </TextField>
-                <TextField
-                  select
-                  label="Installment (optional)"
-                  value={form.installmentId}
-                  onChange={(e) => setField("installmentId", e.target.value)}
-                  disabled={!selectedRecord}
-                  sx={{ gridColumn: { sm: "1 / span 2" } }}
-                >
-                  <MenuItem value="">Full outstanding balance</MenuItem>
-                  {selectedRecord?.installments?.map((i) => (
-                    <MenuItem key={i.id} value={i.id}>
-                      #{i.sequence} — {money(i.amount)} (due {d10(i.dueDate)})
-                    </MenuItem>
-                  ))}
-                </TextField>
-              </>
-            )}
-            {mode !== "fine" && (
-              <>
-                <TextField
-                  label="Valid from"
-                  type="date"
-                  InputLabelProps={{ shrink: true }}
-                  value={form.validFrom}
-                  onChange={(e) => setField("validFrom", e.target.value)}
-                />
-                <TextField
-                  label="Valid until"
-                  type="date"
-                  InputLabelProps={{ shrink: true }}
-                  value={form.validUntil}
-                  onChange={(e) => setField("validUntil", e.target.value)}
-                />
-              </>
-            )}
-            {mode === "reissue" && (
-              <FormControlLabel
-                control={
-                  <Checkbox checked={form.includeFine} onChange={(e) => setField("includeFine", e.target.checked)} />
-                }
-                label="Auto-compute late fine (leave amount blank)"
-                sx={{ gridColumn: { sm: "1 / span 2" } }}
-              />
-            )}
+          <Box sx={{ display: "grid", gap: 2, pt: 1, gridTemplateColumns: "1fr 1fr" }}>
             <TextField
-              label={mode === "fine" ? "Fine amount (blank = auto-compute)" : "Fine amount (optional)"}
-              type="number"
-              value={form.fineAmount}
-              onChange={(e) => setField("fineAmount", e.target.value)}
+              label="Visible from"
+              type="date"
+              InputLabelProps={{ shrink: true }}
+              value={visFrom}
+              onChange={(e) => setVisFrom(e.target.value)}
             />
-            {mode !== "fine" && (
-              <TextField
-                label="Payment channel (optional)"
-                value={form.paymentChannel}
-                onChange={(e) => setField("paymentChannel", e.target.value)}
-              />
-            )}
-            {mode !== "fine" && (
-              <>
-                <TextField label="Bank" value={form.bankName} onChange={(e) => setField("bankName", e.target.value)} />
-                <TextField label="Branch" value={form.bankBranch} onChange={(e) => setField("bankBranch", e.target.value)} />
-                <TextField label="IBAN" value={form.iban} onChange={(e) => setField("iban", e.target.value)} sx={{ gridColumn: { sm: "1 / span 2" } }} />
-              </>
-            )}
-            {(mode === "reissue" || mode === "fine") && (
-              <TextField
-                label={mode === "fine" ? "Remarks" : "Reason"}
-                value={form.reason}
-                onChange={(e) => setField("reason", e.target.value)}
-                multiline
-                minRows={2}
-                sx={{ gridColumn: { sm: "1 / span 2" } }}
-              />
-            )}
+            <TextField
+              label="Visible till"
+              type="date"
+              InputLabelProps={{ shrink: true }}
+              value={visUntil}
+              onChange={(e) => setVisUntil(e.target.value)}
+            />
           </Box>
+          <Alert severity="info" sx={{ mt: 2 }}>
+            Students see these challans only inside this window. Set the end
+            date in the past to take them away without stopping or cancelling
+            anything.
+          </Alert>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setOpen(false)}>Cancel</Button>
-          <Button variant="contained" disabled={busy || !canSubmit} onClick={submit}>
-            {mode === "issue" ? "Issue" : mode === "reissue" ? "Reissue" : "Apply fine"}
+          <Button onClick={() => setVisRow(null)}>Cancel</Button>
+          <Button
+            variant="contained"
+            disabled={!visFrom || !visUntil || visibility.isPending}
+            onClick={saveVisibility}
+          >
+            Save
           </Button>
         </DialogActions>
       </Dialog>
@@ -376,7 +536,11 @@ export default function VouchersPage() {
         onClose={() => setSnack(null)}
         anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
       >
-        <Alert onClose={() => setSnack(null)} severity={snack?.severity ?? "info"} variant="filled">
+        <Alert
+          onClose={() => setSnack(null)}
+          severity={snack?.severity ?? "info"}
+          variant="filled"
+        >
           {snack?.msg}
         </Alert>
       </Snackbar>

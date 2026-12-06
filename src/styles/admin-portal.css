@@ -6,6 +6,17 @@
   min-height: 100vh;
 }
 
+/*
+ * MUI dialogs render into a portal at document.body, outside the .admin-portal
+ * shell, so their tables/notices lose the scoped styling above. Wrapping a
+ * dialog body in .admin-portal restores it; this neutralises the page-only
+ * box properties (full-height background) so it sits correctly inside the sheet.
+ */
+.admin-portal.dialog-scope {
+  min-height: 0;
+  background: transparent;
+}
+
 .admin-portal :focus-visible {
   outline: 2px solid var(--green-800);
   outline-offset: 2px;

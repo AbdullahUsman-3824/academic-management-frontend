@@ -37,3 +37,13 @@ export function useCreateUser() {
     },
   });
 }
+
+export function useDeleteUser() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.deleteUser(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: userKeys.users() });
+    },
+  });
+}

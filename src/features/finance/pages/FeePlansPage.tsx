@@ -11,6 +11,7 @@ import {
   MenuItem,
   Snackbar,
   TextField,
+  Typography,
   type AlertColor,
 } from "@mui/material";
 import { useAuth } from "../../../hooks/useAuth";
@@ -23,7 +24,11 @@ import {
   useFeePlans,
   useUpdateFeePlan,
 } from "../hooks/useFinanceQueries";
-import type { BatchFeePlan, FeePlanStatus } from "../../../api/finance";
+import type {
+  BatchFeePlan,
+  FeeComponent,
+  FeePlanStatus,
+} from "../../../api/finance";
 
 const STATUS_COLOR: Record<FeePlanStatus, "default" | "success" | "warning"> = {
   DRAFT: "warning",
@@ -36,25 +41,50 @@ const money = (v: string | number) =>
 
 type FormMode = "create" | "copy" | "edit";
 
+interface FeeComponentDraft {
+  name: string;
+  amount: string;
+}
+
 interface PlanFormState {
   name: string;
   batchId: string;
   totalAmount: string;
+  /** The challan's DESCRIPTION rows — printed exactly as entered here. */
+  rows: FeeComponentDraft[];
 }
+
+/** The client's challan starts with these two fee lines. */
+const defaultRows = (): FeeComponentDraft[] => [
+  { name: "Semester Fee", amount: "" },
+  { name: "Examination Fee", amount: "" },
+];
 
 const emptyForm: PlanFormState = {
   name: "",
   batchId: "",
   totalAmount: "",
+  rows: defaultRows(),
 };
+
+const toRowDrafts = (
+  components: FeeComponent[] | null | undefined,
+): FeeComponentDraft[] =>
+  components?.length
+    ? components.map((c) => ({ name: c.name, amount: String(c.amount) }))
+    : defaultRows();
 
 export default function FeePlansPage() {
   const { user } = useAuth();
   const isAdmin = user?.portal === "admin";
-  // Creating fee records / installments is a Finance action, not Admin.
+  // Finance only consumes what the admin approved — they never assign a plan.
   const isFinance = user?.portal === "finance";
 
-  const list = useFeePlans({ limit: 100 });
+  // The finance portal shows the approved (ACTIVE) plans only; admins manage
+  // the whole lifecycle including DRAFT and ARCHIVED.
+  const list = useFeePlans(
+    isFinance ? { limit: 100, status: "ACTIVE" } : { limit: 100 },
+  );
   const options = useBatchOptions(isAdmin);
 
   const createPlan = useCreateFeePlan();
@@ -88,6 +118,7 @@ export default function FeePlansPage() {
       ...emptyForm,
       name: plan.name ?? "",
       totalAmount: String(plan.totalAmount),
+      rows: toRowDrafts(plan.components),
     });
     setDialogOpen(true);
   };
@@ -100,6 +131,7 @@ export default function FeePlansPage() {
       name: plan.name ?? "",
       batchId: plan.batchId,
       totalAmount: String(plan.totalAmount),
+      rows: toRowDrafts(plan.components),
     });
     setDialogOpen(true);
   };
@@ -107,10 +139,42 @@ export default function FeePlansPage() {
   const setField = (key: keyof PlanFormState, value: string) =>
     setForm((f) => ({ ...f, [key]: value }));
 
+  const setRow = (index: number, patch: Partial<FeeComponentDraft>) =>
+    setForm((f) => ({
+      ...f,
+      rows: f.rows.map((r, i) => (i === index ? { ...r, ...patch } : r)),
+    }));
+
+  const addRow = () =>
+    setForm((f) => ({ ...f, rows: [...f.rows, { name: "", amount: "" }] }));
+
+  const removeRow = (index: number) =>
+    setForm((f) => ({ ...f, rows: f.rows.filter((_, i) => i !== index) }));
+
+  // Rows only matter once the admin actually fills an amount; leaving them
+  // blank means the challan prints the whole fee on one line.
+  const rowsInUse = form.rows.some((r) => Number(r.amount || 0) > 0);
+  const rowsPaisa = form.rows.reduce(
+    (sum, r) => sum + Math.round(Number(r.amount || 0) * 100),
+    0,
+  );
+  const totalPaisa = Math.round(Number(form.totalAmount || 0) * 100);
+  const rowsMatch = !rowsInUse || rowsPaisa === totalPaisa;
+
+  const componentsPayload = (): FeeComponent[] | undefined => {
+    if (!rowsInUse) return undefined;
+    const named = form.rows.filter((r) => r.name.trim());
+    return named.map((r) => ({
+      name: r.name.trim(),
+      amount: Number(r.amount || 0),
+    }));
+  };
+
   const submit = async () => {
     const payload = {
       name: form.name.trim() || undefined,
       totalAmount: Number(form.totalAmount),
+      components: componentsPayload(),
     };
 
     try {
@@ -207,8 +271,9 @@ export default function FeePlansPage() {
         <div>
           <h1>Batch Fee Plans</h1>
           <div className="today">
-            Fixed fee per batch. Assign to students to create fee records and
-            installments.
+            {isFinance
+              ? "Fee plans approved by the admin. Records are already assigned — work on them under Fee Records."
+              : "Fixed fee per batch. Activate a plan, then assign it to the batch's students to create their fee records."}
           </div>
         </div>
         {isAdmin && (
@@ -263,14 +328,14 @@ export default function FeePlansPage() {
                             justifyContent: "flex-end",
                           }}
                         >
-                          {isFinance && plan.status === "ACTIVE" && (
+                          {isAdmin && plan.status === "ACTIVE" && (
                             <Button
                               size="small"
                               variant="contained"
                               disabled={assignFee.isPending}
                               onClick={() => assign(plan)}
                             >
-                              Assign to batch
+                              Assign fee to students
                             </Button>
                           )}
                           {isAdmin && plan.status === "DRAFT" && (
@@ -374,6 +439,78 @@ export default function FeePlansPage() {
               onChange={(e) => setField("totalAmount", e.target.value)}
             />
           </Box>
+
+          {/* Challan description rows — printed on the challan as entered */}
+          <Box sx={{ mt: 2.5 }}>
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "baseline",
+                justifyContent: "space-between",
+                mb: 1,
+              }}
+            >
+              <Typography variant="subtitle2">
+                Challan description rows
+              </Typography>
+              <Button size="small" onClick={addRow}>
+                + Add row
+              </Button>
+            </Box>
+
+            <Box sx={{ display: "grid", gap: 1 }}>
+              {form.rows.map((row, index) => (
+                <Box
+                  key={index}
+                  sx={{ display: "grid", gridTemplateColumns: "1fr 170px 36px", gap: 1 }}
+                >
+                  <TextField
+                    size="small"
+                    label="Description"
+                    value={row.name}
+                    onChange={(e) => setRow(index, { name: e.target.value })}
+                  />
+                  <TextField
+                    size="small"
+                    type="number"
+                    label="Amount (PKR)"
+                    value={row.amount}
+                    onChange={(e) => setRow(index, { amount: e.target.value })}
+                  />
+                  <Button
+                    size="small"
+                    color="error"
+                    onClick={() => removeRow(index)}
+                    disabled={form.rows.length === 1}
+                    aria-label={`Remove row ${index + 1}`}
+                  >
+                    ✕
+                  </Button>
+                </Box>
+              ))}
+            </Box>
+
+            <Box
+              sx={{
+                mt: 1,
+                fontSize: 12.5,
+                color: rowsMatch ? "text.secondary" : "error.main",
+              }}
+            >
+              {rowsInUse
+                ? `Rows total PKR ${money(rowsPaisa / 100)} of PKR ${money(
+                    totalPaisa / 100,
+                  )}${
+                    rowsMatch
+                      ? " — matches the fee, so every rupee appears on the challan."
+                      : ` — adjust by PKR ${money(
+                          Math.abs(totalPaisa - rowsPaisa) / 100,
+                        )} so the rows equal the total.`
+                  }`
+                : "Leave the amounts blank to print the whole fee on a single line. Fill them to show the split — each installment challan then carries its share of every row."}
+            </Box>
+          </Box>
+
           <Box sx={{ mt: 1.5, fontSize: 12.5, color: "text.secondary" }}>
             A fee plan is a degree-wide template for the batch — the active
             academic session and the batch's current semester are applied
@@ -385,10 +522,16 @@ export default function FeePlansPage() {
           <Button onClick={() => setDialogOpen(false)}>Cancel</Button>
           <Button
             variant="contained"
-            disabled={busy || !form.batchId || !form.totalAmount}
+            disabled={
+              busy || !form.batchId || !form.totalAmount || !rowsMatch
+            }
             onClick={submit}
           >
-            {mode === "create" ? "Create plan" : "Copy plan"}
+            {mode === "create"
+              ? "Create plan"
+              : mode === "edit"
+                ? "Save changes"
+                : "Copy plan"}
           </Button>
         </DialogActions>
       </Dialog>

@@ -34,3 +34,9 @@ export async function createUser(
   const { data } = await apiClient.post<unknown>("/users", payload);
   return unwrap<AdminUser>(data);
 }
+
+// ── Delete user ──────────────────────────────────────────────
+export async function deleteUser(id: string): Promise<AdminUser> {
+  const { data } = await apiClient.delete<unknown>(`/users/${id}`);
+  return unwrap<AdminUser>(data);
+}
