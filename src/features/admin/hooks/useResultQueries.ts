@@ -1,95 +1,81 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { resultsApi } from "../api/results.api";
-import type {
-  ClassKey,
-  CourseKey,
-  SaveCourseResultsPayload,
-} from "../types/result.types";
+import type { FinalizeBatchPayload } from "../types/result.types";
 
 export const resultKeys = {
   all: ["results"] as const,
-  batches: () => [...resultKeys.all, "batches"] as const,
-  semesters: (batchId: string) =>
-    [...resultKeys.all, "semesters", batchId] as const,
-  sections: (batchId: string) =>
-    [...resultKeys.all, "sections", batchId] as const,
-  classCourses: (key: ClassKey) =>
-    [...resultKeys.all, "class-courses", key] as const,
-  courseResults: (key: CourseKey) =>
-    [...resultKeys.all, "course-results", key] as const,
-  studentSearch: (query: string) =>
-    [...resultKeys.all, "student-search", query] as const,
-  studentHistory: (studentId: string) =>
-    [...resultKeys.all, "student-history", studentId] as const,
+  eligibleBatches: () => [...resultKeys.all, "eligible-batches"] as const,
+  preview: (batchId: string) => [...resultKeys.all, "preview", batchId] as const,
+  historyAll: () => [...resultKeys.all, "history"] as const,
+  history: (batchId: string, sessionId: string) =>
+    [...resultKeys.all, "history", batchId, sessionId] as const,
 };
 
-export function useResultBatches() {
+/** Batches currently eligible for result preview / finalization. */
+export function useEligibleBatches() {
   return useQuery({
-    queryKey: resultKeys.batches(),
-    queryFn: resultsApi.getBatches,
+    queryKey: resultKeys.eligibleBatches(),
+    queryFn: resultsApi.getEligibleBatches,
   });
 }
 
-export function useResultSemesters(batchId: string | null) {
+/** Read-only preview of the selected batch (refetched when the batch changes). */
+export function useBatchPreview(batchId: string | null) {
   return useQuery({
-    queryKey: resultKeys.semesters(batchId ?? ""),
-    queryFn: () => resultsApi.getSemesters(batchId!),
+    queryKey: resultKeys.preview(batchId ?? ""),
+    queryFn: () => resultsApi.getBatchPreview(batchId!),
     enabled: !!batchId,
   });
 }
 
-export function useResultSections(batchId: string | null) {
+/** Finalized results — only fetched once BOTH batch and session are chosen. */
+export function useBatchHistory(
+  batchId: string | null,
+  academicSessionId: string | null,
+) {
   return useQuery({
-    queryKey: resultKeys.sections(batchId ?? ""),
-    queryFn: () => resultsApi.getSections(batchId!),
-    enabled: !!batchId,
+    queryKey: resultKeys.history(batchId ?? "", academicSessionId ?? ""),
+    queryFn: () => resultsApi.getBatchHistory(batchId!, academicSessionId!),
+    enabled: !!batchId && !!academicSessionId,
   });
 }
 
-export function useClassCourses(key: ClassKey | null) {
-  return useQuery({
-    queryKey: resultKeys.classCourses(
-      key ?? { batchId: "", semesterId: "", sectionId: "" },
-    ),
-    queryFn: () => resultsApi.getClassCourses(key!),
-    enabled: !!key,
-  });
-}
-
-export function useCourseResults(key: CourseKey | null) {
-  return useQuery({
-    queryKey: resultKeys.courseResults(
-      key ?? { batchId: "", semesterId: "", sectionId: "", courseId: "" },
-    ),
-    queryFn: () => resultsApi.getCourseResults(key!),
-    enabled: !!key,
-  });
-}
-
-export function useSaveCourseResults() {
+export function useFinalizeBatch() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (payload: SaveCourseResultsPayload) =>
-      resultsApi.saveCourseResults(payload),
-    // Course status, semester completion, and history all derive from the same
-    // saved results, so refresh everything under the "results" key.
-    onSuccess: () => qc.invalidateQueries({ queryKey: resultKeys.all }),
+    mutationFn: (payload: FinalizeBatchPayload) => resultsApi.finalizeBatch(payload),
+    onSuccess: (_data, { batchId }) => {
+      // The batch is finalized: it must leave the eligible list and can no
+      // longer be previewed. Its results now live in History.
+      qc.removeQueries({ queryKey: resultKeys.preview(batchId) });
+      qc.invalidateQueries({ queryKey: resultKeys.eligibleBatches() });
+      qc.invalidateQueries({ queryKey: resultKeys.historyAll() });
+    },
   });
 }
 
-export function useStudentSearch(query: string) {
-  const trimmed = query.trim();
-  return useQuery({
-    queryKey: resultKeys.studentSearch(trimmed),
-    queryFn: () => resultsApi.searchStudents(trimmed),
-    enabled: trimmed.length >= 2,
+export function useDownloadResultWorkbook() {
+  return useMutation({
+    mutationFn: () => resultsApi.downloadWorkbook(),
+    onSuccess: (blob) => {
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "MLC_Bulk_Results.xlsx";
+      anchor.click();
+      URL.revokeObjectURL(url);
+    },
   });
 }
 
-export function useStudentHistory(studentId: string | null) {
-  return useQuery({
-    queryKey: resultKeys.studentHistory(studentId ?? ""),
-    queryFn: () => resultsApi.getStudentHistory(studentId!),
-    enabled: !!studentId,
+export function useImportResultWorkbook() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (file: File) => resultsApi.importWorkbook(file),
+    // Imported drafts change eligible-batch counts and previews.
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: resultKeys.eligibleBatches() });
+      qc.invalidateQueries({ queryKey: [...resultKeys.all, "preview"] });
+    },
   });
 }
