@@ -1,6 +1,6 @@
 import { useState, useEffect, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { adminNavItems, adminPaths } from "../data/navData";
+import { adminNavSections, adminPaths } from "../data/navData";
 import "../../../styles/admin-portal.css";
 import logo from "../../../assets/icons/law-college-logo.png";
 import { useAuth } from "../../../hooks/useAuth";
@@ -87,17 +87,33 @@ function AdminLayout() {
         </div>
       </div>
 
-      <nav aria-label="Admin portal navigation">
-        {adminNavItems.map((item) => (
-          <NavLink
-            key={item.path}
-            to={item.path}
-            end={item.path === adminPaths.dashboard || item.path === adminPaths.finance}
-            className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}
+      <nav aria-label="Admin portal navigation" className="nav-sections">
+        {adminNavSections.map((section, index) => (
+          <div
+            className="nav-section"
+            key={section.label ?? `section-${index}`}
           >
-            {navIcons[item.path]}
-            {item.label}
-          </NavLink>
+            {section.label ? (
+              <div className="nav-section-title">{section.label}</div>
+            ) : null}
+            {section.items.map((item) => (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                end={
+                  item.path === adminPaths.dashboard ||
+                  item.path === adminPaths.finance ||
+                  item.path === adminPaths.users
+                }
+                className={({ isActive }) =>
+                  `nav-item${isActive ? " active" : ""}`
+                }
+              >
+                {navIcons[item.path]}
+                {item.label}
+              </NavLink>
+            ))}
+          </div>
         ))}
       </nav>
 

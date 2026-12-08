@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { academicSessionsApi } from "../../../api/academics";
 import {
   feePlansApi,
@@ -97,6 +102,7 @@ export function useFeeRecords(params?: {
   return useQuery({
     queryKey: financeKeys.recordList(params ?? {}),
     enabled,
+    placeholderData: keepPreviousData,   // <-- add
     queryFn: () => feeRecordsApi.list(params as never),
   });
 }

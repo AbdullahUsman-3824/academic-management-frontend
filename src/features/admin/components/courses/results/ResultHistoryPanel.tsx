@@ -4,10 +4,7 @@ import {
   useBatches,
 } from "../../../hooks/useAcademicQueries";
 import { useBatchHistory } from "../../../hooks/useResultQueries";
-import {
-  formatDateTime,
-  getResultErrorMessage,
-} from "../../../helpers/result.helpers";
+import { getResultErrorMessage } from "../../../helpers/result.helpers";
 import ResultErrorBlock from "./ResultErrorBlock";
 import StudentResultsTable, { type ResultTableRow } from "./StudentResultsTable";
 
@@ -125,8 +122,6 @@ export default function ResultHistoryPanel() {
           <div className="result-kpis">
             <Kpi label="Batch" value={data.batch.name} />
             <Kpi label="Academic Session" value={data.academicSession.name} />
-            <Kpi label="Finalized At" value={formatDateTime(data.finalizedAt)} small />
-            <Kpi label="Finalized By" value={data.finalizedBy?.name ?? "—"} />
             <Kpi label="Total Students" value={data.summary.totalStudents} />
             <Kpi label="Total Enrollments" value={data.summary.totalEnrollments} />
             <Kpi label="Total PASS" value={data.summary.passCount} />

@@ -24,11 +24,38 @@ export const adminPaths = {
   finance: "/finance",
 };
 
-export const adminNavItems = [
-  { label: "Dashboard", path: adminPaths.dashboard },
-  { label: "Academic Management", path: adminPaths.academics },
-  { label: "Student Management", path: adminPaths.students },
-  { label: "Faculty Management", path: adminPaths.faculty },
-  { label: "Course Management", path: adminPaths.courses },
-  { label: "Finance Management", path: adminPaths.finance },
+export type AdminNavItem = {
+  label: string;
+  path: string;
+};
+
+export type AdminNavSection = {
+  label?: string;
+  items: AdminNavItem[];
+};
+
+export const adminNavSections: AdminNavSection[] = [
+  {
+    items: [{ label: "Dashboard", path: adminPaths.dashboard }],
+  },
+  {
+    label: "Management",
+    items: [
+      { label: "Academic Management", path: adminPaths.academics },
+      { label: "Course Management", path: adminPaths.courses },
+      { label: "Finance Management", path: adminPaths.finance },
+    ],
+  },
+  {
+    label: "People",
+    items: [
+      { label: "Student Management", path: adminPaths.students },
+      { label: "Faculty Management", path: adminPaths.faculty },
+      { label: "Finance", path: adminPaths.users },
+    ],
+  },
 ];
+
+export const adminNavItems = adminNavSections.flatMap(
+  (section) => section.items,
+);

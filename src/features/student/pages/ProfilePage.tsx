@@ -79,14 +79,14 @@ function ProfilePage() {
         { label: "CNIC", value: dash(p.guardianCnic) },
       ],
     },
-    {
-      heading: "Account",
-      fields: [
-        { label: "Username", value: dash(p.username) },
-        { label: "Account Status", value: capitalize(p.accountStatus) },
-        { label: "Last Login", value: formatDateTime(p.lastLoginAt) },
-      ],
-    },
+    // {
+    //   heading: "Account",
+    //   fields: [
+    //     { label: "Username", value: dash(p.username) },
+    //     { label: "Account Status", value: capitalize(p.accountStatus) },
+    //     { label: "Last Login", value: formatDateTime(p.lastLoginAt) },
+    //   ],
+    // },
   ];
 
   return (

@@ -1,19 +1,6 @@
 import { useState } from "react";
-import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  MenuItem,
-  Snackbar,
-  TextField,
-  Typography,
-  type AlertColor,
-} from "@mui/material";
+import { Alert, Snackbar, type AlertColor } from "@mui/material";
+import { TableSkeleton } from "../../admin/components/Skeleton";
 import {
   useBatchOptions,
   useFeeStructures,
@@ -25,11 +12,16 @@ import type {
   FeeStructure,
 } from "../../../api/finance";
 
-const STATUS_COLOR: Record<FeePlanStatus, "default" | "success" | "warning"> = {
-  DRAFT: "warning",
-  ACTIVE: "success",
-  ARCHIVED: "default",
+/** Maps plan status onto the shared `.status` badge colours. */
+const STATUS_CLASS: Record<FeePlanStatus, string> = {
+  DRAFT: "pending",
+  ACTIVE: "active",
+  ARCHIVED: "closed",
 };
+
+const StatusBadge = ({ status }: { status: FeePlanStatus }) => (
+  <span className={`status ${STATUS_CLASS[status]}`}>{status}</span>
+);
 
 const money = (v: string | number) =>
   Number(v).toLocaleString("en-PK", { minimumFractionDigits: 2 });
@@ -115,7 +107,12 @@ const componentProblem = (
   return null;
 };
 
-export default function FeePlansPage() {
+interface FeePlansPageProps {
+  /** Rendered inside the Finance Management card (no page header / outer card). */
+  embedded?: boolean;
+}
+
+export default function FeePlansPage({ embedded = false }: FeePlansPageProps) {
   const structures = useFeeStructures();
   const batches = useBatchOptions();
   const upsert = useUpsertFeeStructure();
@@ -237,475 +234,493 @@ export default function FeePlansPage() {
   };
 
   const renderComponentEditor = () => (
-    <Box sx={{ display: "grid", gap: 1.5 }}>
+    <div style={{ display: "grid", gap: 12 }}>
       {draft.components.map((row, index) => {
         const problem = componentProblem(row, draft.components);
         return (
-          <Box
+          <div
             key={index}
-            sx={{
-              display: "grid",
-              gridTemplateColumns: {
-                xs: "1fr",
-                sm: "1.4fr 150px 160px 160px 40px",
-              },
-              gap: 1,
-              alignItems: "center",
-              border: "1px solid",
-              borderColor: problem ? "error.light" : "transparent",
-              borderRadius: 1.5,
-              p: problem ? 1 : 0,
-            }}
+            className={`fee-component-row${problem ? " has-problem" : ""}`}
           >
-            <TextField
-              size="small"
-              label="Component name"
-              value={row.name}
-              onChange={(e) => patchComponent(index, { name: e.target.value })}
-            />
-            <TextField
-              size="small"
-              label="Code (optional)"
-              value={row.code}
-              onChange={(e) => patchComponent(index, { code: e.target.value })}
-              helperText={problem ?? "Used by scholarships"}
-              FormHelperTextProps={{
-                sx: { color: problem ? "error.main" : undefined },
-              }}
-            />
-            <TextField
-              select
-              size="small"
-              label="Applies"
-              value={row.type}
-              onChange={(e) =>
-                patchComponent(index, {
-                  type: e.target.value as FeeComponentType,
-                })
-              }
-            >
-              <MenuItem value="RECURRING">Every semester</MenuItem>
-              <MenuItem value="ONE_TIME">First semester only</MenuItem>
-            </TextField>
-            <TextField
-              size="small"
-              type="number"
-              label="Amount (PKR)"
-              value={row.amount}
-              onChange={(e) => patchComponent(index, { amount: e.target.value })}
-            />
-            <Button
-              size="small"
-              color="error"
+            <label className="field-label">
+              Component name
+              <input
+                className="field-control"
+                value={row.name}
+                onChange={(e) => patchComponent(index, { name: e.target.value })}
+              />
+            </label>
+            <label className="field-label">
+              Code (optional)
+              <input
+                className={`field-control${problem ? " invalid" : ""}`}
+                value={row.code}
+                onChange={(e) => patchComponent(index, { code: e.target.value })}
+              />
+              <span className={`field-hint${problem ? " error" : ""}`}>
+                {problem ?? "Used by scholarships"}
+              </span>
+            </label>
+            <label className="field-label">
+              Applies
+              <select
+                className="field-control"
+                value={row.type}
+                onChange={(e) =>
+                  patchComponent(index, {
+                    type: e.target.value as FeeComponentType,
+                  })
+                }
+              >
+                <option value="RECURRING">Every semester</option>
+                <option value="ONE_TIME">First semester only</option>
+              </select>
+            </label>
+            <label className="field-label">
+              Amount (PKR)
+              <input
+                className="field-control"
+                type="number"
+                value={row.amount}
+                onChange={(e) => patchComponent(index, { amount: e.target.value })}
+              />
+            </label>
+            <button
+              type="button"
+              className="btn secondary sm"
+              style={{ color: "var(--red)", marginTop: 22 }}
               onClick={() => removeComponent(index)}
               disabled={draft.components.length === 1}
               aria-label={`Remove component ${index + 1}`}
             >
               ✕
-            </Button>
-          </Box>
+            </button>
+          </div>
         );
       })}
 
-      <Box>
-        <Button size="small" onClick={addComponent}>
+      <div>
+        <button type="button" className="btn secondary sm" onClick={addComponent}>
           + Add component
-        </Button>
-      </Box>
-    </Box>
+        </button>
+      </div>
+    </div>
   );
 
   const renderEditor = () => (
-    <div className="card" style={{ marginBottom: 16 }}>
-      <div className="card-body">
-        <Box sx={{ display: "grid", gap: 2.5 }}>
-          <Box
-            sx={{
-              display: "flex",
-              flexWrap: "wrap",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 1,
-            }}
-          >
-            <Box>
-              <Typography variant="subtitle2">
-                {selected ? "Edit structure" : "Set up structure"}
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                {selectedBatchName}
-                {selected ? ` · v${selected.version}` : ""}
-              </Typography>
-            </Box>
-            <Button onClick={cancelEdit} disabled={upsert.isPending}>
-              ← Back to plans
-            </Button>
-          </Box>
+    <>
+      <div className="card-head">
+        <div>
+          <h2>{selected ? "Edit structure" : "Set up structure"}</h2>
+          <span className="meta">
+            {selectedBatchName}
+            {selected ? ` · v${selected.version}` : ""}
+          </span>
+        </div>
+        <button
+          type="button"
+          className="btn secondary sm"
+          onClick={cancelEdit}
+          disabled={upsert.isPending}
+        >
+          ← Back to plans
+        </button>
+      </div>
 
-          {selected && selected.feeRecords > 0 && (
-            <Alert severity="info">
-              {selected.feeRecords} student(s) already use this structure.
-              Saving will publish a new version (v{selected.version + 1});
-              existing fee records keep their assigned amounts.
-            </Alert>
-          )}
+      <div className="card-body" style={{ display: "grid", gap: 22 }}>
+        {selected && selected.feeRecords > 0 && (
+          <div className="notice info" style={{ marginBottom: 0 }}>
+            {selected.feeRecords} student(s) already use this structure. Saving
+            will publish a new version (v{selected.version + 1}); existing fee
+            records keep their assigned amounts.
+          </div>
+        )}
 
-          <Box
-            sx={{
-              display: "grid",
-              gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
-              gap: 2,
-            }}
-          >
-            <TextField
-              size="small"
-              label="Structure name (optional)"
+        <div className="form-grid two-col">
+          <label className="field-label">
+            Structure name (optional)
+            <input
+              className="field-control"
               value={draft.name}
               onChange={(e) => setField("name", e.target.value)}
             />
-            <TextField
-              select
-              size="small"
-              label="Default installments"
+          </label>
+          <label className="field-label">
+            Default installments
+            <select
+              className="field-control"
               value={draft.installmentCount}
               onChange={(e) => setField("installmentCount", e.target.value)}
-              helperText="Pre-selected at assignment; the finance desk can still choose 1–3."
             >
-              <MenuItem value="1">1 (single payment)</MenuItem>
-              <MenuItem value="2">2 installments</MenuItem>
-              <MenuItem value="3">3 installments</MenuItem>
-            </TextField>
-          </Box>
+              <option value="1">1 (single payment)</option>
+              <option value="2">2 installments</option>
+              <option value="3">3 installments</option>
+            </select>
+            <span className="field-hint">
+              Pre-selected at assignment; the finance desk can still choose 1–3.
+            </span>
+          </label>
+        </div>
 
-          <Box>
-            <Box
-              sx={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "baseline",
-                flexWrap: "wrap",
-                gap: 1,
-                mb: 1,
-              }}
-            >
-              <Typography variant="subtitle2">Fee components</Typography>
-              <Typography variant="body2" color="text.secondary">
-                Per semester: PKR {money(recurringPaisa / 100)} · First
-                semester: PKR {money((recurringPaisa + oneTimePaisa) / 100)}
-              </Typography>
-            </Box>
-            {renderComponentEditor()}
-          </Box>
-
-          <Box>
-            <Typography variant="subtitle2" sx={{ mb: 1 }}>
-              Late-payment fine
-            </Typography>
-            <Box
-              sx={{
-                display: "grid",
-                gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr 1fr" },
-                gap: 2,
-              }}
-            >
-              <TextField
-                size="small"
-                type="number"
-                label="Grace days"
-                value={draft.graceDays}
-                onChange={(e) => setField("graceDays", e.target.value)}
-                helperText="Days after the due date before the fine starts."
-              />
-              <TextField
-                size="small"
-                type="number"
-                label="Fine per day (PKR)"
-                value={draft.dailyFineAmount}
-                onChange={(e) => setField("dailyFineAmount", e.target.value)}
-                helperText="Added when finance reissues an expired challan."
-              />
-              <TextField
-                size="small"
-                type="number"
-                label="Fine cap (PKR, optional)"
-                value={draft.fineCap}
-                onChange={(e) => setField("fineCap", e.target.value)}
-                helperText="Leave blank for no cap."
-              />
-            </Box>
-          </Box>
-
-          <Box
-            sx={{
+        <div>
+          <div
+            style={{
               display: "flex",
-              justifyContent: "flex-end",
-              gap: 1,
-              borderTop: "1px solid",
-              borderColor: "divider",
-              pt: 2,
+              justifyContent: "space-between",
+              alignItems: "baseline",
+              flexWrap: "wrap",
+              gap: 8,
+              marginBottom: 10,
             }}
           >
-            <Button onClick={cancelEdit} disabled={upsert.isPending}>
-              Cancel
-            </Button>
-            <Button variant="contained" onClick={save} disabled={!canSave}>
-              {upsert.isPending ? "Saving…" : "Save structure"}
-            </Button>
-          </Box>
-        </Box>
+            <div className="section-title" style={{ margin: 0 }}>Fee components</div>
+            <span className="meta" style={{ fontSize: 12, color: "var(--ink-soft)" }}>
+              Per semester: PKR {money(recurringPaisa / 100)} · First semester:
+              PKR {money((recurringPaisa + oneTimePaisa) / 100)}
+            </span>
+          </div>
+          {renderComponentEditor()}
+        </div>
+
+        <div>
+          <div className="section-title">Late-payment fine</div>
+          <div className="toolbar-grid">
+            <label className="field-label">
+              Grace days
+              <input
+                className="field-control"
+                type="number"
+                value={draft.graceDays}
+                onChange={(e) => setField("graceDays", e.target.value)}
+              />
+              <span className="field-hint">
+                Days after the due date before the fine starts.
+              </span>
+            </label>
+            <label className="field-label">
+              Fine per day (PKR)
+              <input
+                className="field-control"
+                type="number"
+                value={draft.dailyFineAmount}
+                onChange={(e) => setField("dailyFineAmount", e.target.value)}
+              />
+              <span className="field-hint">
+                Added when finance reissues an expired challan.
+              </span>
+            </label>
+            <label className="field-label">
+              Fine cap (PKR, optional)
+              <input
+                className="field-control"
+                type="number"
+                value={draft.fineCap}
+                onChange={(e) => setField("fineCap", e.target.value)}
+              />
+              <span className="field-hint">Leave blank for no cap.</span>
+            </label>
+          </div>
+        </div>
       </div>
-    </div>
+
+      <div
+        className="card-body"
+        style={{
+          borderTop: "1px solid var(--line)",
+          display: "flex",
+          justifyContent: "flex-end",
+          gap: 8,
+        }}
+      >
+        <button
+          type="button"
+          className="btn secondary"
+          onClick={cancelEdit}
+          disabled={upsert.isPending}
+        >
+          Cancel
+        </button>
+        <button type="button" className="btn" onClick={save} disabled={!canSave}>
+          {upsert.isPending ? "Saving…" : "Save structure"}
+        </button>
+      </div>
+    </>
   );
 
   const renderDetails = (s: FeeStructure) => (
-    <div className="card" style={{ marginBottom: 16 }}>
-      <div className="card-body">
-        <Box sx={{ display: "grid", gap: 2 }}>
-          <Box
-            sx={{
-              display: "flex",
-              flexWrap: "wrap",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 1,
-            }}
-          >
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-              <Button onClick={toList}>← All plans</Button>
-              <Box>
-                <Box sx={{ fontWeight: 700, fontSize: 15 }}>
-                  {s.batch?.name ?? selectedBatchName}
-                </Box>
-                <Box sx={{ fontSize: 12.5, color: "text.secondary" }}>
-                  {s.name} · v{s.version}
-                </Box>
-              </Box>
-              <Chip size="small" label={s.status} color={STATUS_COLOR[s.status]} />
-            </Box>
-            <Button variant="contained" size="small" onClick={startEdit}>
-              Edit structure
-            </Button>
-          </Box>
-
-          <div className="table-scroll">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Component</th>
-                  <th>Code</th>
-                  <th>Applies</th>
-                  <th style={{ textAlign: "right" }}>Amount (PKR)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {s.components.map((c) => (
-                  <tr key={c.id}>
-                    <td>{c.name}</td>
-                    <td style={{ color: "#6b7280" }}>{c.code}</td>
-                    <td>
-                      <Chip
-                        size="small"
-                        variant="outlined"
-                        label={
-                          c.type === "ONE_TIME" ? "One-time" : "Recurring"
-                        }
-                        color={c.type === "ONE_TIME" ? "warning" : "default"}
-                      />
-                    </td>
-                    <td style={{ textAlign: "right" }}>{money(c.amount)}</td>
-                  </tr>
-                ))}
-                {s.components.length === 0 && (
-                  <tr>
-                    <td colSpan={4} className="empty-note">
-                      No components configured.
-                    </td>
-                  </tr>
-                )}
-                <tr>
-                  <td colSpan={3} style={{ fontWeight: 600 }}>
-                    Per-semester total (recurring)
-                  </td>
-                  <td style={{ textAlign: "right", fontWeight: 600 }}>
-                    {money(s.recurringTotal)}
-                  </td>
-                </tr>
-                <tr>
-                  <td colSpan={3} style={{ fontWeight: 600 }}>
-                    First-semester total (recurring + one-time)
-                  </td>
-                  <td style={{ textAlign: "right", fontWeight: 600 }}>
-                    {money(s.firstSemesterTotal)}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <Box
-            sx={{
-              fontSize: 13,
-              color: "text.secondary",
-              display: "flex",
-              flexWrap: "wrap",
-              gap: 2,
-            }}
-          >
-            <span>Grace period: {s.graceDays} days</span>
-            <span>Late fine: PKR {money(s.dailyFineAmount)} / day</span>
-            <span>
-              Fine cap: {s.fineCap ? `PKR ${money(s.fineCap)}` : "No cap"}
+    <>
+      <div className="card-head">
+        <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          <button type="button" className="btn secondary sm" onClick={toList}>
+            ← All plans
+          </button>
+          <div>
+            <h2>{s.batch?.name ?? selectedBatchName}</h2>
+            <span className="meta">
+              {s.name} · v{s.version}
             </span>
-            <span>Default installments: {s.installmentCount}</span>
-            <span>Students assigned: {s.feeRecords}</span>
-            <span>Updated: {dateLabel(s.updatedAt)}</span>
-          </Box>
-        </Box>
+          </div>
+          <StatusBadge status={s.status} />
+        </div>
+        <button type="button" className="btn" onClick={startEdit}>
+          Edit structure
+        </button>
       </div>
-    </div>
+
+      <div className="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Component</th>
+              <th>Code</th>
+              <th>Applies</th>
+              <th className="num">Amount (PKR)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {s.components.map((c) => (
+              <tr key={c.id}>
+                <td className="subj-title">{c.name}</td>
+                <td className="code">{c.code}</td>
+                <td>
+                  <span className={`status ${c.type === "ONE_TIME" ? "pending" : "closed"}`}>
+                    {c.type === "ONE_TIME" ? "One-time" : "Recurring"}
+                  </span>
+                </td>
+                <td className="num">{money(c.amount)}</td>
+              </tr>
+            ))}
+            {s.components.length === 0 && (
+              <tr>
+                <td
+                  colSpan={4}
+                  style={{ textAlign: "center", color: "var(--ink-faint)", fontStyle: "italic" }}
+                >
+                  No components configured.
+                </td>
+              </tr>
+            )}
+            <tr className="row-total">
+              <td colSpan={3}>Per-semester total (recurring)</td>
+              <td className="num">{money(s.recurringTotal)}</td>
+            </tr>
+            <tr className="row-total">
+              <td colSpan={3}>First-semester total (recurring + one-time)</td>
+              <td className="num">{money(s.firstSemesterTotal)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div className="card-body" style={{ borderTop: "1px solid var(--line)" }}>
+        <div className="fee-meta-row">
+          <span>Grace period: <strong>{s.graceDays} days</strong></span>
+          <span>Late fine: <strong>PKR {money(s.dailyFineAmount)} / day</strong></span>
+          <span>Fine cap: <strong>{s.fineCap ? `PKR ${money(s.fineCap)}` : "No cap"}</strong></span>
+          <span>Default installments: <strong>{s.installmentCount}</strong></span>
+          <span>Students assigned: <strong>{s.feeRecords}</strong></span>
+          <span>Updated: <strong>{dateLabel(s.updatedAt)}</strong></span>
+        </div>
+      </div>
+    </>
   );
 
+  const showNewButton = !editing && !selected && unconfiguredBatches.length > 0;
+
   const renderList = () => (
-    <div className="card">
+    <>
       <div className="card-head">
-        <h2>All fee plans</h2>
         <span className="meta">
           {structures.isLoading
             ? "Loading…"
             : `${plans.length} plan${plans.length === 1 ? "" : "s"}`}
         </span>
-      </div>
-      {structures.isLoading && (
-        <div className="empty-note">Loading fee plans…</div>
-      )}
-      {structures.isError && (
-        <div className="card-body">
-          <Alert severity="error">Could not load fee plans.</Alert>
-        </div>
-      )}
-      {!structures.isLoading && !structures.isError && plans.length > 0 && (
-        <div className="card-body">
-          <div className="table-scroll">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Batch</th>
-                  <th>Status</th>
-                  <th>Version</th>
-                  <th style={{ textAlign: "right" }}>Per semester</th>
-                  <th style={{ textAlign: "right" }}>First semester</th>
-                  <th>Students</th>
-                  <th>Updated</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {plans.map((s) => (
-                  <tr
-                    key={s.id}
-                    style={{ cursor: "pointer" }}
-                    onClick={() => setSelectedBatchId(s.batchId)}
-                  >
-                    <td>
-                      <div className="subj-title">{s.batch?.name ?? "—"}</div>
-                      <div className="subj-sub">{s.name}</div>
-                    </td>
-                    <td>
-                      <Chip
-                        size="small"
-                        label={s.status}
-                        color={STATUS_COLOR[s.status]}
-                      />
-                    </td>
-                    <td>v{s.version}</td>
-                    <td style={{ textAlign: "right" }}>
-                      {money(s.recurringTotal)}
-                    </td>
-                    <td style={{ textAlign: "right" }}>
-                      {money(s.firstSemesterTotal)}
-                    </td>
-                    <td>{s.feeRecords}</td>
-                    <td>{dateLabel(s.updatedAt)}</td>
-                    <td style={{ textAlign: "right" }}>
-                      <Button size="small">View</Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-      {!structures.isLoading &&
-        !structures.isError &&
-        plans.length === 0 && (
-          <div className="empty-note">
-            No fee plans yet. Use “New fee plan” to configure a batch's
-            degree-wide structure.
-          </div>
-        )}
-    </div>
-  );
-
-  return (
-    <>
-      <div className="topbar">
-        <div>
-          <h1>Fee Structure</h1>
-          <div className="today">
-            One versioned structure per batch. Each component applies either
-            every semester or to the first semester only.
-          </div>
-        </div>
-        {!editing && !selected && unconfiguredBatches.length > 0 && (
+        {showNewButton && (
           <button type="button" className="btn" onClick={startCreate}>
             + New fee plan
           </button>
         )}
       </div>
 
-      {editing
-        ? renderEditor()
-        : selected
-          ? renderDetails(selected)
-          : renderList()}
+      {structures.isLoading && (
+        <TableSkeleton
+          label="Loading fee plans"
+          headers={["Batch", "Status", "Version", "Per semester", "First semester", "Students", "Updated", ""]}
+          rightAligned={[3, 4]}
+          rows={5}
+        />
+      )}
 
-      <Dialog
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
-        maxWidth="xs"
-        fullWidth
-      >
-        <DialogTitle>New fee plan</DialogTitle>
-        <DialogContent dividers>
-          <TextField
-            select
-            fullWidth
-            size="small"
-            label="Batch"
-            value={createBatchId}
-            onChange={(e) => setCreateBatchId(e.target.value)}
-            helperText="Only batches without a fee plan are listed."
-            sx={{ mt: 1 }}
+      {structures.isError && (
+        <div className="card-body">
+          <div className="notice error" role="alert" style={{ marginBottom: 12 }}>
+            Could not load fee plans.
+          </div>
+          <button
+            type="button"
+            className="btn secondary"
+            onClick={() => void structures.refetch()}
           >
-            {unconfiguredBatches.map((b) => (
-              <MenuItem key={b.id} value={b.id}>
-                {b.name}
-              </MenuItem>
-            ))}
-          </TextField>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setCreateOpen(false)}>Cancel</Button>
-          <Button
-            variant="contained"
-            onClick={confirmCreate}
-            disabled={!createBatchId}
+            Retry
+          </button>
+        </div>
+      )}
+
+      {!structures.isLoading && !structures.isError && plans.length > 0 && (
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Batch</th>
+                <th>Status</th>
+                <th>Version</th>
+                <th className="num">Per semester</th>
+                <th className="num">First semester</th>
+                <th>Students</th>
+                <th>Updated</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {plans.map((s) => (
+                <tr key={s.id}>
+                  <td>
+                    <div className="subj-title">{s.batch?.name ?? "—"}</div>
+                    <div className="subj-sub">{s.name}</div>
+                  </td>
+                  <td>
+                    <StatusBadge status={s.status} />
+                  </td>
+                  <td>v{s.version}</td>
+                  <td className="num">{money(s.recurringTotal)}</td>
+                  <td className="num">{money(s.firstSemesterTotal)}</td>
+                  <td>{s.feeRecords}</td>
+                  <td>{dateLabel(s.updatedAt)}</td>
+                  <td style={{ textAlign: "right" }}>
+                    <button
+                      type="button"
+                      className="btn secondary"
+                      style={{ padding: "4px 10px", fontSize: 12 }}
+                      onClick={() => setSelectedBatchId(s.batchId)}
+                    >
+                      View
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {!structures.isLoading && !structures.isError && plans.length === 0 && (
+        <div
+          className="card-body"
+          style={{ textAlign: "center", color: "var(--ink-faint)", fontStyle: "italic" }}
+        >
+          No fee plans yet. Use “New fee plan” to configure a batch's
+          degree-wide structure.
+        </div>
+      )}
+    </>
+  );
+
+  const content = editing
+    ? renderEditor()
+    : selected
+      ? renderDetails(selected)
+      : renderList();
+
+  return (
+    <>
+      {embedded ? (
+        content
+      ) : (
+        <>
+          <div className="topbar">
+            <div>
+              <h1>Fee Structure</h1>
+              <div className="today">
+                One versioned structure per batch. Each component applies either
+                every semester or to the first semester only.
+              </div>
+            </div>
+          </div>
+          <div className="card">{content}</div>
+        </>
+      )}
+
+      {createOpen && (
+        <div
+          className="modal-overlay"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setCreateOpen(false);
+          }}
+        >
+          <div
+            className="card"
+            role="dialog"
+            aria-modal="true"
+            aria-label="New fee plan"
+            style={{ width: 420, maxWidth: "100%" }}
           >
-            Continue
-          </Button>
-        </DialogActions>
-      </Dialog>
+            <div className="card-head">
+              <h2>New fee plan</h2>
+              <button
+                type="button"
+                className="btn secondary sm"
+                onClick={() => setCreateOpen(false)}
+              >
+                Close
+              </button>
+            </div>
+            <div className="card-body">
+              <label className="field-label">
+                Batch
+                <select
+                  className="field-control"
+                  value={createBatchId}
+                  onChange={(e) => setCreateBatchId(e.target.value)}
+                >
+                  {unconfiguredBatches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+                <span className="field-hint">
+                  Only batches without a fee plan are listed.
+                </span>
+              </label>
+            </div>
+            <div
+              className="card-body"
+              style={{
+                borderTop: "1px solid var(--line)",
+                display: "flex",
+                justifyContent: "flex-end",
+                gap: 8,
+              }}
+            >
+              <button
+                type="button"
+                className="btn secondary"
+                onClick={() => setCreateOpen(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={confirmCreate}
+                disabled={!createBatchId}
+              >
+                Continue
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <Snackbar
         open={!!snack}
