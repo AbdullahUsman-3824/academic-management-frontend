@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { Alert, Chip, Snackbar, type AlertColor } from "@mui/material";
+import { Alert, Snackbar, type AlertColor } from "@mui/material";
+import { TableSkeleton } from "../../admin/components/Skeleton";
 import ConfirmationDialog from "../../../components/modals/ConfirmationDialog";
 import { useAuth } from "../../../hooks/useAuth";
 import {
@@ -17,13 +18,13 @@ import type {
   StudentSearchRow,
 } from "../../../api/finance";
 
-const STATUS_COLOR: Record<ScholarshipStatus, "success" | "error" | "warning" | "default"> =
-  {
-    PENDING: "default",
-    ACTIVE: "success",
-    REJECTED: "error",
-    REVOKED: "warning",
-  };
+/** Maps scholarship status onto the shared `.status` badge colours. */
+const STATUS_CLASS: Record<ScholarshipStatus, string> = {
+  PENDING: "pending",
+  ACTIVE: "active",
+  REJECTED: "overdue",
+  REVOKED: "closed",
+};
 
 // Same filter options as the Student Management list.
 const STATUS_FILTERS: Array<{ label: string; value: string }> = [
@@ -192,15 +193,16 @@ export default function ScholarshipsPage() {
     }
   };
 
+   const listRows = list.data?.data ?? [];
+
   return (
     <>
-      <div className="topbar">
-        <div>
-          <h1>Scholarships &amp; Discounts</h1>
-          <div className="today">
-            Grant a concession on a student&apos;s current fee.
-          </div>
-        </div>
+      <div className="card-head">
+        <span className="meta">
+          {list.isLoading
+            ? "Loading…"
+            : `${listRows.length} scholarship${listRows.length === 1 ? "" : "s"}`}
+        </span>
         {isAdmin && (
           <button type="button" className="btn" onClick={openGrant}>
             + Grant Scholarship
@@ -208,84 +210,89 @@ export default function ScholarshipsPage() {
         )}
       </div>
 
-      {list.isLoading && <div className="empty-note">Loading scholarships…</div>}
-      {list.data && list.data.data.length > 0 && (
-        <div className="card">
-          <div className="card-body">
-            <div className="table-scroll">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Student</th>
-                    <th>Reg #</th>
-                    <th>Type</th>
-                    <th>Concession</th>
-                    <th>Reason</th>
-                    <th>Status</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {list.data.data.map((s) => (
-                    <tr key={s.id}>
-                      <td>
-                        {(s.student?.firstName ?? "") +
-                          " " +
-                          (s.student?.lastName ?? "")}
-                      </td>
-                      <td>{s.student?.stdRegNumber ?? "—"}</td>
-                      <td>
-                        {s.type === "PERCENTAGE" ? "Percentage" : "Fixed PKR"}
-                      </td>
-                      <td>
-                        {s.type === "PERCENTAGE"
-                          ? `${money(s.value)}%`
-                          : `PKR ${money(s.value)}`}
-                      </td>
-                      <td>{s.reason || "—"}</td>
-                      <td>
-                        <Chip
-                          size="small"
-                          label={s.status}
-                          color={STATUS_COLOR[s.status] ?? "default"}
-                        />
-                      </td>
-                      <td style={{ textAlign: "right" }}>
-                        {isAdmin && s.status === "ACTIVE" && (
-                          <button
-                            type="button"
-                            className="btn secondary"
-                            onClick={() => setRevokeTarget(s)}
-                          >
-                            Revoke
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+      {list.isLoading && (
+        <TableSkeleton
+          label="Loading scholarships"
+          headers={["Student", "Reg #", "Type", "Concession", "Reason", "Status", ""]}
+          rows={5}
+        />
+      )}
+
+      {list.isError && (
+        <div className="card-body">
+          <div className="notice error" role="alert" style={{ marginBottom: 12 }}>
+            Could not load scholarships.
           </div>
+          <button type="button" className="btn secondary" onClick={() => void list.refetch()}>
+            Retry
+          </button>
         </div>
       )}
 
-      {list.data && list.data.data.length === 0 && !list.isLoading && (
-        <div className="empty-note">No scholarships yet.</div>
+      {listRows.length > 0 && (
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Reg #</th>
+                <th>Type</th>
+                <th>Concession</th>
+                <th>Reason</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {listRows.map((s) => (
+                <tr key={s.id}>
+                  <td className="subj-title">
+                    {(s.student?.firstName ?? "") + " " + (s.student?.lastName ?? "")}
+                  </td>
+                  <td className="code">{s.student?.stdRegNumber ?? "—"}</td>
+                  <td>{s.type === "PERCENTAGE" ? "Percentage" : "Fixed PKR"}</td>
+                  <td>
+                    <span className="credit-pill">
+                      {s.type === "PERCENTAGE" ? `${money(s.value)}%` : `PKR ${money(s.value)}`}
+                    </span>
+                  </td>
+                  <td className="subj-sub">{s.reason || "—"}</td>
+                  <td>
+                    <span className={`status ${STATUS_CLASS[s.status] ?? "closed"}`}>
+                      {s.status}
+                    </span>
+                  </td>
+                  <td style={{ textAlign: "right" }}>
+                    {isAdmin && s.status === "ACTIVE" && (
+                      <button
+                        type="button"
+                        className="btn secondary"
+                        style={{ padding: "4px 10px", fontSize: 12 }}
+                        onClick={() => setRevokeTarget(s)}
+                      >
+                        Revoke
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {list.data && listRows.length === 0 && !list.isLoading && (
+        <div
+          className="card-body"
+          style={{ textAlign: "center", color: "var(--ink-faint)", fontStyle: "italic" }}
+        >
+          No scholarships yet.
+        </div>
       )}
 
       {open && (
         <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(0,0,0,0.4)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 1000,
-            padding: 16,
-          }}
+          className="modal-overlay"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) setOpen(false);
           }}

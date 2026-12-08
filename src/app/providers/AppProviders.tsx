@@ -5,6 +5,8 @@ import { ReactNode, useEffect } from "react";
 import { setUnauthorizedHandler } from "../../api/client";
 import { clearUser } from "../store/authSlice";
 import AuthInitializer from "./AuthInitializer";
+import { ThemeProvider } from "@mui/material/styles";
+import { theme } from "../../styles/theme";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -35,9 +37,9 @@ const AppProviders = ({ children }: AppProvidersProps) => {
   return (
     <Provider store={store}>
       <QueryClientProvider client={queryClient}>
-        <AuthInitializer>
-          {children}
-        </AuthInitializer>
+        <ThemeProvider theme={theme}>
+          <AuthInitializer>{children}</AuthInitializer>
+        </ThemeProvider>
       </QueryClientProvider>
     </Provider>
   );

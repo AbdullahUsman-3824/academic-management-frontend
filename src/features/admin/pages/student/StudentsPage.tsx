@@ -329,15 +329,16 @@ function StudentsPage() {
 
       {/* ── LIST ── */}
       <div className="card">
-        {/* Header row: result info on the left, Update Sections on the right */}
+        {/* Header row: title on the left, Update Sections on the right.
+            Page / result count lives only in the pager at the bottom. */}
         <div className="card-head">
-          <span className="meta">
-            {listLoading
-              ? "Loading…"
-              : listError
-                ? "Failed to load students."
-                : listMetaText}
-          </span>
+          {listLoading || listError ? (
+            <span className="meta">
+              {listLoading ? "Loading…" : "Failed to load students."}
+            </span>
+          ) : (
+            <h2>Students</h2>
+          )}
 
           <div className="inline-actions">
             {selectMode && selectedIds.size > 0 && (

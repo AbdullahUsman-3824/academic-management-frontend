@@ -1,32 +1,7 @@
 import { useMemo, useState } from "react";
-import {
-  Card,
-  CardHeader,
-  CardContent,
-  TextField,
-  Button,
-  Grid,
-  Stack,
-  CircularProgress,
-  Typography,
-  Chip,
-  Table,
-  TableHead,
-  TableBody,
-  TableRow,
-  TableCell,
-  TableContainer,
-  Alert,
-  Snackbar,
-  InputAdornment,
-  IconButton,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogContentText,
-  DialogActions,
-} from "@mui/material";
-import { Visibility, VisibilityOff, ContentCopy } from "@mui/icons-material";
+import { Snackbar } from "@mui/material";
+import ConfirmationDialog from "../../../../components/modals/ConfirmationDialog";
+import { Skeleton, TableSkeleton } from "../../components/Skeleton";
 
 import {
   useRoles,
@@ -69,15 +44,15 @@ function UserManagementPage() {
   const createUser = useCreateUser();
   const deleteUser = useDeleteUser();
 
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [confirmUser, setConfirmUser] = useState<AdminUser | null>(null);
   const [deleteError, setDeleteError] = useState("");
   const [deletedName, setDeletedName] = useState("");
 
   const financeRole = useMemo(
     () =>
-      (roles ?? []).find(
-        (r) => r.name?.toLowerCase() === FINANCE_ROLE_NAME,
-      ) ?? null,
+      (roles ?? []).find((r) => r.name?.toLowerCase() === FINANCE_ROLE_NAME) ??
+      null,
     [roles],
   );
 
@@ -129,10 +104,13 @@ function UserManagementPage() {
             username: created.username || username.trim(),
             password,
           });
+          setCreateDialogOpen(false);
           resetForm();
         },
         onError: (e) =>
-          setFormError(extractErrorMessage(e, "Failed to create finance user.")),
+          setFormError(
+            extractErrorMessage(e, "Failed to create finance user."),
+          ),
       },
     );
   };
@@ -178,294 +156,315 @@ function UserManagementPage() {
     [users],
   );
 
+  const closeCreateDialog = () => {
+    setCreateDialogOpen(false);
+    resetForm();
+  };
+
   return (
     <>
-      {/* ── Create finance user ─────────────────────────────── */}
-      <Card variant="outlined" sx={{ mb: 3 }}>
-        <CardHeader
-          title="Create Finance User"
-          subheader="The account is assigned the Finance role and can sign in to the Finance portal."
-          sx={{ borderBottom: 1, borderColor: "divider", py: 1.5 }}
-        />
-        <CardContent sx={{ pt: 2 }}>
-          {rolesLoading ? (
-            <Stack direction="row" spacing={1} alignItems="center">
-              <CircularProgress size={16} />
-              <Typography variant="body2" color="text.secondary">
-                Loading roles…
-              </Typography>
-            </Stack>
-          ) : !financeRole ? (
-            <Alert severity="warning">
-              The <strong>finance</strong> role was not found. Run the database
-              seed to create it before adding a finance user.
-            </Alert>
-          ) : (
-            <>
-              <Grid container spacing={1.5}>
-                <Grid size={{ xs: 12, sm: 6 }}>
-                  <TextField
-                    fullWidth
-                    size="small"
-                    required
-                    label="Username"
-                    placeholder="e.g. finance1"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    disabled={createUser.isPending}
-                    autoComplete="off"
-                  />
-                </Grid>
-
-                <Grid size={{ xs: 12, sm: 6 }}>
-                  <TextField
-                    fullWidth
-                    size="small"
-                    label="Role"
-                    value="Finance"
-                    InputProps={{ readOnly: true }}
-                    helperText="Locked to the Finance portal."
-                  />
-                </Grid>
-
-                <Grid size={{ xs: 12, sm: 6 }}>
-                  <TextField
-                    fullWidth
-                    size="small"
-                    required
-                    type={showPassword ? "text" : "password"}
-                    label="Password"
-                    placeholder={`min ${MIN_PASSWORD_LENGTH} characters`}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    disabled={createUser.isPending}
-                    autoComplete="new-password"
-                    slotProps={{
-                      input: {
-                        endAdornment: (
-                          <InputAdornment position="end">
-                            <IconButton
-                              size="small"
-                              onClick={() => setShowPassword((v) => !v)}
-                              edge="end"
-                            >
-                              {showPassword ? (
-                                <VisibilityOff fontSize="small" />
-                              ) : (
-                                <Visibility fontSize="small" />
-                              )}
-                            </IconButton>
-                          </InputAdornment>
-                        ),
-                      },
-                    }}
-                  />
-                </Grid>
-
-                <Grid size={{ xs: 12, sm: 6 }}>
-                  <TextField
-                    fullWidth
-                    size="small"
-                    required
-                    type={showPassword ? "text" : "password"}
-                    label="Confirm Password"
-                    value={confirm}
-                    onChange={(e) => setConfirm(e.target.value)}
-                    disabled={createUser.isPending}
-                    autoComplete="new-password"
-                  />
-                </Grid>
-              </Grid>
-
-              {formError && (
-                <Alert severity="error" sx={{ mt: 2 }}>
-                  {formError}
-                </Alert>
-              )}
-
-              <Stack direction="row" spacing={1.5} sx={{ mt: 3 }}>
-                <Button
-                  variant="contained"
-                  size="small"
-                  className="btn"
-                  onClick={handleCreate}
-                  disabled={createUser.isPending}
-                  startIcon={
-                    createUser.isPending ? (
-                      <CircularProgress size={14} color="inherit" />
-                    ) : null
-                  }
-                >
-                  {createUser.isPending ? "Creating…" : "Create Finance User"}
-                </Button>
-                <Button
-                  variant="outlined"
-                  size="small"
-                  className="btn secondary"
-                  onClick={resetForm}
-                  disabled={createUser.isPending}
-                >
-                  Clear
-                </Button>
-              </Stack>
-            </>
-          )}
-        </CardContent>
-      </Card>
+      <div className="topbar">
+        <div>
+          <h1>Finance Users</h1>
+          <div className="today">
+            Create and remove logins for the finance portal. The finance role is
+            assigned automatically.
+          </div>
+        </div>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            setFormError("");
+            setCreateDialogOpen(true);
+          }}
+          disabled={rolesLoading || !financeRole}
+        >
+          + Add Finance User
+        </button>
+      </div>
 
       {/* ── Success banner with credentials ─────────────────── */}
       {createdCreds && (
-        <Alert
-          severity="success"
-          sx={{ mb: 3 }}
-          action={
-            <Button
-              color="inherit"
-              size="small"
-              startIcon={<ContentCopy />}
-              onClick={handleCopy}
-            >
-              Copy
-            </Button>
-          }
+        <div
+          className="notice success"
+          role="status"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 12,
+            flexWrap: "wrap",
+          }}
         >
-          Finance user created. Share these credentials securely —
-          <strong> username:</strong> {createdCreds.username},{" "}
-          <strong>password:</strong> {createdCreds.password}
-        </Alert>
+          <span>
+            Finance user created. Share these credentials securely —{" "}
+            <strong>username:</strong> {createdCreds.username},{" "}
+            <strong>password:</strong> {createdCreds.password}
+          </span>
+          <span className="inline-actions">
+            <button type="button" className="btn secondary sm" onClick={handleCopy}>
+              Copy
+            </button>
+            <button
+              type="button"
+              className="btn secondary sm"
+              onClick={() => setCreatedCreds(null)}
+            >
+              Dismiss
+            </button>
+          </span>
+        </div>
+      )}
+
+      {!rolesLoading && !financeRole && (
+        <div className="notice warning" role="alert">
+          The <strong>finance</strong> role was not found. Run the database seed
+          to create it before adding a finance user.
+        </div>
+      )}
+
+      {deleteError && (
+        <div
+          className="notice error"
+          role="alert"
+          style={{ display: "flex", justifyContent: "space-between", gap: 12 }}
+        >
+          <span>{deleteError}</span>
+          <button
+            type="button"
+            className="btn secondary sm"
+            onClick={() => setDeleteError("")}
+          >
+            Dismiss
+          </button>
+        </div>
       )}
 
       {/* ── Existing users ──────────────────────────────────── */}
-      <Card variant="outlined">
-        <CardHeader
-          title="Finance Users"
-          subheader={`${sortedUsers.length} finance account${sortedUsers.length === 1 ? "" : "s"}`}
-          sx={{ borderBottom: 1, borderColor: "divider", py: 1.5 }}
-        />
-        <CardContent sx={{ p: 0 }}>
-          {deleteError && (
-            <Alert
-              severity="error"
-              sx={{ mx: 2, mt: 2 }}
-              onClose={() => setDeleteError("")}
-            >
-              {deleteError}
-            </Alert>
-          )}
-          <TableContainer>
-            <Table size="small">
-              <TableHead>
-                <TableRow>
-                  <TableCell>Username</TableCell>
-                  <TableCell>Role</TableCell>
-                  <TableCell>Status</TableCell>
-                  <TableCell>Last login</TableCell>
-                  <TableCell>Created</TableCell>
-                  <TableCell align="right">Action</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {usersLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={6}>
-                      <Stack
-                        direction="row"
-                        spacing={1}
-                        alignItems="center"
-                        sx={{ py: 2, pl: 1 }}
-                      >
-                        <CircularProgress size={16} />
-                        <Typography variant="body2" color="text.secondary">
-                          Loading users…
-                        </Typography>
-                      </Stack>
-                    </TableCell>
-                  </TableRow>
-                ) : sortedUsers.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={6}>
-                      <Typography
-                        variant="body2"
-                        color="text.secondary"
-                        sx={{ py: 2, pl: 1 }}
-                      >
-                        No finance users found.
-                      </Typography>
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  sortedUsers.map((u) => {
-                    const isFinance = u.role?.name === FINANCE_ROLE_NAME;
-                    const active = u.status === "active";
-                    return (
-                      <TableRow key={u.id} hover>
-                        <TableCell component="th" scope="row">
-                          {u.username}
-                        </TableCell>
-                        <TableCell>
-                          <Chip
-                            label={u.role?.name ?? "—"}
-                            size="small"
-                            color={isFinance ? "primary" : "default"}
-                            variant={isFinance ? "filled" : "outlined"}
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <Chip
-                            label={active ? "Active" : "Inactive"}
-                            size="small"
-                            color={active ? "success" : "default"}
-                            variant="outlined"
-                          />
-                        </TableCell>
-                        <TableCell>{formatDate(u.lastLoginAt)}</TableCell>
-                        <TableCell>{formatDate(u.createdAt)}</TableCell>
-                        <TableCell align="right">
-                          <Button
-                            size="small"
-                            color="error"
-                            variant="outlined"
-                            onClick={() => {
-                              setDeleteError("");
-                              setConfirmUser(u);
-                            }}
-                          >
-                            Delete
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })
+      <div className="card">
+        <div className="card-head">
+          <span className="meta">
+            {usersLoading
+              ? "Loading…"
+              : `${sortedUsers.length} finance account${sortedUsers.length === 1 ? "" : "s"}`}
+          </span>
+        </div>
+
+        {usersLoading ? (
+          <TableSkeleton
+            label="Loading users"
+            headers={["Username", "Role", "Status", "Last login", "Created", ""]}
+            rows={4}
+          />
+        ) : (
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Username</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th className="col-hide-sm">Last login</th>
+                  <th className="col-hide-sm">Created</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {sortedUsers.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan={6}
+                      style={{
+                        textAlign: "center",
+                        color: "var(--ink-faint)",
+                        fontStyle: "italic",
+                      }}
+                    >
+                      No finance users found.
+                    </td>
+                  </tr>
                 )}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        </CardContent>
-      </Card>
+                {sortedUsers.map((u) => {
+                  const active = u.status === "active";
+                  return (
+                    <tr key={u.id}>
+                      <td className="subj-title">{u.username}</td>
+                      <td>
+                        <span className="credit-pill">{u.role?.name ?? "—"}</span>
+                      </td>
+                      <td>
+                        <span className={`status ${active ? "active" : "inactive"}`}>
+                          {active ? "Active" : "Inactive"}
+                        </span>
+                      </td>
+                      <td className="subj-sub col-hide-sm">{formatDate(u.lastLoginAt)}</td>
+                      <td className="subj-sub col-hide-sm">{formatDate(u.createdAt)}</td>
+                      <td style={{ textAlign: "right" }}>
+                        <button
+                          type="button"
+                          className="btn danger"
+                          style={{ padding: "4px 10px", fontSize: 12 }}
+                          onClick={() => {
+                            setDeleteError("");
+                            setConfirmUser(u);
+                          }}
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* ── Create finance user (modal) ────────────────────── */}
+      {createDialogOpen && (
+        <div
+          className="modal-overlay"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !createUser.isPending) closeCreateDialog();
+          }}
+        >
+          <div
+            className="card"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Add Finance User"
+            style={{ width: 520, maxWidth: "100%" }}
+          >
+            <div className="card-head">
+              <h2>Add Finance User</h2>
+              <button
+                type="button"
+                className="btn secondary sm"
+                onClick={closeCreateDialog}
+                disabled={createUser.isPending}
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="card-body">
+              {rolesLoading ? (
+                <div role="status" aria-busy="true" aria-label="Loading roles">
+                  <Skeleton width="40%" height={10} />
+                  <Skeleton height={34} style={{ marginTop: 8 }} />
+                </div>
+              ) : !financeRole ? (
+                <div className="notice warning" style={{ marginBottom: 0 }}>
+                  Finance role is missing. Run database seed before creating users.
+                </div>
+              ) : (
+                <div className="form-grid">
+                  <label className="field-label">
+                    Username
+                    <input
+                      className="field-control"
+                      placeholder="e.g. finance1"
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      disabled={createUser.isPending}
+                      autoComplete="off"
+                    />
+                  </label>
+
+                  <div className="form-grid two-col">
+                    <label className="field-label">
+                      Password
+                      <input
+                        className="field-control"
+                        type={showPassword ? "text" : "password"}
+                        placeholder={`min ${MIN_PASSWORD_LENGTH} characters`}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        disabled={createUser.isPending}
+                        autoComplete="new-password"
+                      />
+                    </label>
+                    <label className="field-label">
+                      Confirm Password
+                      <input
+                        className="field-control"
+                        type={showPassword ? "text" : "password"}
+                        value={confirm}
+                        onChange={(e) => setConfirm(e.target.value)}
+                        disabled={createUser.isPending}
+                        autoComplete="new-password"
+                      />
+                    </label>
+                  </div>
+
+                  <label
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8,
+                      fontSize: 12.5,
+                      color: "var(--ink-soft)",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={showPassword}
+                      onChange={(e) => setShowPassword(e.target.checked)}
+                    />
+                    Show passwords
+                  </label>
+                </div>
+              )}
+
+              {formError && (
+                <div className="notice error" role="alert" style={{ marginTop: 14, marginBottom: 0 }}>
+                  {formError}
+                </div>
+              )}
+            </div>
+
+            <div
+              className="card-body"
+              style={{
+                borderTop: "1px solid var(--line)",
+                display: "flex",
+                justifyContent: "flex-end",
+                gap: 8,
+              }}
+            >
+              <button
+                type="button"
+                className="btn secondary"
+                onClick={closeCreateDialog}
+                disabled={createUser.isPending}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={handleCreate}
+                disabled={rolesLoading || !financeRole || createUser.isPending}
+              >
+                {createUser.isPending ? "Creating…" : "Create User"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Delete confirmation ─────────────────────────────── */}
-      <Dialog open={!!confirmUser} onClose={() => setConfirmUser(null)}>
-        <DialogTitle>Delete finance account</DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            Delete <strong>{confirmUser?.username}</strong>? The login stops
-            working immediately and the username becomes free to reuse. Every
-            challan, payment, due date and approval this account handled stays
-            in the database, still showing who did it.
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setConfirmUser(null)}>Cancel</Button>
-          <Button
-            color="error"
-            variant="contained"
-            disabled={deleteUser.isPending}
-            onClick={handleDelete}
-          >
-            {deleteUser.isPending ? "Deleting…" : "Delete"}
-          </Button>
-        </DialogActions>
-      </Dialog>
+      <ConfirmationDialog
+        open={!!confirmUser}
+        title="Delete finance account"
+        message={`Delete "${confirmUser?.username ?? ""}"? The login stops working immediately and the username becomes free to reuse. Every challan, payment, due date and approval this account handled stays in the database, still showing who did it.`}
+        confirmLabel={deleteUser.isPending ? "Deleting…" : "Delete account"}
+        onCancel={() => setConfirmUser(null)}
+        onConfirm={handleDelete}
+      />
 
       <Snackbar
         open={copyHint}

@@ -903,3 +903,22 @@
   }
   .student-portal .profile-field__label { font-size: 11px; }
 }
+
+/* ==========================================================================
+   PROFILE CARD GRID — equal heights, even spacing
+   ========================================================================== */
+.student-portal .profile-grid {
+  gap: 20px;               /* horizontal aur vertical gap same */
+  align-items: stretch;    /* ek row ke cards ki height barabar */
+}
+.student-portal .profile-grid > .card {
+  margin-top: 0;           /* `.card + .card` ka margin cancel (yehi cards neeche dhakel raha tha) */
+  display: flex;
+  flex-direction: column;
+}
+.student-portal .profile-grid > .card > .profile-fields { flex: 1; }
+/* akela aakhri card (odd count) full width le le */
+.student-portal .profile-grid > .card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.student-portal .profile-grid + .card { margin-top: 20px; }
+
+.student-portal .profile-field { padding: 11px 18px; }

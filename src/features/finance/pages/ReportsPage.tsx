@@ -1,4 +1,6 @@
+import type { ReactNode } from "react";
 import { useFinanceDashboard } from "../hooks/useFinanceQueries";
+import { KpiSkeleton, TableSkeleton } from "../../admin/components/Skeleton";
 
 const money = (value: string | number | null | undefined) =>
   Number(value ?? 0).toLocaleString("en-PK", { maximumFractionDigits: 2 });
@@ -7,22 +9,258 @@ const date = (value?: string | null) =>
 
 interface ReportsPageProps {
   title?: string;
+  /** Rendered inside the Finance Management card (no page header / outer card). */
+  embedded?: boolean;
 }
 
-function Metric({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: string }) {
+type Tone = "ok" | "warn" | "bad" | "plain";
+
+function Kpi({ label, value, hint, tone = "plain" }: { label: string; value: string; hint?: string; tone?: Tone }) {
   return (
-    <section className="card" style={{ flex: "1 1 200px", minWidth: 180 }}>
-      <div className="card-body">
-        <div className="today">{label}</div>
-        <div style={{ color: tone ?? "#1f2937", fontSize: 23, fontWeight: 800, marginTop: 5 }}>{value}</div>
-        {hint && <div className="today" style={{ marginTop: 4 }}>{hint}</div>}
+    <div className="kpi-card">
+      <div className="kpi-label">{label}</div>
+      <div className={`kpi-value ${tone}`}>{value}</div>
+      {hint && <div className="kpi-sub">{hint}</div>}
+    </div>
+  );
+}
+
+function Panel({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
+  return (
+    <section className="card report-panel">
+      <div className="card-head">
+        <h2>{title}</h2>
+        {sub && <span className="meta">{sub}</span>}
       </div>
+      {children}
     </section>
   );
 }
 
-export default function ReportsPage({ title = "Finance Reports" }: ReportsPageProps) {
+const Empty = ({ children }: { children: ReactNode }) => (
+  <div className="card-body empty-note" style={{ fontStyle: "italic", color: "var(--ink-faint)" }}>{children}</div>
+);
+
+export default function ReportsPage({ title = "Finance Reports", embedded = false }: ReportsPageProps) {
   const { data, isLoading, isError, isFetching, refetch } = useFinanceDashboard();
+
+  const refreshButton = (
+    <button className="btn secondary sm" type="button" onClick={() => void refetch()} disabled={isFetching}>
+      {isFetching ? "Refreshing…" : "Refresh"}
+    </button>
+  );
+
+  const body = (
+    <>
+      <div className="card-head" style={{ background: "#fbfbfa" }}>
+        <span className="meta">
+          {isLoading
+            ? "Loading…"
+            : embedded
+              ? "Collections, outstanding fees, payment status, and batch performance at a glance."
+              : "Live overview"}
+        </span>
+        {refreshButton}
+      </div>
+
+      <div className="card-body">
+        {isLoading && (
+          <div role="status" aria-busy="true" aria-label="Loading finance overview">
+            <KpiSkeleton count={4} four />
+            <KpiSkeleton count={6} />
+            <div className="report-grid">
+              <section className="card report-panel">
+                <div className="card-head"><h2>Collection this month</h2></div>
+                <TableSkeleton headers={["Date", "Payments", "Collected"]} rows={4} rightAligned={[2]} />
+              </section>
+              <section className="card report-panel">
+                <div className="card-head"><h2>Collections by payment method</h2></div>
+                <TableSkeleton headers={["Method", "Transactions", "Amount"]} rows={4} rightAligned={[2]} />
+              </section>
+            </div>
+          </div>
+        )}
+
+        {isError && (
+          <div className="notice error" role="alert">
+            <div>Could not load the finance overview.</div>
+            <div style={{ fontWeight: 400, marginTop: 4 }}>Check your connection or access, then try again.</div>
+            <button className="btn secondary sm" style={{ marginTop: 10 }} type="button" onClick={() => void refetch()}>
+              Try again
+            </button>
+          </div>
+        )}
+
+        {data && (
+          <>
+            <h3 className="report-section-title">Collections</h3>
+            <div className="kpi-grid kpi-grid--4">
+              <Kpi label="Collected today" value={`PKR ${money(data.collectedToday)}`} tone="ok" />
+              <Kpi
+                label="Collected this month"
+                value={`PKR ${money(data.collectedThisMonth)}`}
+                tone="ok"
+                hint={`${data.pendingPayments.count} payment(s) awaiting verification`}
+              />
+              <Kpi
+                label="Outstanding fees"
+                value={`PKR ${money(data.outstanding)}`}
+                tone="bad"
+                hint={`${data.totalRecords - data.paidRecords} unpaid or partially paid record(s)`}
+              />
+              <Kpi label="Fee defaulters" value={String(data.defaultersTotal)} tone="warn" hint="Unpaid with expired voucher" />
+            </div>
+
+            <h3 className="report-section-title">Payments &amp; fee status</h3>
+            <div className="kpi-grid">
+              <Kpi
+                label="Verified transactions this month"
+                value={String(data.byMethod.reduce((sum, item) => sum + item.count, 0))}
+                hint="Across all payment methods"
+              />
+              <Kpi
+                label="Pending verification"
+                value={`PKR ${money(data.pendingPayments.amount)}`}
+                hint={`${data.pendingPayments.count} payment(s)`}
+              />
+              <Kpi label="Reissued vouchers" value={String(data.reissuedChallans)} hint="Voucher count" />
+              <Kpi label="Paid fee records" value={String(data.feeStatus.paid)} tone="ok" hint="Fully settled" />
+              <Kpi label="Partially paid" value={String(data.feeStatus.partial)} tone="warn" hint="Balance remains" />
+              <Kpi label="Unpaid fee records" value={String(data.feeStatus.unpaid)} tone="bad" hint="No payment recorded" />
+            </div>
+
+            <div className="report-grid">
+              <Panel title="Collection this month">
+                {data.collectionTrend.length === 0 ? (
+                  <Empty>No verified collections yet this month.</Empty>
+                ) : (
+                  <div className="table-scroll">
+                    <table>
+                      <thead>
+                        <tr><th>Date</th><th>Payments</th><th className="num">Collected</th></tr>
+                      </thead>
+                      <tbody>
+                        {data.collectionTrend.map((item) => (
+                          <tr key={item.date}>
+                            <td>{date(item.date)}</td>
+                            <td>{item.count}</td>
+                            <td className="num">PKR {money(item.amount)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </Panel>
+
+              <Panel title="Collections by payment method">
+                {data.byMethod.length === 0 ? (
+                  <Empty>No verified collections yet this month.</Empty>
+                ) : (
+                  <div className="table-scroll">
+                    <table>
+                      <thead>
+                        <tr><th>Method</th><th>Transactions</th><th className="num">Amount</th></tr>
+                      </thead>
+                      <tbody>
+                        {data.byMethod.map((item) => (
+                          <tr key={item.method}>
+                            <td className="subj-title">{item.method}</td>
+                            <td>{item.count}</td>
+                            <td className="num">PKR {money(item.amount)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </Panel>
+            </div>
+
+            <div className="report-grid">
+              <Panel title="Outstanding by due date" sub={`Total PKR ${money(data.duesAging.total)}`}>
+                <div className="table-scroll">
+                  <table>
+                    <thead>
+                      <tr><th>Due status</th><th>Fee records</th><th className="num">Amount</th></tr>
+                    </thead>
+                    <tbody>
+                      {data.duesAging.buckets.map((item) => (
+                        <tr key={item.label}>
+                          <td className="subj-title">{item.label}</td>
+                          <td>{item.count}</td>
+                          <td className="num">PKR {money(item.amount)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Panel>
+
+              <Panel title="Fee performance by batch">
+                {data.byBatch.length === 0 ? (
+                  <Empty>No fee records yet.</Empty>
+                ) : (
+                  <div className="table-scroll">
+                    <table>
+                      <thead>
+                        <tr><th>Batch</th><th>Students</th><th className="num">Collected</th><th className="num">Outstanding</th></tr>
+                      </thead>
+                      <tbody>
+                        {data.byBatch.map((item) => (
+                          <tr key={item.batchId}>
+                            <td className="subj-title">{item.batch}</td>
+                            <td>{item.students}</td>
+                            <td className="num">PKR {money(item.collected)}</td>
+                            <td className="num">PKR {money(item.outstanding)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </Panel>
+            </div>
+
+            <Panel
+              title="Students needing follow-up"
+              sub={`Showing up to 10 of ${data.defaultersTotal} with unpaid fees and an expired voucher`}
+            >
+              {data.defaulters.length === 0 ? (
+                <Empty>There are no current fee defaulters.</Empty>
+              ) : (
+                <div className="table-scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Registration no.</th><th>Student</th><th>Batch</th><th>Voucher</th>
+                        <th>Expired</th><th>Days</th><th className="num">Outstanding</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.defaulters.map((item) => (
+                        <tr key={item.recordId}>
+                          <td className="code">{item.stdRegNumber}</td>
+                          <td className="subj-title">{item.name}</td>
+                          <td>{item.batch}</td>
+                          <td className="code">{item.voucherNo}</td>
+                          <td>{date(item.expiredOn)}</td>
+                          <td><span className="status overdue">{item.daysExpired}d</span></td>
+                          <td className="num">PKR {money(item.outstanding)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Panel>
+          </>
+        )}
+      </div>
+    </>
+  );
+
+  if (embedded) return body;
 
   return (
     <>
@@ -31,86 +269,8 @@ export default function ReportsPage({ title = "Finance Reports" }: ReportsPagePr
           <h1>{title}</h1>
           <div className="today">Collections, outstanding fees, payment status, and batch performance at a glance.</div>
         </div>
-        <button className="btn secondary" type="button" onClick={() => void refetch()} disabled={isFetching}>
-          {isFetching ? "Refreshing…" : "Refresh"}
-        </button>
       </div>
-
-      {isLoading && <div className="empty-note" role="status">Loading finance overview…</div>}
-      {isError && (
-        <div className="card" role="alert"><div className="card-body">
-          <strong>Could not load the finance overview.</strong>
-          <div className="today" style={{ marginTop: 6 }}>Check your connection or access, then try again.</div>
-          <button className="btn" style={{ marginTop: 12 }} type="button" onClick={() => void refetch()}>Try again</button>
-        </div></div>
-      )}
-
-      {data && (
-        <>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
-            <Metric label="Collected today" value={`PKR ${money(data.collectedToday)}`} tone="#145c43" />
-            <Metric label="Collected this month" value={`PKR ${money(data.collectedThisMonth)}`} tone="#145c43" hint={`${data.pendingPayments.count} payment(s) awaiting verification`} />
-            <Metric label="Outstanding fees" value={`PKR ${money(data.outstanding)}`} tone="#b42318" hint={`${data.totalRecords - data.paidRecords} unpaid or partially paid record(s)`} />
-            <Metric label="Fee defaulters" value={String(data.defaultersTotal)} tone="#b54708" hint="Unpaid with expired voucher" />
-          </div>
-
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
-            <Metric label="Verified transactions this month" value={String(data.byMethod.reduce((sum, item) => sum + item.count, 0))} hint="Across all payment methods" />
-            <Metric label="Pending verification" value={`PKR ${money(data.pendingPayments.amount)}`} hint={`${data.pendingPayments.count} payment(s)`} />
-            <Metric label="Paid fee records" value={String(data.feeStatus.paid)} hint="Fully settled" tone="#145c43" />
-            <Metric label="Partially paid" value={String(data.feeStatus.partial)} hint="Balance remains" tone="#b54708" />
-            <Metric label="Unpaid fee records" value={String(data.feeStatus.unpaid)} hint="No payment recorded" tone="#b42318" />
-            <Metric label="Reissued vouchers" value={String(data.reissuedChallans)} hint="Voucher count" />
-          </div>
-
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 420px), 1fr))", gap: 14, marginBottom: 14 }}>
-            <section className="card"><div className="card-body">
-              <h2 style={{ fontSize: 17, margin: "0 0 10px" }}>Collection this month</h2>
-              {data.collectionTrend.length === 0 ? <div className="empty-note">No verified collections yet this month.</div> : (
-                <div className="table-scroll"><table className="table"><thead><tr><th>Date</th><th>Payments</th><th>Collected</th></tr></thead>
-                  <tbody>{data.collectionTrend.map((item) => <tr key={item.date}><td>{date(item.date)}</td><td>{item.count}</td><td className="amount">PKR {money(item.amount)}</td></tr>)}</tbody>
-                </table></div>
-              )}
-            </div></section>
-            <section className="card"><div className="card-body">
-              <h2 style={{ fontSize: 17, margin: "0 0 10px" }}>Collections by payment method</h2>
-              {data.byMethod.length === 0 ? <div className="empty-note">No verified collections yet this month.</div> : (
-                <div className="table-scroll"><table className="table"><thead><tr><th>Method</th><th>Transactions</th><th>Amount</th></tr></thead>
-                  <tbody>{data.byMethod.map((item) => <tr key={item.method}><td>{item.method}</td><td>{item.count}</td><td className="amount">PKR {money(item.amount)}</td></tr>)}</tbody>
-                </table></div>
-              )}
-            </div></section>
-          </div>
-
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 420px), 1fr))", gap: 14, marginBottom: 14 }}>
-            <section className="card"><div className="card-body">
-              <h2 style={{ fontSize: 17, margin: "0 0 10px" }}>Outstanding by due date</h2>
-              <div className="today" style={{ marginBottom: 8 }}>Total outstanding: <strong>PKR {money(data.duesAging.total)}</strong></div>
-              <div className="table-scroll"><table className="table"><thead><tr><th>Due status</th><th>Fee records</th><th>Amount</th></tr></thead>
-                <tbody>{data.duesAging.buckets.map((item) => <tr key={item.label}><td>{item.label}</td><td>{item.count}</td><td className="amount">PKR {money(item.amount)}</td></tr>)}</tbody>
-              </table></div>
-            </div></section>
-            <section className="card"><div className="card-body">
-              <h2 style={{ fontSize: 17, margin: "0 0 10px" }}>Fee performance by batch</h2>
-              {data.byBatch.length === 0 ? <div className="empty-note">No fee records yet.</div> : (
-                <div className="table-scroll"><table className="table"><thead><tr><th>Batch</th><th>Students</th><th>Collected</th><th>Outstanding</th></tr></thead>
-                  <tbody>{data.byBatch.map((item) => <tr key={item.batchId}><td>{item.batch}</td><td>{item.students}</td><td className="amount">PKR {money(item.collected)}</td><td className="amount">PKR {money(item.outstanding)}</td></tr>)}</tbody>
-                </table></div>
-              )}
-            </div></section>
-          </div>
-
-          <section className="card"><div className="card-body">
-            <h2 style={{ fontSize: 17, margin: "0 0 4px" }}>Students needing follow-up</h2>
-            <div className="today" style={{ marginBottom: 10 }}>Showing up to 10 of {data.defaultersTotal} students with unpaid fees and an expired voucher.</div>
-            {data.defaulters.length === 0 ? <div className="empty-note">There are no current fee defaulters.</div> : (
-              <div className="table-scroll"><table className="table"><thead><tr><th>Registration no.</th><th>Student</th><th>Batch</th><th>Voucher</th><th>Expired</th><th>Days</th><th>Outstanding</th></tr></thead>
-                <tbody>{data.defaulters.map((item) => <tr key={item.recordId}><td>{item.stdRegNumber}</td><td>{item.name}</td><td>{item.batch}</td><td>{item.voucherNo}</td><td>{date(item.expiredOn)}</td><td>{item.daysExpired}</td><td className="amount">PKR {money(item.outstanding)}</td></tr>)}</tbody>
-              </table></div>
-            )}
-          </div></section>
-        </>
-      )}
+      <div className="card">{body}</div>
     </>
   );
 }

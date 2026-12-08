@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import {
   Alert,
   Box,
@@ -25,6 +25,7 @@ import {
 import {
   CloseRounded as CloseIcon,
   MoreVertRounded as MoreIcon,
+  ReceiptLongRounded as ReceiptIcon,
 } from "@mui/icons-material";
 import ConfirmationDialog from "../../../components/modals/ConfirmationDialog";
 import {
@@ -44,6 +45,8 @@ import {
   useSplitInstallments,
 } from "../hooks/useFinanceQueries";
 import { openPrintDocument } from "../components/printDocument";
+import StatusBadge, { type BadgeTone } from "../components/StatusBadge";
+import { Skeleton, TableSkeleton } from "../../admin/components/Skeleton";
 import type { ActiveAcademicSession } from "../../../api/academics";
 import {
   vouchersApi,
@@ -98,15 +101,22 @@ const VOUCHER_STATUS: Record<
   REISSUED: { label: "Reissued", color: "warning" },
 };
 
-const PAYMENT_STATUS: Record<
-  string,
-  { label: string; color: ChipColor }
-> = {
+const PAYMENT_STATUS: Record<string, { label: string; color: ChipColor }> = {
   PENDING: { label: "Pending", color: "warning" },
   PARTIAL: { label: "Partially paid", color: "warning" },
   PAID: { label: "Paid", color: "success" },
   OVERDUE: { label: "Overdue", color: "error" },
   CANCELLED: { label: "Cancelled", color: "default" },
+};
+
+const CHIP_TONE: Record<ChipColor, BadgeTone> = {
+  default: "neutral",
+  primary: "info",
+  secondary: "neutral",
+  success: "ok",
+  info: "info",
+  warning: "warn",
+  error: "bad",
 };
 
 const studentName = (record: StudentFeeRecord) =>
@@ -375,9 +385,7 @@ function RecordDetailsDialog({
                           <Chip
                             size="small"
                             label={i.status}
-                            color={
-                              PAYMENT_STATUS[i.status]?.color ?? "default"
-                            }
+                            color={PAYMENT_STATUS[i.status]?.color ?? "default"}
                           />
                         </TableCell>
                       </TableRow>
@@ -419,8 +427,12 @@ function RecordDetailsDialog({
                           <TableCell>
                             <Chip
                               size="small"
-                              label={VOUCHER_STATUS[effective]?.label ?? effective}
-                              color={VOUCHER_STATUS[effective]?.color ?? "default"}
+                              label={
+                                VOUCHER_STATUS[effective]?.label ?? effective
+                              }
+                              color={
+                                VOUCHER_STATUS[effective]?.color ?? "default"
+                              }
                             />
                           </TableCell>
                           <TableCell align="right">
@@ -962,80 +974,80 @@ function ManageInstallmentsDialog({
 
   return (
     <>
-    <Dialog open onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>
-        Installments — {studentName(record)} ({record.student?.stdRegNumber})
-      </DialogTitle>
-      <DialogContent dividers>
-        <Box sx={{ mb: 1.5, fontSize: 13 }}>
-          Payable: <b>PKR {money(record.netAmount)}</b> · Paid:{" "}
-          <b>PKR {money(record.paidAmount)}</b> · Outstanding:{" "}
-          <b>
-            PKR{" "}
-            {money(
-              Number(record.netAmount) +
-                Number(record.fineAmount) -
-                Number(record.paidAmount),
-            )}
-          </b>
-        </Box>
+      <Dialog open onClose={onClose} maxWidth="sm" fullWidth>
+        <DialogTitle>
+          Installments — {studentName(record)} ({record.student?.stdRegNumber})
+        </DialogTitle>
+        <DialogContent dividers>
+          <Box sx={{ mb: 1.5, fontSize: 13 }}>
+            Payable: <b>PKR {money(record.netAmount)}</b> · Paid:{" "}
+            <b>PKR {money(record.paidAmount)}</b> · Outstanding:{" "}
+            <b>
+              PKR{" "}
+              {money(
+                Number(record.netAmount) +
+                  Number(record.fineAmount) -
+                  Number(record.paidAmount),
+              )}
+            </b>
+          </Box>
 
-        <TableContainer>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell>#</TableCell>
-                <TableCell>Amount</TableCell>
-                <TableCell>Paid</TableCell>
-                <TableCell>Status</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {installments.map((i) => (
-                <TableRow key={i.id}>
-                  <TableCell>{i.sequence}</TableCell>
-                  <TableCell>{money(i.amount)}</TableCell>
-                  <TableCell>{money(i.paidAmount)}</TableCell>
-                  <TableCell>
-                    <Chip
-                      size="small"
-                      label={i.status}
-                      color={PAYMENT_STATUS[i.status]?.color ?? "default"}
-                    />
-                  </TableCell>
+          <TableContainer>
+            <Table size="small">
+              <TableHead>
+                <TableRow>
+                  <TableCell>#</TableCell>
+                  <TableCell>Amount</TableCell>
+                  <TableCell>Paid</TableCell>
+                  <TableCell>Status</TableCell>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
+              </TableHead>
+              <TableBody>
+                {installments.map((i) => (
+                  <TableRow key={i.id}>
+                    <TableCell>{i.sequence}</TableCell>
+                    <TableCell>{money(i.amount)}</TableCell>
+                    <TableCell>{money(i.paidAmount)}</TableCell>
+                    <TableCell>
+                      <Chip
+                        size="small"
+                        label={i.status}
+                        color={PAYMENT_STATUS[i.status]?.color ?? "default"}
+                      />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
 
-        {hasVouchers && (
-          <Alert severity="info" sx={{ mt: 2 }}>
-            Cancel the live vouchers before changing the installment plan.
-          </Alert>
-        )}
-        {!hasVouchers && installments.length === 0 && (
-          <Alert severity="info" sx={{ mt: 2 }}>
-            This fee record has no installment rows.
-          </Alert>
-        )}
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>Close</Button>
-        <Button
-          disabled={!canSplit || split.isPending}
-          onClick={() => setSplitCount(2)}
-        >
-          Split into 2
-        </Button>
-        <Button
-          disabled={!canSplit || split.isPending}
-          onClick={() => setSplitCount(3)}
-        >
-          Split into 3
-        </Button>
-      </DialogActions>
-    </Dialog>
+          {hasVouchers && (
+            <Alert severity="info" sx={{ mt: 2 }}>
+              Cancel the live vouchers before changing the installment plan.
+            </Alert>
+          )}
+          {!hasVouchers && installments.length === 0 && (
+            <Alert severity="info" sx={{ mt: 2 }}>
+              This fee record has no installment rows.
+            </Alert>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={onClose}>Close</Button>
+          <Button
+            disabled={!canSplit || split.isPending}
+            onClick={() => setSplitCount(2)}
+          >
+            Split into 2
+          </Button>
+          <Button
+            disabled={!canSplit || split.isPending}
+            onClick={() => setSplitCount(3)}
+          >
+            Split into 3
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <ConfirmationDialog
         open={splitCount !== null}
@@ -1115,17 +1127,18 @@ function GenerateVouchersDialog({
       <DialogContent dividers>
         <Box sx={{ mb: 1.5, fontSize: 13, color: "var(--ink-soft)" }}>
           Students are charged from their batch&apos;s active fee structure.
-          Already-assigned students keep their fee record; only missing
-          challans are generated. A challan is issued for the current
-          installment only — the next installment gets its challan once this
-          one is settled.
+          Already-assigned students keep their fee record; only missing challans
+          are generated. A challan is issued for the current installment only —
+          the next installment gets its challan once this one is settled.
         </Box>
 
         {preview.isLoading && (
           <div className="empty-note">Building assignment preview…</div>
         )}
         {preview.isError && (
-          <Alert severity="error">Could not build the assignment preview.</Alert>
+          <Alert severity="error">
+            Could not build the assignment preview.
+          </Alert>
         )}
 
         {preview.data && (
@@ -1149,8 +1162,7 @@ function GenerateVouchersDialog({
                 <tbody>
                   {rows.map((row) => {
                     const ready =
-                      row.structureExists &&
-                      row.structureStatus === "ACTIVE";
+                      row.structureExists && row.structureStatus === "ACTIVE";
                     return (
                       <tr key={`${row.batchId}-${row.semesterNumber ?? "all"}`}>
                         <td>{row.batchName}</td>
@@ -1173,7 +1185,11 @@ function GenerateVouchersDialog({
                               label={row.structureStatus ?? "Not active"}
                             />
                           ) : (
-                            <Chip size="small" color="error" label="No structure" />
+                            <Chip
+                              size="small"
+                              color="error"
+                              label="No structure"
+                            />
                           )}
                         </td>
                         <td style={{ textAlign: "right" }}>
@@ -1210,9 +1226,9 @@ function GenerateVouchersDialog({
               }}
             >
               <Box sx={{ fontSize: 13 }}>
-                {totals?.students ?? 0} student(s) ·{" "}
-                {totals?.assigned ?? 0} already assigned ·{" "}
-                <b>{toIssue}</b> student(s) will receive challans
+                {totals?.students ?? 0} student(s) · {totals?.assigned ?? 0}{" "}
+                already assigned · <b>{toIssue}</b> student(s) will receive
+                challans
               </Box>
 
               <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap" }}>
@@ -1245,13 +1261,16 @@ function GenerateVouchersDialog({
 
             {rows.length > 0 && toIssue === 0 && !result && (
               <Alert severity="success" sx={{ mt: 2 }}>
-                Every student in this session already has their current
-                challan.
+                Every student in this session already has their current challan.
               </Alert>
             )}
 
             {error && (
-              <Alert severity="error" sx={{ mt: 2 }} onClose={() => setError(null)}>
+              <Alert
+                severity="error"
+                sx={{ mt: 2 }}
+                onClose={() => setError(null)}
+              >
                 {error}
               </Alert>
             )}
@@ -1330,6 +1349,7 @@ export default function FeeVouchersPage() {
   const [voucherStatus, setVoucherStatus] = useState<
     "all" | EffectiveVoucherStatus
   >("all");
+  const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
@@ -1380,8 +1400,20 @@ export default function FeeVouchersPage() {
     ...(search.trim().length >= 2 ? { search: search.trim() } : {}),
   };
 
+  // Debounce the search box so we do not fire a request per keystroke.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setSearch(searchInput);
+      setPage(1);
+    }, 350);
+    return () => clearTimeout(t);
+  }, [searchInput]);
+
   const list = useFeeRecords(listParams, !!activeSession);
+  // loading = first load only (skeletons). refreshing = filter/page change
+  // while old rows stay visible (dim + progress bar).
   const loading = sessionLoading || list.isLoading;
+  const refreshing = list.isFetching && !list.isLoading;
   const cancelVoucher = useCancelVoucher();
 
   const rows = list.data?.data ?? [];
@@ -1425,7 +1457,10 @@ export default function FeeVouchersPage() {
     });
   };
 
-  const cancelRowVoucher = async (target: { id: string; voucherNo: string }) => {
+  const cancelRowVoucher = async (target: {
+    id: string;
+    voucherNo: string;
+  }) => {
     try {
       await cancelVoucher.mutateAsync(target.id);
       notify(`Voucher ${target.voucherNo} cancelled.`);
@@ -1487,13 +1522,15 @@ export default function FeeVouchersPage() {
             }
           >
             <span>
-              <Button
-                variant="contained"
+              <button
+                type="button"
+                className="btn btn--lg"
                 disabled={!activeSession}
                 onClick={() => setGenerateOpen(true)}
               >
-                Generate Vouchers
-              </Button>
+                <ReceiptIcon />
+                Generate vouchers
+              </button>
             </span>
           </Tooltip>
         </div>
@@ -1508,8 +1545,8 @@ export default function FeeVouchersPage() {
 
       {!sessionLoading && !sessionError && !activeSession && (
         <Alert severity="warning" sx={{ mb: 2 }}>
-          There is no active academic session. Activate one in Academic
-          Sessions before generating vouchers.
+          There is no active academic session. Activate one in Academic Sessions
+          before generating vouchers.
         </Alert>
       )}
 
@@ -1519,24 +1556,44 @@ export default function FeeVouchersPage() {
           gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
         }}
       >
-        {summaryCards.map((card) => (
-          <div className="kpi-card" key={card.label}>
-            <div className="kpi-label">{card.label}</div>
-            <div className="kpi-value">{card.value}</div>
-            {card.sub && <div className="kpi-sub">{card.sub}</div>}
-          </div>
-        ))}
+        {loading
+          ? summaryCards.map((card) => (
+              <div className="kpi-card" key={card.label} aria-hidden="true">
+                <div className="kpi-label">{card.label}</div>
+                <Skeleton
+                  width="38%"
+                  height={24}
+                  style={{ margin: "4px 0 8px" }}
+                />
+                <Skeleton width="62%" height={9} />
+              </div>
+            ))
+          : summaryCards.map((card) => (
+              <div className="kpi-card" key={card.label}>
+                <div className="kpi-label">{card.label}</div>
+                <div className="kpi-value">{card.value}</div>
+                {card.sub && <div className="kpi-sub">{card.sub}</div>}
+              </div>
+            ))}
       </div>
 
-      <div className="card">
+      <div className="card vouchers-card">
+        {refreshing && (
+          <div
+            className="card-progress"
+            role="progressbar"
+            aria-label="Updating"
+          />
+        )}
         <div className="card-head">
-          <span className="meta">
-            {loading
-              ? "Loading…"
-              : `Page ${currentPage} of ${totalPages} · ${
-                  meta?.total ?? 0
-                } record(s)`}
-          </span>
+          {loading ? (
+            <Skeleton width={150} height={12} />
+          ) : (
+            <span className="meta">
+              {`Page ${currentPage} of ${totalPages} · ${meta?.total ?? 0} record(s)`}
+            </span>
+          )}
+          {refreshing && <span className="meta">Updating…</span>}
         </div>
 
         <div className="card-body">
@@ -1552,11 +1609,8 @@ export default function FeeVouchersPage() {
                 className="field-control"
                 type="search"
                 placeholder="Name or reg number"
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  resetPage();
-                }}
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
               />
             </label>
 
@@ -1679,128 +1733,178 @@ export default function FeeVouchersPage() {
 
         <div style={{ borderTop: "1px solid var(--line)" }} />
 
-        {loading && (
-          <div className="empty-note">Loading fee vouchers…</div>
+        {loading && !sessionError && (
+          <div className="card-body">
+            <TableSkeleton
+              headers={[
+                "Student",
+                "Batch",
+                "Section",
+                "Semester",
+                "Installment",
+                "Amount",
+                "Due date",
+                "Voucher",
+                "Voucher status",
+                "Payment",
+                "",
+              ]}
+              rows={Math.min(limit, 8)}
+              rightAligned={[5]}
+              label="Loading fee vouchers…"
+            />
+          </div>
         )}
         {list.isError && (
-          <div className="empty-note">
-            Could not load fee vouchers. Check the filters and try again.
+          <div className="empty-state">
+            <div className="empty-state__title">
+              Could not load fee vouchers
+            </div>
+            <div className="empty-state__text">
+              Check the filters and try again.
+            </div>
+            <button
+              type="button"
+              className="btn secondary sm"
+              onClick={() => void list.refetch()}
+            >
+              Retry
+            </button>
           </div>
         )}
 
-        {!loading && !sessionError && !list.isError && voucherRows.length === 0 && (
-          <div className="empty-note">
-            {activeSession
-              ? "No fee assignments in the active session yet — use Generate Vouchers to assign fees and issue challans."
-              : "Activate an academic session to see fee vouchers."}
-          </div>
-        )}
+        {!loading &&
+          !sessionError &&
+          !list.isError &&
+          voucherRows.length === 0 && (
+            <div className="empty-state">
+              <div className="empty-state__title">
+                {activeSession ? "No vouchers to show" : "No active session"}
+              </div>
+              <div className="empty-state__text">
+                {activeSession
+                  ? "No fee assignments match here yet. Use Generate vouchers to assign fees and issue challans."
+                  : "Activate an academic session to see fee vouchers."}
+              </div>
+            </div>
+          )}
 
-        {!loading && !sessionError && !list.isError && voucherRows.length > 0 && (
-          <div className="card-body">
-            <div className="table-scroll">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Student</th>
-                    <th className="col-hide-sm">Batch</th>
-                    <th className="col-hide-sm">Section</th>
-                    <th>Semester</th>
-                    <th>Installment</th>
-                    <th style={{ textAlign: "right" }}>Amount</th>
-                    <th>Due date</th>
-                    <th>Voucher</th>
-                    <th>Voucher status</th>
-                    <th>Payment</th>
-                    <th style={{ width: 48 }} />
-                  </tr>
-                </thead>
-                <tbody>
-                  {visibleRows.map((row) => {
-                    const record = row.record;
-                    const voucherInfo =
-                      VOUCHER_STATUS[row.effective] ??
-                      VOUCHER_STATUS.NOT_ISSUED;
-                    const payment =
-                      (row.installment
-                        ? PAYMENT_STATUS[row.installment.status]
-                        : undefined) ??
-                      PAYMENT_STATUS[record.status] ??
-                      PAYMENT_STATUS.PENDING;
+        {!loading &&
+          !sessionError &&
+          !list.isError &&
+          voucherRows.length > 0 && (
+            <div
+              className={`card-body vouchers-body${refreshing ? " is-refreshing" : ""}`}
+            >
+              <div className="table-scroll">
+                <table className="table vouchers-table">
+                  <thead>
+                    <tr>
+                      <th>Student</th>
+                      <th className="col-hide-sm">Batch</th>
+                      <th className="col-hide-sm">Section</th>
+                      <th>Semester</th>
+                      <th>Installment</th>
+                      <th style={{ textAlign: "right" }}>Amount</th>
+                      <th>Due date</th>
+                      <th>Voucher</th>
+                      <th>Voucher status</th>
+                      <th>Payment</th>
+                      <th style={{ width: 48 }} />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleRows.map((row) => {
+                      const record = row.record;
+                      const voucherInfo =
+                        VOUCHER_STATUS[row.effective] ??
+                        VOUCHER_STATUS.NOT_ISSUED;
+                      const payment =
+                        (row.installment
+                          ? PAYMENT_STATUS[row.installment.status]
+                          : undefined) ??
+                        PAYMENT_STATUS[record.status] ??
+                        PAYMENT_STATUS.PENDING;
 
-                    return (
-                      <tr key={row.key}>
-                        <td>
-                          <div>{studentName(record)}</div>
-                          <div className="meta">
-                            {record.student?.stdRegNumber ?? "—"}
-                          </div>
-                        </td>
-                        <td className="col-hide-sm">{batchName(record)}</td>
-                        <td className="col-hide-sm">
-                          {record.studentAcademicRecord?.section?.name ?? "—"}
-                        </td>
-                        <td>
-                          {record.studentAcademicRecord?.semester?.number != null
-                            ? `Sem ${record.studentAcademicRecord.semester.number}`
-                            : "—"}
-                        </td>
-                        <td>
-                          {row.installment
-                            ? `#${row.installment.sequence}${
-                                record.installments?.length
-                                  ? ` of ${record.installments.length}`
-                                  : ""
-                              }`
-                            : "Full"}
-                        </td>
-                        <td style={{ textAlign: "right" }}>
-                          <b>{money(rowAmount(row))}</b>
-                        </td>
-                        <td>{d10(rowDueDate(row))}</td>
-                        <td>
-                          {row.voucher?.voucherNo ?? (
-                            <span className="meta">—</span>
-                          )}
-                        </td>
-                        <td>
-                          <Chip
-                            size="small"
-                            label={voucherInfo.label}
-                            color={voucherInfo.color}
-                          />
-                        </td>
-                        <td>
-                          <Chip
-                            size="small"
-                            label={payment.label}
-                            color={payment.color}
-                          />
-                        </td>
-                        <td style={{ textAlign: "right" }}>
-                          <IconButton
-                            size="small"
-                            aria-label="Voucher actions"
-                            onClick={(e) => openMenu(e, row)}
-                          >
-                            <MoreIcon fontSize="small" />
-                          </IconButton>
+                      return (
+                        <tr key={row.key}>
+                          <td>
+                            <div className="subj-title">
+                              {studentName(record)}
+                            </div>
+                            <div className="subj-sub">
+                              {record.student?.stdRegNumber ?? "—"}
+                            </div>
+                          </td>
+                          <td className="col-hide-sm">{batchName(record)}</td>
+                          <td className="col-hide-sm">
+                            {record.studentAcademicRecord?.section?.name ?? "—"}
+                          </td>
+                          <td>
+                            {record.studentAcademicRecord?.semester?.number !=
+                            null
+                              ? `Sem ${record.studentAcademicRecord.semester.number}`
+                              : "—"}
+                          </td>
+                          <td>
+                            {row.installment
+                              ? `#${row.installment.sequence}${
+                                  record.installments?.length
+                                    ? ` of ${record.installments.length}`
+                                    : ""
+                                }`
+                              : "Full"}
+                          </td>
+                          <td className="num">
+                            <b>{money(rowAmount(row))}</b>
+                          </td>
+                          <td>{d10(rowDueDate(row))}</td>
+                          <td>
+                            {row.voucher?.voucherNo ? (
+                              <span className="code">
+                                {row.voucher.voucherNo}
+                              </span>
+                            ) : (
+                              <span className="subj-sub">—</span>
+                            )}
+                          </td>
+                          <td>
+                            <StatusBadge
+                              label={voucherInfo.label}
+                              tone={CHIP_TONE[voucherInfo.color]}
+                            />
+                          </td>
+                          <td>
+                            <StatusBadge
+                              label={payment.label}
+                              tone={CHIP_TONE[payment.color]}
+                            />
+                          </td>
+                          <td style={{ textAlign: "right" }}>
+                            <IconButton
+                              size="small"
+                              aria-label="Voucher actions"
+                              sx={{ color: "var(--ink-soft)" }}
+                              onClick={(e) => openMenu(e, row)}
+                            >
+                              <MoreIcon fontSize="small" />
+                            </IconButton>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {visibleRows.length === 0 && (
+                      <tr>
+                        <td colSpan={11} className="empty-note empty-cell">
+                          No vouchers match the selected status on this page.
                         </td>
                       </tr>
-                    );
-                  })}
-                  {visibleRows.length === 0 && (
-                    <tr>
-                      <td colSpan={11} className="empty-note">
-                        No vouchers match the selected status on this page.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
         <div
           className="card-body"
@@ -1810,20 +1914,18 @@ export default function FeeVouchersPage() {
             <button
               type="button"
               className="btn secondary"
-              disabled={currentPage <= 1 || loading}
+              disabled={currentPage <= 1 || list.isFetching}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
             >
               Previous
             </button>
             <span className="meta">
-              {loading
-                ? "…"
-                : `Page ${currentPage} of ${totalPages}`}
+              {loading ? "…" : `Page ${currentPage} of ${totalPages}`}
             </span>
             <button
               type="button"
               className="btn secondary"
-              disabled={currentPage >= totalPages || loading}
+              disabled={currentPage >= totalPages || list.isFetching}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             >
               Next

@@ -116,7 +116,7 @@ function ViewStudentPage() {
 
       <StudentDetails student={student} />
 
-      <div className="card" style={{ marginTop: 16 }}>
+      <div className="card">
         <div className="card-head">
           <h2>Update Status</h2>
         </div>

@@ -1,7 +1,10 @@
 import { useState } from "react";
-import { Alert, Button, Chip, Snackbar, type AlertColor } from "@mui/material";
+import { Alert, Snackbar, type AlertColor } from "@mui/material";
+import ConfirmationDialog from "../../../components/modals/ConfirmationDialog";
 import { useRecordPayment, useVouchers, useVerifyPayment } from "../hooks/useFinanceQueries";
 import type { FeeVoucher } from "../../../api/finance";
+import { TableSkeleton } from "../../admin/components/Skeleton";
+import StatusBadge from "../components/StatusBadge";
 
 const money = (v: string | number) => Number(v).toLocaleString("en-PK", { minimumFractionDigits: 2 });
 const d10 = (v?: string | null) => (v ? v.slice(0, 10) : "—");
@@ -18,6 +21,7 @@ export default function PaymentsPage() {
   const recordPayment = useRecordPayment();
   const verifyPayment = useVerifyPayment();
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [confirmVoucher, setConfirmVoucher] = useState<FeeVoucher | null>(null);
   const [notice, setNotice] = useState<{ text: string; severity: AlertColor } | null>(null);
   const rows = (vouchers.data?.data ?? []).filter(isActive);
 
@@ -61,39 +65,116 @@ export default function PaymentsPage() {
         </div>
       </div>
 
-      {vouchers.isLoading && <div className="empty-note">Loading active vouchers…</div>}
-      {vouchers.isError && <div className="empty-note">Could not load active vouchers.</div>}
-      {rows.length > 0 && (
-        <div className="card">
-          <div className="card-body">
-            <div className="table-scroll">
-              <table className="table">
-                <thead><tr><th>Student</th><th>Registration</th><th>Challan</th><th>Due</th><th>Amount</th><th>Status</th><th></th></tr></thead>
-                <tbody>
-                  {rows.map((v) => (
-                    <tr key={v.id}>
-                      <td>{v.snapshotJson?.student?.name ?? "—"}</td>
-                      <td>{v.snapshotJson?.student?.regNo ?? "—"}</td>
-                      <td>{v.voucherNo}{v.installment ? ` · Installment ${v.installment.sequence}` : ""}</td>
-                      <td>{d10(v.snapshotJson?.dueDate ?? v.dueDate)}</td>
-                      <td>{money(v.totalAmount)} PKR</td>
-                      <td><Chip size="small" label="Awaiting challan verification" color="warning" /></td>
-                      <td>
-                        <Button size="small" variant="contained" disabled={busyId !== null} onClick={() => void markPaid(v)}>
-                          {busyId === v.id ? "Updating…" : "Confirm paid"}
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+      <div className="card">
+        <div className="card-head">
+          <span className="meta">
+            {vouchers.isLoading
+              ? "Loading…"
+              : `${rows.length} challan${rows.length === 1 ? "" : "s"} awaiting verification`}
+          </span>
+          <button
+            type="button"
+            className="btn secondary"
+            onClick={() => void vouchers.refetch()}
+            disabled={vouchers.isFetching}
+          >
+            {vouchers.isFetching ? "Refreshing…" : "Refresh"}
+          </button>
         </div>
-      )}
-      {!vouchers.isLoading && !vouchers.isError && rows.length === 0 && (
-        <div className="empty-note">No active challans are waiting for verification.</div>
-      )}
+
+        {vouchers.isLoading && (
+          <TableSkeleton
+            label="Loading active challans"
+            headers={["Student", "Registration", "Challan", "Due", "Amount", "Status", ""]}
+            rightAligned={[4]}
+            rows={5}
+          />
+        )}
+
+        {vouchers.isError && (
+          <div className="card-body">
+            <div className="notice error" role="alert" style={{ marginBottom: 12 }}>
+              Could not load active vouchers.
+            </div>
+            <button type="button" className="btn secondary" onClick={() => void vouchers.refetch()}>
+              Retry
+            </button>
+          </div>
+        )}
+
+        {!vouchers.isLoading && !vouchers.isError && rows.length > 0 && (
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th className="col-hide-sm">Registration</th>
+                  <th>Challan</th>
+                  <th className="col-hide-sm">Due</th>
+                  <th className="num">Amount</th>
+                  <th>Status</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((v) => (
+                  <tr key={v.id}>
+                    <td className="subj-title">{v.snapshotJson?.student?.name ?? "—"}</td>
+                    <td className="code col-hide-sm">{v.snapshotJson?.student?.regNo ?? "—"}</td>
+                    <td>
+                      <div className="code">{v.voucherNo}</div>
+                      {v.installment && (
+                        <div className="subj-sub">Installment {v.installment.sequence}</div>
+                      )}
+                    </td>
+                    <td className="col-hide-sm">{d10(v.snapshotJson?.dueDate ?? v.dueDate)}</td>
+                    <td className="num">PKR {money(v.totalAmount)}</td>
+                    <td><StatusBadge label="Awaiting verification" tone="warn" /></td>
+                    <td style={{ textAlign: "right" }}>
+                      <button
+                        type="button"
+                        className="btn"
+                        style={{ padding: "4px 10px", fontSize: 12 }}
+                        disabled={busyId !== null}
+                        onClick={() => setConfirmVoucher(v)}
+                      >
+                        {busyId === v.id ? "Updating…" : "Confirm paid"}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {!vouchers.isLoading && !vouchers.isError && rows.length === 0 && (
+          <div
+            className="card-body"
+            style={{ textAlign: "center", color: "var(--ink-faint)", fontStyle: "italic" }}
+          >
+            No active challans are waiting for verification.
+          </div>
+        )}
+      </div>
+
+      {/* Recording a payment cannot be undone from here, so ask first. */}
+      <ConfirmationDialog
+        open={!!confirmVoucher}
+        title="Confirm payment received"
+        message={
+          confirmVoucher
+            ? `Mark challan ${confirmVoucher.voucherNo} (PKR ${money(confirmVoucher.totalAmount)}) as paid? This records a verified bank payment and updates the student's fee record.`
+            : ""
+        }
+        confirmLabel="Confirm paid"
+        onCancel={() => setConfirmVoucher(null)}
+        onConfirm={() => {
+          const target = confirmVoucher;
+          setConfirmVoucher(null);
+          if (target) void markPaid(target);
+        }}
+      />
 
       <Snackbar open={!!notice} autoHideDuration={4500} onClose={() => setNotice(null)} anchorOrigin={{ vertical: "bottom", horizontal: "center" }}>
         <Alert onClose={() => setNotice(null)} severity={notice?.severity ?? "info"} variant="filled">{notice?.text}</Alert>

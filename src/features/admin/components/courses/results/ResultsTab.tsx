@@ -1,66 +1,117 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import BulkResultEntryPanel from "./BulkResultEntryPanel";
 import ResultPreviewPanel from "./ResultPreviewPanel";
 import ResultHistoryPanel from "./ResultHistoryPanel";
 
-type ResultView = "entry" | "preview" | "history";
-
-const VIEWS: ReadonlyArray<readonly [ResultView, string]> = [
-  ["entry", "Bulk Entry"],
-  ["preview", "Preview & Finalize"],
-  ["history", "History"],
-];
-
 /**
- * Top-level "Results" tab. Panels are mounted the first time they are opened and
- * then kept mounted (just hidden), so unsaved Preview edits are not lost when the
- * admin switches to Bulk Entry or History and back.
+ * Top-level "Results" tab: Bulk Entry and Preview & Finalize live on one page
+ * (entry first, preview below). History is opened from a button in a modal.
  */
 export default function ResultsTab() {
-  const [view, setView] = useState<ResultView>("entry");
-  const [visited, setVisited] = useState<ReadonlySet<ResultView>>(
-    () => new Set<ResultView>(["entry"]),
-  );
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const previewRef = useRef<HTMLElement>(null);
 
-  const open = (next: ResultView) => {
-    setVisited((prev) => new Set(prev).add(next));
-    setView(next);
-  };
+  const goToPreview = () =>
+    previewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
 
-  return (
+  // Close the history modal with Escape.
+  useEffect(() => {
+    if (!historyOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setHistoryOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [historyOpen]);
+
+    return (
     <>
-      <nav
-        className="result-subnav"
-        role="tablist"
-        aria-label="Result management sections"
+      <div
+        style={{
+          padding: "16px 18px 20px",
+          display: "grid",
+          gap: 16,
+          background: "var(--paper)",
+        }}
       >
-        {VIEWS.map(([key, label]) => (
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 12,
+            flexWrap: "wrap",
+          }}
+        >
+          <span className="meta" style={{ fontSize: 12.5, color: "var(--ink-soft)" }}>
+            Upload results in bulk, review and finalize them below, or browse
+            finalized results.
+          </span>
           <button
-            key={key}
             type="button"
-            role="tab"
-            aria-selected={view === key}
-            className={`result-subnav__btn${view === key ? " result-subnav__btn--active" : ""}`}
-            onClick={() => open(key)}
+            className="btn"
+            onClick={() => setHistoryOpen(true)}
           >
-            {label}
+            History
           </button>
-        ))}
-      </nav>
+        </div>
 
-      {visited.has("entry") && (
-        <div hidden={view !== "entry"}>
-          <BulkResultEntryPanel onGoToPreview={() => open("preview")} />
-        </div>
-      )}
-      {visited.has("preview") && (
-        <div hidden={view !== "preview"}>
+        <section className="card">
+          <BulkResultEntryPanel onGoToPreview={goToPreview} />
+        </section>
+
+        <section className="card" ref={previewRef} style={{ scrollMarginTop: 12 }}>
+          <div className="card-head">
+            <div>
+              <h2>Preview &amp; Finalize</h2>
+              <span className="meta">
+                Pick a batch, correct any result if needed, then finalize.
+              </span>
+            </div>
+          </div>
           <ResultPreviewPanel />
-        </div>
-      )}
-      {visited.has("history") && (
-        <div hidden={view !== "history"}>
-          <ResultHistoryPanel />
+        </section>
+      </div>
+
+      {historyOpen && (
+        <div
+          className="modal-overlay"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setHistoryOpen(false);
+          }}
+        >
+          <div
+            className="card"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Result history"
+            style={{
+              width: 1180,
+              maxWidth: "100%",
+              maxHeight: "90vh",
+              display: "flex",
+              flexDirection: "column",
+            }}
+          >
+            <div className="card-head">
+              <div>
+                <h2>Result History</h2>
+                <span className="meta">
+                  Read-only view of finalized results for any batch and session.
+                </span>
+              </div>
+              <button
+                type="button"
+                className="btn secondary"
+                onClick={() => setHistoryOpen(false)}
+              >
+                Close
+              </button>
+            </div>
+            <div style={{ overflowY: "auto" }}>
+              <ResultHistoryPanel />
+            </div>
+          </div>
         </div>
       )}
     </>
