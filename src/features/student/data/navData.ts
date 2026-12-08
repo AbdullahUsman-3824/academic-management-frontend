@@ -5,6 +5,7 @@ export const studentRoutes = {
   results: "/results",
   marks: "/marks",
   fees: "/fees",
+  feeVouchers: "/fee-vouchers",
   // announcements: "/announcements",
   profile: "/profile",
 };
@@ -15,5 +16,6 @@ export const studentNavItems = [
   { label: "Marks", path: studentRoutes.marks },
   { label: "Results", path: studentRoutes.results },
   { label: "Fees", path: studentRoutes.fees },
+  { label: "Fee Vouchers", path: studentRoutes.feeVouchers },
   // { label: "Announcements", path: studentRoutes.announcements },
 ];

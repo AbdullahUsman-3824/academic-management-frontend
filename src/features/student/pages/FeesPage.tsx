@@ -6,9 +6,6 @@ const money = (v: string | number | null | undefined) =>
   Number(v ?? 0).toLocaleString("en-PK");
 const d10 = (v?: string | null) => (v ? String(v).slice(0, 10) : "—");
 
-const daysLeft = (until: string): number =>
-  Math.ceil((new Date(until).getTime() - Date.now()) / 86_400_000);
-
 const STATUS_LABEL: Record<string, string> = {
   PENDING: "Pending",
   PARTIAL: "Partially paid",
@@ -27,7 +24,6 @@ function RecordCard({ r }: { r: StudentFeeRecordItem }) {
             <div className="today">
               {r.sessionName ?? "—"}
               {r.semesterNumber != null ? ` · Semester ${r.semesterNumber}` : ""}
-              {` · Due ${d10(r.dueDate)}`}
             </div>
           </div>
           <span className={`status ${r.status === "PAID" ? "active" : r.status === "OVERDUE" ? "inactive" : "pending"}`}>
@@ -53,13 +49,12 @@ function RecordCard({ r }: { r: StudentFeeRecordItem }) {
           <div className="table-scroll" style={{ marginTop: 10 }}>
             <table className="table">
               <thead>
-                <tr><th>Installment</th><th>Due date</th><th>Amount</th><th>Paid</th><th>Status</th></tr>
+                <tr><th>Installment</th><th>Amount</th><th>Paid</th><th>Status</th></tr>
               </thead>
               <tbody>
                 {r.installments.map((i) => (
                   <tr key={i.id}>
                     <td>#{i.sequence}</td>
-                    <td>{d10(i.dueDate)}</td>
                     <td className="amount">{money(Number(i.amount) + Number(i.fineAmount))}</td>
                     <td className="amount">{money(i.paidAmount)}</td>
                     <td>{STATUS_LABEL[i.status] ?? i.status}</td>
@@ -90,19 +85,29 @@ function FeesPage() {
         </div>
       </div>
 
-      {/* Active challan (only shown while its validity window is open) */}
+      {/* Latest challan — expired ones stay visible and downloadable. */}
       {voucher.isLoading && <div className="empty-note">Loading challan…</div>}
       {active && (
-        <div className="card" style={{ marginBottom: 14, borderColor: "#145c43" }}>
+        <div
+          className="card"
+          style={{
+            marginBottom: 14,
+            borderColor: active.state === "EXPIRED" ? "#b91c1c" : "#145c43",
+          }}
+        >
           <div className="card-body">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: 10 }}>
               <div>
-                <span className="status active">Active challan</span>
+                <span className={`status ${active.state === "EXPIRED" ? "inactive" : "active"}`}>
+                  {active.state === "EXPIRED" ? "Expired challan" : "Active challan"}
+                </span>
                 <h3 style={{ margin: "8px 0 2px" }}>{active.voucherNo}</h3>
                 <div className="today">
                   Total payable <strong>PKR {money(active.totalAmount)}</strong>
                   {active.installmentSequence != null ? ` · Installment #${active.installmentSequence}` : ""}
+                  {Number(active.fineAmount) > 0 && ` · includes fine PKR ${money(active.fineAmount)}`}
                 </div>
+                <div className="today">Due date {d10(active.dueDate)}</div>
               </div>
               <button
                 type="button"
@@ -112,11 +117,12 @@ function FeesPage() {
                 Print / Download challan
               </button>
             </div>
-            <div className="today" style={{ marginTop: 8 }}>
-              Valid {d10(active.validFrom)} → {d10(active.validUntil)}
-              {` · ${Math.max(0, daysLeft(active.validUntil))} day(s) left`}
-              {Number(active.fineAmount) > 0 && ` · includes fine PKR ${money(active.fineAmount)}`}
-            </div>
+            {active.state === "EXPIRED" && (
+              <p style={{ marginTop: 10, marginBottom: 0, color: "#b91c1c" }}>
+                {active.message ??
+                  "This challan has expired and can no longer be paid. You can still download it for your records. Please contact the Finance office to get a new challan with the late fine."}
+              </p>
+            )}
           </div>
         </div>
       )}
@@ -125,7 +131,7 @@ function FeesPage() {
           <div className="card-body">
             <span className="status pending">No active challan</span>
             <p style={{ marginTop: 8, color: "#6b7280" }}>
-              You currently have no challan within its validity window. If a payment is due, please collect
+              You currently have no challan issued. If a payment is due, please collect
               a challan from the Finance department.
             </p>
           </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { Alert, Chip, Snackbar, type AlertColor } from "@mui/material";
+import ConfirmationDialog from "../../../components/modals/ConfirmationDialog";
 import { useAuth } from "../../../hooks/useAuth";
 import {
   useBatchOptions,
@@ -12,11 +13,13 @@ import {
 import type {
   Scholarship,
   ScholarshipStatus,
+  ScholarshipType,
   StudentSearchRow,
 } from "../../../api/finance";
 
-const STATUS_COLOR: Record<ScholarshipStatus, "success" | "error" | "warning"> =
+const STATUS_COLOR: Record<ScholarshipStatus, "success" | "error" | "warning" | "default"> =
   {
+    PENDING: "default",
     ACTIVE: "success",
     REJECTED: "error",
     REVOKED: "warning",
@@ -69,9 +72,11 @@ export default function ScholarshipsPage() {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [picked, setPicked] = useState<StudentSearchRow | null>(null);
+  const [revokeTarget, setRevokeTarget] = useState<Scholarship | null>(null);
 
   // ── Grant fields ─────────────────────────────────────────────────────────
   const [amount, setAmount] = useState("");
+  const [scholarshipType, setScholarshipType] = useState<ScholarshipType>("FIXED");
   const [reason, setReason] = useState("");
 
   const listParams = {
@@ -97,6 +102,7 @@ export default function ScholarshipsPage() {
     setPage(1);
     setPicked(null);
     setAmount("");
+    setScholarshipType("FIXED");
     setReason("");
     setOpen(true);
   };
@@ -121,23 +127,24 @@ export default function ScholarshipsPage() {
       ? null
       : Math.round(Number(amount) * 100);
 
-  let concessionPaisa = 0; // rupees coming off the current payable
+  let concessionPaisa = 0; // estimated rupees coming off the current payable
   let storedValue: number | null = null; // what the scholarship stores
   let resultingPaisa: number | null = null; // payable after the grant
 
   if (entered !== null && entered >= 0) {
-    if (fee) {
-      concessionPaisa = Math.max(0, payablePaisa - entered);
-      storedValue = concessionPaisa / 100;
-      resultingPaisa = Math.max(paidPaisa, payablePaisa - concessionPaisa);
-    } else {
-      storedValue = Number(amount);
-      concessionPaisa = entered;
-    }
+    storedValue = Number(amount);
+    concessionPaisa = scholarshipType === "PERCENTAGE" && fee
+      ? Math.round((paisa(fee.totalAmount) * Number(amount)) / 100)
+      : entered;
+    resultingPaisa = fee
+      ? Math.max(paidPaisa, payablePaisa - concessionPaisa)
+      : null;
   }
 
-  const belowPaid = !!fee && entered !== null && entered < paidPaisa;
-  const abovePayable = !!fee && entered !== null && entered > payablePaisa;
+  const abovePayable =
+    !!fee && concessionPaisa > payablePaisa - paidPaisa;
+  const invalidPercentage =
+    scholarshipType === "PERCENTAGE" && (Number(amount) <= 0 || Number(amount) > 100);
   const nothingToGive = entered === null || (storedValue !== null && storedValue <= 0);
 
   const canGrant =
@@ -145,7 +152,7 @@ export default function ScholarshipsPage() {
     storedValue !== null &&
     storedValue > 0 &&
     !nothingToGive &&
-    !belowPaid &&
+    !invalidPercentage &&
     !abovePayable &&
     !grant.isPending &&
     !feeQuery.isFetching;
@@ -155,7 +162,7 @@ export default function ScholarshipsPage() {
     try {
       const res = await grant.mutateAsync({
         studentId: picked.id,
-        type: "FIXED",
+        type: scholarshipType,
         value: storedValue,
         reason: reason.trim() || undefined,
       });
@@ -177,8 +184,6 @@ export default function ScholarshipsPage() {
   };
 
   const doRevoke = async (s: Scholarship) => {
-    if (!window.confirm(`Revoke "${s.title}" for ${s.student?.stdRegNumber}?`))
-      return;
     try {
       await revoke.mutateAsync(s.id);
       setSnack({ msg: "Scholarship revoked", severity: "info" });
@@ -250,7 +255,7 @@ export default function ScholarshipsPage() {
                           <button
                             type="button"
                             className="btn secondary"
-                            onClick={() => doRevoke(s)}
+                            onClick={() => setRevokeTarget(s)}
                           >
                             Revoke
                           </button>
@@ -288,7 +293,7 @@ export default function ScholarshipsPage() {
           <div
             className="card"
             style={{
-              width: 940,
+            width: 1180,
               maxWidth: "100%",
               maxHeight: "90vh",
               display: "flex",
@@ -306,7 +311,9 @@ export default function ScholarshipsPage() {
               </button>
             </div>
 
-            <div className="card-body" style={{ overflowY: "auto" }}>
+            <div className="card-body scholarship-grant-dialog" style={{ overflowY: "auto" }}>
+              <div className="scholarship-grant-grid">
+              <div>
               {/* ── 1 · Select student (same filters as Student Management) ── */}
               <div style={stepTitle}>1 · Select student</div>
               <div className="toolbar-grid four-col">
@@ -448,6 +455,8 @@ export default function ScholarshipsPage() {
                   Next
                 </button>
               </div>
+              </div>
+              <div className="scholarship-grant-form">
 
               {/* ── 2 · Current fee ── */}
               {picked && (
@@ -497,7 +506,6 @@ export default function ScholarshipsPage() {
                         </div>
                         <div className="kpi-sub">
                           Paid PKR {money(fee.paidAmount)}
-                          {fee.dueDate ? ` · due ${fee.dueDate.slice(0, 10)}` : ""}
                         </div>
                       </div>
                     </div>
@@ -514,23 +522,29 @@ export default function ScholarshipsPage() {
 
                   <div className="toolbar-grid four-col">
                     <label className="field-label">
-                      Scholarship type
-                      <input
+                      Discount type
+                      <select
                         className="field-control"
-                        type="text"
-                        value="Fixed amount (PKR)"
-                        readOnly
-                      />
+                        value={scholarshipType}
+                        onChange={(e) => {
+                          setScholarshipType(e.target.value as ScholarshipType);
+                          setAmount("");
+                        }}
+                      >
+                        <option value="FIXED">Fixed amount (PKR)</option>
+                        <option value="PERCENTAGE">Percentage (%)</option>
+                      </select>
                     </label>
 
                     <label className="field-label">
-                      {fee ? "New payable amount (PKR)" : "Concession (PKR)"}
+                      {scholarshipType === "PERCENTAGE" ? "Discount (%)" : "Concession / discount (PKR)"}
                       <input
                         className="field-control"
                         type="number"
                         min={0}
+                        max={scholarshipType === "PERCENTAGE" ? 100 : undefined}
                         step="0.01"
-                        placeholder={fee ? String(payablePaisa / 100) : "0"}
+                        placeholder={scholarshipType === "PERCENTAGE" ? "e.g. 10" : fee ? String((payablePaisa - paidPaisa) / 100) : "0"}
                         value={amount}
                         onChange={(e) => setAmount(e.target.value)}
                       />
@@ -549,22 +563,20 @@ export default function ScholarshipsPage() {
                     </label>
                   </div>
 
-                  {(belowPaid || abovePayable) && (
+                  {(abovePayable || invalidPercentage) && (
                     <div
                       className="notice error"
                       style={{ marginTop: 14, marginBottom: 0 }}
                     >
-                      {belowPaid
-                        ? `The new amount cannot be below what has already been paid (PKR ${money(
-                            paidPaisa / 100,
-                          )}).`
-                        : `The new amount cannot be more than the current payable fee (PKR ${money(
-                            payablePaisa / 100,
-                          )}).`}
+                      {invalidPercentage
+                        ? "Enter a percentage greater than 0 and no more than 100."
+                        : scholarshipType === "PERCENTAGE"
+                        ? "This percentage would reduce the current fee below the unpaid balance."
+                        : `The discount cannot exceed the unpaid balance (PKR ${money((payablePaisa - paidPaisa) / 100)}).`}
                     </div>
                   )}
 
-                  {fee && concessionPaisa > 0 && !belowPaid && (
+                  {fee && concessionPaisa > 0 && !abovePayable && (
                     <div
                       className="notice success"
                       style={{ marginTop: 14, marginBottom: 0 }}
@@ -587,6 +599,8 @@ export default function ScholarshipsPage() {
                   )}
                 </>
               )}
+              </div>
+              </div>
             </div>
 
             <div
@@ -617,6 +631,23 @@ export default function ScholarshipsPage() {
           </div>
         </div>
       )}
+
+      <ConfirmationDialog
+        open={!!revokeTarget}
+        title="Revoke scholarship"
+        message={
+          revokeTarget
+            ? `Revoke "${revokeTarget.title}" for ${revokeTarget.student?.stdRegNumber ?? "this student"}?`
+            : ""
+        }
+        confirmLabel="Revoke scholarship"
+        onCancel={() => setRevokeTarget(null)}
+        onConfirm={() => {
+          const target = revokeTarget;
+          setRevokeTarget(null);
+          if (target) void doRevoke(target);
+        }}
+      />
 
       <Snackbar
         open={!!snack}

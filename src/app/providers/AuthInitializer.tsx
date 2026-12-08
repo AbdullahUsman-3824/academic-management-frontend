@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../../hooks/useAuth";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "../store";
+import { clearUser } from "../store/authSlice";
 import { Box } from "@mui/material";
 import logo from "../../assets/icons/law-college-logo.png";
 import background from "../../assets/images/lawcollegeimage1.webp";
@@ -12,21 +13,25 @@ interface AuthInitializerProps {
 
 const AuthInitializer = ({ children }: AuthInitializerProps) => {
   const { refetchUser } = useAuth();
+  const dispatch = useDispatch();
   const user = useSelector((state: RootState) => state.auth.user);
   const [hasChecked, setHasChecked] = useState(false);
 
   useEffect(() => {
-    if (user) {
-      setHasChecked(true);
-      return;
-    }
+    // A cached user lets the page render immediately after reload; verify the
+    // cookie in the background so stale sessions are still rejected.
+    if (user) setHasChecked(true);
 
     let isMounted = true;
     const MIN_LOADING_TIME = 1400; // 1.4 seconds = one full pulse
 
     const startTime = Date.now();
 
-    Promise.resolve(refetchUser()).finally(() => {
+    Promise.resolve(refetchUser()).then((result) => {
+      const status = (result.error as { response?: { status?: number } } | null)
+        ?.response?.status;
+      if (status === 401) dispatch(clearUser());
+    }).finally(() => {
       if (!isMounted) return;
 
       const elapsed = Date.now() - startTime;

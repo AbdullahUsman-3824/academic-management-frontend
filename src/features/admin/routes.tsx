@@ -18,7 +18,6 @@ import BatchEdit from "./pages/academics/batches/BatchEdit";
 import AcademicsSetupPage from "./pages/academics/AcademicsSetupPage";
 import CoursesPage from "./pages/courses/CoursesPage";
 import FinanceManagementPage from "../finance/pages/FinanceManagementPage";
-import ReportsPage from "../finance/pages/ReportsPage";
 
 export const adminRoutes = {
   layout: AdminLayout,
@@ -60,11 +59,11 @@ export const adminRoutes = {
     },
     {
       path: "finance/fee-plans",
-      element: <Navigate to="/finance?tab=plans" replace />,
+      element: <Navigate to="/finance?tab=structure" replace />,
     },
     {
       path: "finance/fee-records",
-      element: <Navigate to="/finance?tab=records" replace />,
+      element: <Navigate to="/finance" replace />,
     },
     {
       path: "finance/scholarships",
@@ -72,7 +71,7 @@ export const adminRoutes = {
     },
     {
       path: "finance/reports",
-      element: <ReportsPage />,
+      element: <Navigate to="/finance?tab=reports" replace />,
     },
   ],
 };

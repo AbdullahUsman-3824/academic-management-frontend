@@ -16,7 +16,6 @@ import {
   CloseRounded as CloseIcon,
   BookmarksRounded as BatchCoursesIcon,
   AccountBalanceRounded as FinanceIcon,
-  AssessmentRounded as ReportsIcon,
   ManageAccountsRounded as UsersIcon,
 } from "@mui/icons-material";
 
@@ -29,7 +28,6 @@ const navIcons: Record<string, ReactNode> = {
   [adminPaths.courses]: <CoursesIcon fontSize="small" />,
   [adminPaths.batchCourses]: <BatchCoursesIcon fontSize="small" />,
   [adminPaths.finance]: <FinanceIcon fontSize="small" />,
-  [adminPaths.financeReports]: <ReportsIcon fontSize="small" />,
 };
 
 function AdminLayout() {

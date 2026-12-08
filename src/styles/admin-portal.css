@@ -1374,3 +1374,28 @@
   border-color: var(--green-800);
   color: #fff;
 }
+.scholarship-grant-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(360px, 0.9fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.scholarship-grant-form {
+  position: sticky;
+  top: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+@media (max-width: 900px) {
+  .scholarship-grant-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .scholarship-grant-form {
+    position: static;
+  }
+}

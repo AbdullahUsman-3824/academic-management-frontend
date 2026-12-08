@@ -12,39 +12,54 @@ export type FeeRecordStatus =
   | "OVERDUE"
   | "CANCELLED";
 
+export type FeeComponentType = "RECURRING" | "ONE_TIME";
+
+/** One flat line of the degree-wide fee structure. */
 export interface FeeComponent {
+  id: string;
+  code: string;
   name: string;
-  amount: number;
+  type: FeeComponentType;
+  /** Prisma Decimal serialises to a string over JSON. */
+  amount: string;
+  displayOrder: number;
 }
 
-export interface BatchFeePlan {
+export interface FeeComponentRow {
+  name: string;
+  amount: string;
+}
+
+/** A batch's degree-wide fee structure (flat components, versioned). */
+export interface FeeStructure {
   id: string;
-  name: string | null;
-  // Prisma Decimal serialises to a string over JSON.
-  totalAmount: string;
+  batchId: string;
+  name: string;
+  version: number;
   currency: string;
-  installmentCount: number;
-  // Legacy: due dates now live per semester (SemesterDueDate), set by finance.
-  dueDate: string | null;
+  status: FeePlanStatus;
   graceDays: number;
   dailyFineAmount: string;
   fineCap: string | null;
-  components: FeeComponent[] | null;
-  status: FeePlanStatus;
-  batchId: string;
-  academicSessionId: string;
-  semesterId: string;
+  installmentCount: number;
+  components: FeeComponent[];
+  recurringTotal: string;
+  firstSemesterTotal: string;
+  challanRows: FeeComponentRow[];
   batch?: { id: string; name: string };
-  academicSession?: { id: string; name: string };
-  semester?: { id: string; number: number };
-  _count?: { feeRecords: number };
+  feeRecords: number;
+  updatedAt: string | null;
+}
+
+export interface BatchStructureResponse {
+  batch: { id: string; name: string; programDuration: number };
+  structure: FeeStructure | null;
 }
 
 export interface FeeInstallment {
   id: string;
   sequence: number;
   amount: string;
-  dueDate: string;
   fineAmount: string;
   paidAmount: string;
   status: string;
@@ -58,7 +73,6 @@ export interface StudentFeeRecord {
   paidAmount: string;
   netAmount: string;
   installmentCount: number;
-  dueDate: string;
   status: FeeRecordStatus;
   studentId: string;
   student?: {
@@ -66,8 +80,30 @@ export interface StudentFeeRecord {
     stdRegNumber: string;
     firstName: string;
     lastName: string;
+    batch?: { id: string; name: string } | null;
   };
-  batchFeePlan?: { id: string; name: string | null; semesterId: string };
+  studentAcademicRecord?: {
+    id: string;
+    section: { id: string; name: string } | null;
+    semester: { id: string; number: number } | null;
+    academicSession: {
+      id: string;
+      name: string;
+      academicYear: { id: string; name: string } | null;
+    };
+  } | null;
+  vouchers?: Array<{
+    id: string;
+    voucherNo: string;
+    installmentId: string | null;
+    type: VoucherType;
+    amountDue: string;
+    fineAmount: string;
+    totalAmount: string;
+    dueDate: string;
+    status: VoucherStatus;
+  }>;
+  batchFeePlan?: { id: string; name: string };
   installments?: FeeInstallment[];
 }
 
@@ -77,64 +113,70 @@ export interface SplitInstallmentsPayload {
   amounts?: number[];
 }
 
-export interface CreateFeePlanPayload {
-  batchId: string;
-  // Optional: the backend resolves the active session and the batch's
-  // current semester when these are omitted.
-  academicSessionId?: string;
-  semesterId?: string;
+export interface UpsertFeeComponentPayload {
+  /** Optional — the backend slugifies it from the name when omitted. */
+  code?: string;
+  name: string;
+  type: FeeComponentType;
+  amount: number;
+}
+
+export interface UpsertFeeStructurePayload {
   name?: string;
-  totalAmount: number;
-  currency?: string;
-  installmentCount?: number;
-  // Optional/legacy: due dates are set per semester by the finance portal.
-  dueDate?: string;
+  components: UpsertFeeComponentPayload[];
   graceDays?: number;
   dailyFineAmount?: number;
   fineCap?: number;
-  components?: FeeComponent[];
-  status?: FeePlanStatus;
-}
-
-export interface UpdateFeePlanPayload {
-  name?: string;
-  totalAmount?: number;
   installmentCount?: number;
-  dueDate?: string;
-  graceDays?: number;
-  dailyFineAmount?: number;
-  fineCap?: number;
-  components?: FeeComponent[];
   status?: FeePlanStatus;
 }
 
-export interface CopyFeePlanPayload {
-  sourcePlanId: string;
+// ── Session-wide assignment ────────────────────────────────────────────────
+
+export interface AssignmentPreviewRow {
   batchId: string;
-  // Optional: backend resolves the target batch's active session + current
-  // semester when omitted.
-  academicSessionId?: string;
-  semesterId?: string;
-  name?: string;
-  totalAmount?: number;
-  installmentCount?: number;
-  dueDate?: string;
-  /** Overrides the source plan's challan description rows when provided. */
-  components?: FeeComponent[];
+  batchName: string;
+  semesterNumber: number | null;
+  students: number;
+  assigned: number;
+  studentsWithChallans: number;
+  studentsMissingChallans: number;
+  structureExists: boolean;
+  structureStatus: string | null;
+  recurring: string;
+  oneTime: string;
+  feePerStudent: string;
 }
 
-export interface AssignFeePayload {
-  feePlanId: string;
-  assignAllInBatch?: boolean;
-  studentAcademicRecordIds?: string[];
-  installmentCount?: number;
+export interface AssignmentPreview {
+  session: { id: string; name: string };
+  rows: AssignmentPreviewRow[];
+  totals: {
+    students: number;
+    assigned: number;
+    batches: number;
+    studentsWithChallans: number;
+    studentsMissingChallans: number;
+    studentsToIssue: number;
+  };
 }
 
-export interface AssignFeeResult {
-  planId: string;
+export interface AssignSessionPayload {
+  academicSessionId: string;
+  installmentCount?: number;
+  generateVouchers?: boolean;
+  /** Mandatory when generateVouchers is true: one due date for every challan. */
+  voucherDueDate?: string;
+}
+
+export interface AssignSessionResult {
+  sessionId: string;
+  sessionName: string;
   targeted: number;
   created: number;
   skipped: number;
+  vouchersIssued: number;
+  voucherError: string | null;
   createdRecords: Array<{
     id: string;
     studentId: string;
@@ -150,47 +192,132 @@ export interface ListResult<T> {
   meta: { page: number; limit: number; total: number; totalPages: number };
 }
 
+export interface FeeRecordSummary {
+  totalStudents: number;
+  vouchersIssued: number;
+  vouchersNotIssued: number;
+  pendingPayments: number;
+  totalPayable: string;
+  outstanding: string;
+}
+
+export interface FeeRecordListResult
+  extends ListResult<StudentFeeRecord> {
+  summary: FeeRecordSummary;
+}
+
+// One student's complete fee picture (finance desk).
+export interface StudentFeeOverviewVoucher {
+  id: string;
+  voucherNo: string;
+  status: VoucherStatus;
+  totalAmount: string;
+  dueDate: string;
+  installmentSequence: number | null;
+}
+
+export interface StudentFeeOverviewRecord {
+  id: string;
+  semesterNumber: number | null;
+  sessionName: string | null;
+  academicYear: string | null;
+  totalAmount: string;
+  discountAmount: string;
+  fineAmount: string;
+  paidAmount: string;
+  netAmount: string;
+  outstanding: string;
+  status: FeeRecordStatus;
+  installmentCount: number;
+  installments: FeeInstallment[];
+  vouchers: StudentFeeOverviewVoucher[];
+}
+
+export interface StudentFeeOverviewPayment {
+  id: string;
+  amount: string;
+  method: string;
+  status: string;
+  paidAt: string;
+  transactionRef: string | null;
+  installmentSequence: number | null;
+  voucherNo: string | null;
+}
+
+export interface FutureSemesterFee {
+  semesterNumber: number;
+  totalAmount: string;
+  discountAmount: string;
+  netAmount: string;
+}
+
+export interface StudentFeeOverview {
+  student: {
+    id: string;
+    stdRegNumber: string;
+    name: string;
+    batch: { id: string; name: string; programDuration: number } | null;
+  };
+  summary: {
+    billed: string;
+    paid: string;
+    outstanding: string;
+    discount: string;
+    fine: string;
+    vouchers: {
+      total: number;
+      issued: number;
+      paid: number;
+      expired: number;
+      cancelled: number;
+      reissued: number;
+    };
+    installments: { total: number; paid: number; pending: number };
+  };
+  records: StudentFeeOverviewRecord[];
+  payments: StudentFeeOverviewPayment[];
+  /** Semesters not assigned yet — projected from the batch structure. */
+  future: {
+    available: boolean;
+    note: string | null;
+    semesters: FutureSemesterFee[];
+    total: string;
+  };
+}
+
 // ---------------------------------------------------------------------------
 // API
 // ---------------------------------------------------------------------------
 
 export const feePlansApi = {
-  list: (params?: {
-    page?: number;
-    limit?: number;
-    batchId?: string;
-    academicSessionId?: string;
-    semesterId?: string;
-    status?: FeePlanStatus;
-  }): Promise<ListResult<BatchFeePlan>> =>
+  list: (): Promise<FeeStructure[]> =>
+    apiClient.get("/finance/fee-plans").then((r) => r.data.data ?? []),
+
+  forBatch: (batchId: string): Promise<BatchStructureResponse> =>
     apiClient
-      .get("/finance/fee-plans", {
-        params: { page: params?.page ?? 1, limit: params?.limit ?? 20, ...params },
-      })
-      .then((r) => ({ data: r.data.data, meta: r.data.meta })),
-
-  get: (id: string): Promise<BatchFeePlan> =>
-    apiClient.get(`/finance/fee-plans/${id}`).then((r) => r.data.data),
-
-  create: (payload: CreateFeePlanPayload): Promise<BatchFeePlan> =>
-    apiClient.post("/finance/fee-plans", payload).then((r) => r.data.data),
-
-  update: (id: string, payload: UpdateFeePlanPayload): Promise<BatchFeePlan> =>
-    apiClient
-      .patch(`/finance/fee-plans/${id}`, payload)
+      .get(`/finance/fee-plans/batch/${batchId}`)
       .then((r) => r.data.data),
 
-  archive: (id: string): Promise<BatchFeePlan> =>
-    apiClient.post(`/finance/fee-plans/${id}/archive`).then((r) => r.data.data),
-
-  copy: (payload: CopyFeePlanPayload): Promise<BatchFeePlan> =>
-    apiClient.post("/finance/fee-plans/copy", payload).then((r) => r.data.data),
+  upsert: (
+    batchId: string,
+    payload: UpsertFeeStructurePayload,
+  ): Promise<FeeStructure> =>
+    apiClient
+      .put(`/finance/fee-plans/batch/${batchId}`, payload)
+      .then((r) => r.data.data),
 };
 
 export const feeRecordsApi = {
-  assign: (payload: AssignFeePayload): Promise<AssignFeeResult> =>
+  assignmentPreview: (academicSessionId: string): Promise<AssignmentPreview> =>
     apiClient
-      .post("/finance/fee-records/assign", payload)
+      .get("/finance/fee-records/assignment-preview", {
+        params: { academicSessionId },
+      })
+      .then((r) => r.data.data),
+
+  assignSession: (payload: AssignSessionPayload): Promise<AssignSessionResult> =>
+    apiClient
+      .post("/finance/fee-records/assign-session", payload)
       .then((r) => r.data.data),
 
   list: (params?: {
@@ -199,20 +326,29 @@ export const feeRecordsApi = {
     studentId?: string;
     batchId?: string;
     semesterId?: string;
+    academicYearId?: string;
+    academicSessionId?: string;
+    sectionId?: string;
     status?: FeeRecordStatus;
     search?: string;
-    /** Inclusive due-date window (YYYY-MM-DD). */
-    dueFrom?: string;
-    dueTo?: string;
-  }): Promise<ListResult<StudentFeeRecord>> =>
+  }): Promise<FeeRecordListResult> =>
     apiClient
       .get("/finance/fee-records", {
         params: { page: params?.page ?? 1, limit: params?.limit ?? 20, ...params },
       })
-      .then((r) => ({ data: r.data.data, meta: r.data.meta })),
+      .then((r) => ({
+        data: r.data.data,
+        meta: r.data.meta,
+        summary: r.data.summary,
+      })),
 
   get: (id: string): Promise<StudentFeeRecord> =>
     apiClient.get(`/finance/fee-records/${id}`).then((r) => r.data.data),
+
+  studentOverview: (studentId: string): Promise<StudentFeeOverview> =>
+    apiClient
+      .get(`/finance/fee-records/students/${studentId}/overview`)
+      .then((r) => r.data.data),
 
   installments: (id: string): Promise<FeeInstallment[]> =>
     apiClient
@@ -238,40 +374,6 @@ export interface SemesterOption {
   id: string;
   number: number;
 }
-
-// ---------------------------------------------------------------------------
-// Semester due dates (finance sets one payment due date per semester)
-// ---------------------------------------------------------------------------
-
-export interface SemesterDueDateRow {
-  semesterId: string;
-  number: number;
-  isActive: boolean;
-  isCurrent: boolean;
-  status: string;
-  dueDate: string | null;
-  updatedAt: string | null;
-}
-
-export interface SemesterDueDatesResult {
-  batch: { id: string; name: string };
-  data: SemesterDueDateRow[];
-}
-
-export const semesterDueDatesApi = {
-  list: (batchId: string): Promise<SemesterDueDatesResult> =>
-    apiClient
-      .get("/finance/semester-due-dates", { params: { batchId } })
-      .then((r) => r.data),
-
-  set: (
-    semesterId: string,
-    dueDate: string,
-  ): Promise<{ success: boolean; message: string; data: unknown }> =>
-    apiClient
-      .put("/finance/semester-due-dates", { semesterId, dueDate })
-      .then((r) => r.data),
-};
 
 // Some academics endpoints return a flat array, others a { success, data }
 // envelope — accept both.
@@ -333,7 +435,7 @@ export const studentSearchApi = {
 
 export type ScholarshipType = "PERCENTAGE" | "FIXED";
 export type ScholarshipScope = "ALL_COMPONENTS" | "COMPONENT";
-export type ScholarshipStatus = "ACTIVE" | "REJECTED" | "REVOKED";
+export type ScholarshipStatus = "PENDING" | "ACTIVE" | "REJECTED" | "REVOKED";
 
 export interface Scholarship {
   id: string;
@@ -342,13 +444,14 @@ export interface Scholarship {
   type: ScholarshipType;
   value: string;
   scope: ScholarshipScope;
-  componentLabel: string | null;
+  componentCode: string | null;
   recurring: boolean;
   effectiveFromSemesterId: string | null;
   effectiveUntilSemesterId: string | null;
   status: ScholarshipStatus;
   reason: string | null;
   approvedById: string | null;
+  approvedAt: string | null;
   student?: {
     id: string;
     stdRegNumber: string;
@@ -367,7 +470,7 @@ export interface GrantScholarshipPayload {
   type: ScholarshipType;
   value: number;
   scope?: ScholarshipScope;
-  componentLabel?: string;
+  componentCode?: string;
   recurring?: boolean;
   effectiveFromSemesterId?: string;
   effectiveUntilSemesterId?: string;
@@ -384,7 +487,6 @@ export interface StudentCurrentFee {
   discountAmount: string;
   paidAmount: string;
   currentPayable: string;
-  dueDate: string | null;
   installmentCount: number;
   status: string;
 }
@@ -443,6 +545,8 @@ export type VoucherStatus =
   | "CANCELLED"
   | "REISSUED";
 
+export type VoucherType = "FULL" | "INSTALLMENT";
+
 export interface ChallanSnapshot {
   voucherNo: string;
   issuedAt: string;
@@ -450,13 +554,17 @@ export interface ChallanSnapshot {
   batch: string;
   session: string;
   semesterNumber: number | null;
-  installment: { sequence: number; dueDate: string | null } | null;
+  installment: { sequence: number; dueDate?: string | null } | null;
   components: Array<{ name: string; amount: string }>;
   amountDue: string;
   fineAmount: string;
   totalAmount: string;
-  validFrom: string;
-  validUntil: string;
+  /** The challan's payment deadline. */
+  dueDate?: string | null;
+  /** @deprecated legacy snapshots only. */
+  validFrom?: string | null;
+  /** @deprecated legacy snapshots only. */
+  validUntil?: string | null;
   bank: {
     name?: string | null;
     branch?: string | null;
@@ -468,7 +576,6 @@ export interface ChallanSnapshot {
   mobile?: string | null;
   section?: string | null;
   sessionRange?: string | null;
-  dueDate?: string | null;
   accountNumber?: string | null;
   lines?: Array<{ label: string; amount: string }> | null;
 }
@@ -478,12 +585,14 @@ export interface FeeVoucher {
   voucherNo: string;
   studentFeeRecordId: string;
   installmentId: string | null;
+  type: VoucherType;
   amountDue: string;
   fineAmount: string;
   totalAmount: string;
-  validFrom: string;
-  validUntil: string;
+  dueDate: string;
   status: VoucherStatus;
+  /** Derived on read: ISSUED past its due date shows as EXPIRED. */
+  effectiveStatus?: VoucherStatus;
   /** Stopped by the finance desk for the whole class — hidden from students. */
   blocked?: boolean;
   paymentChannel: string | null;
@@ -508,8 +617,8 @@ export interface FeeVoucher {
 export interface IssueVoucherPayload {
   studentFeeRecordId: string;
   installmentId?: string;
-  validFrom: string;
-  validUntil: string;
+  /** The payment deadline this challan is issued with (mandatory). */
+  dueDate: string;
   fineAmount?: number;
   paymentChannel?: string;
   bankName?: string;
@@ -518,8 +627,8 @@ export interface IssueVoucherPayload {
 }
 
 export interface ReissueVoucherPayload {
-  validFrom: string;
-  validUntil: string;
+  /** The new payment deadline for the reissued challan (mandatory). */
+  dueDate: string;
   includeFine?: boolean;
   fineAmount?: number;
   paymentChannel?: string;
@@ -527,6 +636,13 @@ export interface ReissueVoucherPayload {
   bankBranch?: string;
   iban?: string;
   reason?: string;
+}
+
+export interface ReissuePreview {
+  amountDue: string;
+  fineAmount: string;
+  totalAmount: string;
+  dueDate: string | null;
 }
 
 export const vouchersApi = {
@@ -553,6 +669,11 @@ export const vouchersApi = {
   reissue: (id: string, payload: ReissueVoucherPayload): Promise<FeeVoucher> =>
     apiClient
       .post(`/finance/vouchers/${id}/reissue`, payload)
+      .then((r) => r.data.data),
+
+  reissuePreview: (id: string): Promise<ReissuePreview> =>
+    apiClient
+      .get(`/finance/vouchers/${id}/reissue-preview`)
       .then((r) => r.data.data),
 
   applyFine: (
@@ -586,13 +707,6 @@ export const vouchersApi = {
   ): Promise<{ message: string; data: ClassIssueResult }> =>
     apiClient
       .post("/finance/vouchers/classes/issue", payload)
-      .then((r) => r.data),
-
-  setClassVisibility: (
-    payload: ClassScopePayload & { validFrom: string; validUntil: string },
-  ): Promise<{ message: string }> =>
-    apiClient
-      .post("/finance/vouchers/classes/visibility", payload)
       .then((r) => r.data),
 
   setClassBlocked: (
@@ -645,8 +759,6 @@ export interface VoucherClassRow {
   outstanding: string;
   challansLive: number;
   challansBlocked: number;
-  visibleFrom: string | null;
-  visibleUntil: string | null;
   canIssue: boolean;
 }
 
@@ -666,8 +778,17 @@ export interface PaymentRecord {
   method: PaymentMethod;
   transactionRef: string | null;
   bankName: string | null;
+  attachmentUrl: string | null;
   paidAt: string;
   status: PaymentStatus;
+  verifiedById: string | null;
+  verifiedAt: string | null;
+  rejectedById: string | null;
+  rejectedAt: string | null;
+  rejectionReason: string | null;
+  reversedById: string | null;
+  reversedAt: string | null;
+  reversalReason: string | null;
   remarks: string | null;
   studentFeeRecord?: {
     id: string;
@@ -695,6 +816,7 @@ export interface RecordPaymentPayload {
   method: PaymentMethod;
   transactionRef?: string;
   bankName?: string;
+  attachmentUrl?: string;
   paidAt: string;
   remarks?: string;
 }
@@ -723,11 +845,15 @@ export const paymentsApi = {
   verify: (id: string): Promise<PaymentRecord> =>
     apiClient.post(`/finance/payments/${id}/verify`).then((r) => r.data.data),
 
-  reject: (id: string): Promise<PaymentRecord> =>
-    apiClient.post(`/finance/payments/${id}/reject`).then((r) => r.data.data),
+  reject: (id: string, reason?: string): Promise<PaymentRecord> =>
+    apiClient
+      .post(`/finance/payments/${id}/reject`, { reason })
+      .then((r) => r.data.data),
 
-  reverse: (id: string): Promise<PaymentRecord> =>
-    apiClient.post(`/finance/payments/${id}/reverse`).then((r) => r.data.data),
+  reverse: (id: string, reason?: string): Promise<PaymentRecord> =>
+    apiClient
+      .post(`/finance/payments/${id}/reverse`, { reason })
+      .then((r) => r.data.data),
 };
 
 // ---------------------------------------------------------------------------
@@ -743,7 +869,14 @@ export interface FinanceDashboard {
   reissuedChallans: number;
   totalRecords: number;
   paidRecords: number;
+  feeStatus: { paid: number; partial: number; unpaid: number };
   byMethod: Array<{ method: string; count: number; amount: string }>;
+  collectionTrend: Array<{ date: string; count: number; amount: string }>;
+  duesAging: DuesAging;
+  byBatch: BatchRow[];
+  /** The ten most overdue students; use defaultersTotal for the full count. */
+  defaulters: DefaulterRow[];
+  defaultersTotal: number;
 }
 
 export interface CollectionSummary {
@@ -760,15 +893,20 @@ export interface DuesAging {
 
 export interface DefaulterRow {
   recordId: string;
+  studentId: string | null;
+  voucherId: string;
+  voucherNo: string;
   stdRegNumber: string;
   name: string;
   batch: string;
   outstanding: string;
-  dueDate: string;
-  daysOverdue: number;
+  /** The challan's due date. */
+  expiredOn: string;
+  daysExpired: number;
 }
 
 export interface BatchRow {
+  batchId: string;
   batch: string;
   students: number;
   collected: string;

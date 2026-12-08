@@ -3,6 +3,7 @@ import type {
   Gender,
   StudentListMeta,
 } from "../../../types/student.types";
+import type { ScholarshipType } from "../../../api/finance";
 
 // ── List ──────────────────────────────────────────────────
 export interface AdminStudentListItem {
@@ -67,6 +68,11 @@ export interface CreateStudentDto {
   guardianPhone?: string | null;
   guardianCnic?: string | null;
   admissionDate?: string | null;
+  /** Optional concession granted at registration (recurring). */
+  scholarshipType?: ScholarshipType | null;
+  scholarshipValue?: number | null;
+  scholarshipTitle?: string | null;
+  scholarshipReason?: string | null;
 }
 
 /** Backend UpdateStudentDto ke saath sync — sectionId / semesterNumber nahi */
@@ -136,6 +142,10 @@ export interface StudentFormValues {
   guardianPhone: string;
   guardianCnic: string;
   admissionDate: string;
+  scholarshipType: "" | ScholarshipType;
+  scholarshipValue: string;
+  scholarshipTitle: string;
+  scholarshipReason: string;
 }
 
 export interface StudentFormProps {
@@ -191,4 +201,8 @@ export const EMPTY_FORM: StudentFormValues = {
   guardianPhone: "",
   guardianCnic: "",
   admissionDate: "",
+  scholarshipType: "",
+  scholarshipValue: "",
+  scholarshipTitle: "",
+  scholarshipReason: "",
 };

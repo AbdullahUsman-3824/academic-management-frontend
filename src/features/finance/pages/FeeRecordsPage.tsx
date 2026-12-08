@@ -45,8 +45,6 @@ export default function FeeRecordsPage() {
     "all",
   );
   const [batchFilter, setBatchFilter] = useState("");
-  const [dueFrom, setDueFrom] = useState("");
-  const [dueTo, setDueTo] = useState("");
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [selected, setSelected] = useState<StudentFeeRecord | null>(null);
@@ -57,8 +55,6 @@ export default function FeeRecordsPage() {
     ...(search.trim() ? { search: search.trim() } : {}),
     ...(statusFilter !== "all" ? { status: statusFilter } : {}),
     ...(batchFilter ? { batchId: batchFilter } : {}),
-    ...(dueFrom ? { dueFrom } : {}),
-    ...(dueTo ? { dueTo } : {}),
   };
 
   const { data: listData, isLoading: listLoading } = useFeeRecords(listParams);
@@ -162,48 +158,6 @@ export default function FeeRecordsPage() {
               </select>
             </label>
 
-            <label className="field-label">
-              Due from
-              <input
-                className="field-control"
-                type="date"
-                value={dueFrom}
-                onChange={(e) => {
-                  setDueFrom(e.target.value);
-                  setPage(1);
-                }}
-              />
-            </label>
-
-            <label className="field-label">
-              Due till
-              <input
-                className="field-control"
-                type="date"
-                value={dueTo}
-                onChange={(e) => {
-                  setDueTo(e.target.value);
-                  setPage(1);
-                }}
-              />
-            </label>
-
-            {(dueFrom || dueTo) && (
-              <label className="field-label narrow">
-                &nbsp;
-                <button
-                  type="button"
-                  className="btn secondary"
-                  onClick={() => {
-                    setDueFrom("");
-                    setDueTo("");
-                    setPage(1);
-                  }}
-                >
-                  Clear dates
-                </button>
-              </label>
-            )}
           </div>
         </div>
 
@@ -222,7 +176,6 @@ export default function FeeRecordsPage() {
                     <th>Net (PKR)</th>
                     <th>Discount</th>
                     <th>Paid</th>
-                    <th>Due</th>
                     <th>Status</th>
                     <th></th>
                   </tr>
@@ -239,7 +192,6 @@ export default function FeeRecordsPage() {
                       <td>{money(r.netAmount)}</td>
                       <td>{money(r.discountAmount)}</td>
                       <td>{money(r.paidAmount)}</td>
-                      <td>{r.dueDate?.slice(0, 10)}</td>
                       <td>
                         <Chip
                           size="small"
@@ -262,8 +214,8 @@ export default function FeeRecordsPage() {
 
         {!listLoading && records.length === 0 && (
           <div className="empty-note">
-            No fee records match — assign an active fee plan to a batch first,
-            or relax the filters above.
+            No fee records match — assign fees in a session first, or relax
+            the filters above.
           </div>
         )}
 
@@ -312,7 +264,6 @@ export default function FeeRecordsPage() {
                 <TableRow>
                   <TableCell>#</TableCell>
                   <TableCell>Amount</TableCell>
-                  <TableCell>Due</TableCell>
                   <TableCell>Paid</TableCell>
                   <TableCell>Status</TableCell>
                 </TableRow>
@@ -322,7 +273,6 @@ export default function FeeRecordsPage() {
                   <TableRow key={i.id}>
                     <TableCell>{i.sequence}</TableCell>
                     <TableCell>{money(i.amount)}</TableCell>
-                    <TableCell>{i.dueDate?.slice(0, 10)}</TableCell>
                     <TableCell>{money(i.paidAmount)}</TableCell>
                     <TableCell>
                       <Chip

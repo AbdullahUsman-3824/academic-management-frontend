@@ -13,6 +13,7 @@ import {
   AssignmentRounded as AssignmentIcon,
   BarChartRounded as BarChartIcon,
   ReceiptLongRounded as ReceiptLongIcon,
+  DescriptionRounded as DescriptionIcon,
   CampaignRounded as CampaignIcon,
   PersonRounded as PersonIcon,
   LogoutRounded as LogoutIcon,
@@ -26,6 +27,7 @@ const navIcons: Record<string, ReactNode> = {
   [studentRoutes.marks]: <AssignmentIcon fontSize="small" />,
   [studentRoutes.results]: <BarChartIcon fontSize="small" />,
   [studentRoutes.fees]: <ReceiptLongIcon fontSize="small" />,
+  [studentRoutes.feeVouchers]: <DescriptionIcon fontSize="small" />,
   // [studentRoutes.announcements]: <CampaignIcon fontSize="small" />,
   [studentRoutes.profile]: <PersonIcon fontSize="small" />,
 };

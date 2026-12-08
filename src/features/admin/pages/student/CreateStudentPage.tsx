@@ -70,6 +70,19 @@ function CreateStudentPage() {
       return { ok: false, message: "First name is required." };
     if (!draft.stdRegNumber.trim())
       return { ok: false, message: "Registration number is required." };
+    if (draft.scholarshipType) {
+      const value = Number(draft.scholarshipValue);
+      if (!draft.scholarshipValue.trim() || !Number.isFinite(value) || value <= 0)
+        return {
+          ok: false,
+          message: "Enter the scholarship value, or set it to None.",
+        };
+      if (draft.scholarshipType === "PERCENTAGE" && value > 100)
+        return {
+          ok: false,
+          message: "A percentage concession cannot exceed 100%.",
+        };
+    }
     return { ok: true };
   };
 
@@ -91,6 +104,13 @@ function CreateStudentPage() {
     guardianPhone: toNullable(draft.guardianPhone),
     guardianCnic: toNullable(draft.guardianCnic),
     admissionDate: toNullable(draft.admissionDate),
+    scholarshipType: draft.scholarshipType || undefined,
+    scholarshipValue:
+      draft.scholarshipType && draft.scholarshipValue.trim()
+        ? Number(draft.scholarshipValue)
+        : undefined,
+    scholarshipTitle: toNullable(draft.scholarshipTitle),
+    scholarshipReason: toNullable(draft.scholarshipReason),
   });
 
   const enrollmentExtrasToDto = () => {

@@ -98,7 +98,6 @@ export interface StudentFeeInstallment {
   amount: string;
   fineAmount: string;
   paidAmount: string;
-  dueDate: string;
   status: string;
 }
 
@@ -113,7 +112,6 @@ export interface StudentFeeRecordItem {
   paidAmount: string;
   netAmount: string;
   outstanding: string;
-  dueDate: string;
   status: string;
   components: Array<{ name: string; amount: number }>;
   installments: StudentFeeInstallment[];
@@ -132,11 +130,41 @@ export interface StudentActiveVoucher {
   amountDue: string;
   fineAmount: string;
   totalAmount: string;
-  validFrom: string;
-  validUntil: string;
+  /** The challan's payment deadline. */
+  dueDate: string;
+  /** EXPIRED once the due date has passed; still downloadable for history. */
+  state: "ACTIVE" | "EXPIRED";
+  daysLeft: number;
+  message: string | null;
   installmentSequence: number | null;
   semesterNumber: number | null;
   sessionName: string | null;
+  snapshot: unknown;
+}
+
+/** GET /finance/me/vouchers */
+export interface StudentVoucherListItem {
+  id: string;
+  voucherNo: string;
+  type: "FULL" | "INSTALLMENT";
+  amountDue: string;
+  fineAmount: string;
+  totalAmount: string;
+  dueDate: string;
+  status: "ISSUED" | "PAID" | "EXPIRED" | "CANCELLED" | "REISSUED";
+  /** True only for a live ISSUED challan that can still be paid. */
+  payable: boolean;
+  generatedAt: string;
+  installmentSequence: number | null;
+  semesterNumber: number | null;
+  sessionName: string | null;
+  reissuedFromId: string | null;
+}
+
+/** GET /finance/me/vouchers/:id */
+export interface StudentVoucherDetail extends StudentVoucherListItem {
+  reissuedFrom: { id: string; voucherNo: string } | null;
+  reissuedTo: Array<{ id: string; voucherNo: string; status: string }>;
   snapshot: unknown;
 }
 

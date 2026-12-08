@@ -8,12 +8,10 @@ import { useAuth } from "../../../hooks/useAuth";
 import {
   DashboardRounded as DashboardIcon,
   RequestQuoteRounded as FeePlanIcon,
-  ReceiptLongRounded as FeeRecordIcon,
   LocalParkingRounded as VoucherIcon,
   PaymentsRounded as PaymentIcon,
-  SegmentRounded as InstallmentIcon,
-  WorkspacePremiumRounded as ScholarshipIcon,
-  AssessmentRounded as ReportIcon,
+  PersonSearchRounded as StudentFeesIcon,
+  ReportProblemRounded as DefaulterIcon,
   LogoutRounded as LogoutIcon,
   MenuRounded as MenuIcon,
   CloseRounded as CloseIcon,
@@ -22,12 +20,10 @@ import {
 const navIcons: Record<string, ReactNode> = {
   [financePaths.dashboard]: <DashboardIcon fontSize="small" />,
   [financePaths.feePlans]: <FeePlanIcon fontSize="small" />,
-  [financePaths.feeRecords]: <FeeRecordIcon fontSize="small" />,
-  [financePaths.scholarships]: <ScholarshipIcon fontSize="small" />,
-  [financePaths.installments]: <InstallmentIcon fontSize="small" />,
-  [financePaths.vouchers]: <VoucherIcon fontSize="small" />,
+  [financePaths.feeVouchers]: <VoucherIcon fontSize="small" />,
+  [financePaths.studentFees]: <StudentFeesIcon fontSize="small" />,
+  [financePaths.feeDefaulters]: <DefaulterIcon fontSize="small" />,
   [financePaths.payments]: <PaymentIcon fontSize="small" />,
-  [financePaths.reports]: <ReportIcon fontSize="small" />,
 };
 
 function FinanceLayout() {

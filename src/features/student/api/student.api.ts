@@ -10,6 +10,8 @@ import type {
   StudentMark,
   StudentMarksParams,
   StudentProfile,
+  StudentVoucherDetail,
+  StudentVoucherListItem,
 } from "../types/student.types";
 
 const BASE = "/students/me";
@@ -79,6 +81,24 @@ export const getMyActiveVoucher = async (): Promise<StudentActiveVoucher | null>
     `${FINANCE_ME}/active-voucher`,
   );
   return res.data.data ?? null;
+};
+
+/** GET /finance/me/vouchers — every challan ever issued to the student */
+export const getMyVouchers = async (): Promise<StudentVoucherListItem[]> => {
+  const res = await apiClient.get<ApiResponse<StudentVoucherListItem[]>>(
+    `${FINANCE_ME}/vouchers`,
+  );
+  return res.data.data;
+};
+
+/** GET /finance/me/vouchers/:id — one own challan with its reissue chain */
+export const getMyVoucher = async (
+  id: string,
+): Promise<StudentVoucherDetail> => {
+  const res = await apiClient.get<ApiResponse<StudentVoucherDetail>>(
+    `${FINANCE_ME}/vouchers/${id}`,
+  );
+  return res.data.data;
 };
 
 /** GET /finance/me/fee-history — own payments */

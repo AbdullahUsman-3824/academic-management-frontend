@@ -1,13 +1,13 @@
+import { Navigate } from "react-router-dom";
 import {
   FinanceLayout,
   DashboardPage,
   FeePlansPage,
-  FeeRecordsPage,
-  ScholarshipsPage,
-  InstallmentsPage,
-  VouchersPage,
+  FeeVouchersPage,
+  FeeDefaultersPage,
+  StudentFeesPage,
+  StudentFeePage,
   PaymentsPage,
-  ReportsPage,
 } from "./index";
 import { financePaths } from "./data/navData";
 
@@ -21,25 +21,37 @@ export const financeRoutes = {
       element: <FeePlansPage />,
     },
     {
+      path: "fee-vouchers",
+      element: <FeeVouchersPage />,
+    },
+    {
+      path: "fee-assignment",
+      element: <Navigate to={financePaths.feeVouchers} replace />,
+    },
+    {
       path: "fee-records",
-      element: <FeeRecordsPage />,
+      element: <Navigate to={financePaths.feeVouchers} replace />,
     },
     {
-      path: "scholarships",
-      element: <ScholarshipsPage />,
+      path: "student-fees",
+      element: <StudentFeesPage />,
     },
     {
-      path: "installments",
-      element: <InstallmentsPage />,
+      path: "fee-defaulters",
+      element: <FeeDefaultersPage />,
+    },
+    {
+      path: "students/:studentId",
+      element: <StudentFeePage />,
     },
     {
       path: "vouchers",
-      element: <VouchersPage />,
+      element: <Navigate to={financePaths.feeVouchers} replace />,
     },
     {
       path: "payments",
       element: <PaymentsPage />,
     },
-    { path: "reports", element: <ReportsPage /> },
+    { path: "reports", element: <Navigate to={financePaths.dashboard} replace /> },
   ],
 };

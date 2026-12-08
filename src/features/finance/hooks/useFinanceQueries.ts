@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { academicSessionsApi } from "../../../api/academics";
 import {
   feePlansApi,
   feeRecordsApi,
@@ -8,12 +9,8 @@ import {
   vouchersApi,
   paymentsApi,
   reportsApi,
-  semesterDueDatesApi,
-  type AssignFeePayload,
+  type AssignSessionPayload,
   type ClassScopePayload,
-  type CopyFeePlanPayload,
-  type CreateFeePlanPayload,
-  type FeePlanStatus,
   type GrantScholarshipPayload,
   type IssueVoucherPayload,
   type PaymentStatus,
@@ -22,15 +19,16 @@ import {
   type ScholarshipStatus,
   type SplitInstallmentsPayload,
   type StudentSearchParams,
-  type UpdateFeePlanPayload,
   type UpdateScholarshipPayload,
+  type UpsertFeeStructurePayload,
   type VoucherStatus,
 } from "../../../api/finance";
 
 export const financeKeys = {
-  plans: ["finance", "fee-plans"] as const,
-  planList: (filters: Record<string, unknown>) =>
-    [...financeKeys.plans, "list", filters] as const,
+  plans: ["finance", "fee-plans"] as const,  structure: (batchId: string) =>
+    [...financeKeys.plans, "batch", batchId] as const,
+  assignmentPreview: (sessionId: string) =>
+    ["finance", "assignment-preview", sessionId] as const,
   records: ["finance", "fee-records"] as const,
   recordList: (filters: Record<string, unknown>) =>
     [...financeKeys.records, "list", filters] as const,
@@ -48,22 +46,45 @@ export const financeKeys = {
   options: ["finance", "options"] as const,
   students: ["finance", "students"] as const,
   reports: ["finance", "reports"] as const,
-  dueDates: ["finance", "semester-due-dates"] as const,
-  dueDatesList: (batchId: string) =>
-    [...financeKeys.dueDates, batchId] as const,
 };
+
+export const academicKeys = {
+  activeSession: ["academics", "active-session"] as const,
+};
+
+/** The ACTIVE academic session — operational context for fee screens. */
+export function useActiveAcademicSession() {
+  return useQuery({
+    queryKey: academicKeys.activeSession,
+    queryFn: academicSessionsApi.active,
+    staleTime: 5 * 60 * 1000,
+  });
+}
 
 // --- Queries ---------------------------------------------------------------
 
-export function useFeePlans(params?: {
-  page?: number;
-  limit?: number;
-  status?: FeePlanStatus;
-  batchId?: string;
-}) {
+export function useFeeStructures() {
   return useQuery({
-    queryKey: financeKeys.planList(params ?? {}),
-    queryFn: () => feePlansApi.list(params),
+    queryKey: financeKeys.plans,
+    queryFn: () => feePlansApi.list(),
+  });
+}
+
+export function useFeeStructure(batchId: string | null) {
+  return useQuery({
+    queryKey: financeKeys.structure(batchId ?? ""),
+    enabled: !!batchId,
+    queryFn: () => feePlansApi.forBatch(batchId!),
+    placeholderData: (prev) => prev,
+  });
+}
+
+export function useAssignmentPreview(sessionId: string | null) {
+  return useQuery({
+    queryKey: financeKeys.assignmentPreview(sessionId ?? ""),
+    enabled: !!sessionId,
+    queryFn: () => feeRecordsApi.assignmentPreview(sessionId!),
+    placeholderData: (prev) => prev,
   });
 }
 
@@ -71,14 +92,30 @@ export function useFeeRecords(params?: {
   page?: number;
   limit?: number;
   batchId?: string;
-  status?: string;
-  search?: string;
-  dueFrom?: string;
-  dueTo?: string;
-}) {
+  semesterId?: string;
+}, enabled = true) {
   return useQuery({
     queryKey: financeKeys.recordList(params ?? {}),
+    enabled,
     queryFn: () => feeRecordsApi.list(params as never),
+  });
+}
+
+export function useFeeRecord(id: string | null, enabled = true) {
+  return useQuery({
+    queryKey: [...financeKeys.records, "detail", id ?? ""] as const,
+    enabled: enabled && !!id,
+    queryFn: () => feeRecordsApi.get(id!),
+    placeholderData: (prev) => prev,
+  });
+}
+
+/** Whole fee picture for one student (finance desk). */
+export function useStudentFeeOverview(studentId: string | null) {
+  return useQuery({
+    queryKey: [...financeKeys.records, "student-overview", studentId ?? ""] as const,
+    enabled: !!studentId,
+    queryFn: () => feeRecordsApi.studentOverview(studentId!),
   });
 }
 
@@ -138,48 +175,42 @@ export function useBatchOptions(enabled = true) {
   });
 }
 
+export function useSemesterOptions(enabled = true) {
+  return useQuery({
+    queryKey: [...financeKeys.options, "semesters"] as const,
+    enabled,
+    queryFn: () => financeOptionsApi.semesters(),
+  });
+}
+
 // --- Mutations -------------------------------------------------------------
 
-export function useCreateFeePlan() {
+export function useUpsertFeeStructure() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (payload: CreateFeePlanPayload) => feePlansApi.create(payload),
+    mutationFn: ({
+      batchId,
+      payload,
+    }: {
+      batchId: string;
+      payload: UpsertFeeStructurePayload;
+    }) => feePlansApi.upsert(batchId, payload),
     onSuccess: () => qc.invalidateQueries({ queryKey: financeKeys.plans }),
   });
 }
 
-export function useUpdateFeePlan() {
+export function useAssignSession() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, payload }: { id: string; payload: UpdateFeePlanPayload }) =>
-      feePlansApi.update(id, payload),
-    onSuccess: () => qc.invalidateQueries({ queryKey: financeKeys.plans }),
-  });
-}
-
-export function useArchiveFeePlan() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => feePlansApi.archive(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: financeKeys.plans }),
-  });
-}
-
-export function useCopyFeePlan() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (payload: CopyFeePlanPayload) => feePlansApi.copy(payload),
-    onSuccess: () => qc.invalidateQueries({ queryKey: financeKeys.plans }),
-  });
-}
-
-export function useAssignFee() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (payload: AssignFeePayload) => feeRecordsApi.assign(payload),
+    mutationFn: (payload: AssignSessionPayload) =>
+      feeRecordsApi.assignSession(payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: financeKeys.records });
       qc.invalidateQueries({ queryKey: financeKeys.plans });
+      qc.invalidateQueries({ queryKey: financeKeys.vouchers });
+      qc.invalidateQueries({
+        queryKey: ["finance", "assignment-preview"],
+      });
     },
   });
 }
@@ -277,7 +308,24 @@ export function useIssueVoucher() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (payload: IssueVoucherPayload) => vouchersApi.issue(payload),
-    onSuccess: () => qc.invalidateQueries({ queryKey: financeKeys.vouchers }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: financeKeys.vouchers });
+      qc.invalidateQueries({ queryKey: financeKeys.records });
+      qc.invalidateQueries({ queryKey: financeKeys.feeHistory });
+    },
+  });
+}
+
+/** Backend-computed cost of reissuing: outstanding, accrued fine, new total. */
+export function useReissuePreview(voucherId: string | null) {
+  return useQuery({
+    queryKey: [
+      ...financeKeys.vouchers,
+      "reissue-preview",
+      voucherId ?? "",
+    ] as const,
+    enabled: !!voucherId,
+    queryFn: () => vouchersApi.reissuePreview(voucherId!),
   });
 }
 
@@ -286,7 +334,11 @@ export function useReissueVoucher() {
   return useMutation({
     mutationFn: ({ id, payload }: { id: string; payload: ReissueVoucherPayload }) =>
       vouchersApi.reissue(id, payload),
-    onSuccess: () => qc.invalidateQueries({ queryKey: financeKeys.vouchers }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: financeKeys.vouchers });
+      qc.invalidateQueries({ queryKey: financeKeys.records });
+      qc.invalidateQueries({ queryKey: financeKeys.feeHistory });
+    },
   });
 }
 
@@ -303,7 +355,11 @@ export function useCancelVoucher() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => vouchersApi.cancel(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: financeKeys.vouchers }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: financeKeys.vouchers });
+      qc.invalidateQueries({ queryKey: financeKeys.records });
+      qc.invalidateQueries({ queryKey: financeKeys.feeHistory });
+    },
   });
 }
 
@@ -329,16 +385,6 @@ export function useIssueClassVouchers() {
   const invalidate = useInvalidateVoucherState();
   return useMutation({
     mutationFn: (payload: ClassScopePayload) => vouchersApi.issueClass(payload),
-    onSuccess: invalidate,
-  });
-}
-
-export function useSetClassVisibility() {
-  const invalidate = useInvalidateVoucherState();
-  return useMutation({
-    mutationFn: (
-      payload: ClassScopePayload & { validFrom: string; validUntil: string },
-    ) => vouchersApi.setClassVisibility(payload),
     onSuccess: invalidate,
   });
 }
@@ -447,28 +493,5 @@ export function useByBatch() {
     queryKey: [...financeKeys.reports, "by-batch"] as const,
     queryFn: reportsApi.byBatch,
     staleTime: 60 * 1000,
-  });
-}
-
-// --- Semester due dates (finance sets one per semester) -------------------
-
-export function useSemesterDueDates(batchId: string | null) {
-  return useQuery({
-    queryKey: financeKeys.dueDatesList(batchId ?? ""),
-    enabled: !!batchId,
-    queryFn: () => semesterDueDatesApi.list(batchId!),
-  });
-}
-
-export function useSetSemesterDueDate() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ semesterId, dueDate }: { semesterId: string; dueDate: string }) =>
-      semesterDueDatesApi.set(semesterId, dueDate),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: financeKeys.dueDates });
-      // Setting a due date backfills pending fee records / installments.
-      qc.invalidateQueries({ queryKey: financeKeys.records });
-    },
   });
 }

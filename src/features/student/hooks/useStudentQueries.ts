@@ -14,6 +14,8 @@ export const studentKeys = {
   results: () => ["student", "results"] as const,
   feeStatus: () => ["student", "fee-status"] as const,
   activeVoucher: () => ["student", "active-voucher"] as const,
+  vouchers: () => ["student", "vouchers"] as const,
+  voucher: (id: string | null) => ["student", "vouchers", id ?? ""] as const,
   feeHistory: () => ["student", "fee-history"] as const,
   profile: () => ["student", "profile"] as const,
 };
@@ -66,6 +68,20 @@ export const useStudentActiveVoucher = () =>
     queryKey: studentKeys.activeVoucher(),
     queryFn: studentApi.getMyActiveVoucher,
     staleTime: 30 * 1000,
+  });
+
+export const useStudentVouchers = () =>
+  useQuery({
+    queryKey: studentKeys.vouchers(),
+    queryFn: studentApi.getMyVouchers,
+    staleTime: 60 * 1000,
+  });
+
+export const useStudentVoucher = (id: string | null) =>
+  useQuery({
+    queryKey: studentKeys.voucher(id),
+    enabled: !!id,
+    queryFn: () => studentApi.getMyVoucher(id!),
   });
 
 export const useStudentFeeHistory = () =>

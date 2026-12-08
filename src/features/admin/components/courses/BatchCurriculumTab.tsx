@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import ConfirmationDialog from "../ConfirmationDialog";
+import ConfirmationDialog from "../../../../components/modals/ConfirmationDialog";
 import AddCurriculumCourseModal from "./AddCurriculumCourseModal";
 import CopyCurriculumModal from "./CopyCurriculumModal";
 import type {

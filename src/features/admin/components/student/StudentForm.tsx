@@ -249,6 +249,105 @@ export function StudentForm({
         <Divider sx={{ mb: 3 }} />
 
         {/* ─────────────────────────────────────────────── */}
+        {/* Fee Concession (registration only)               */}
+        {/* ─────────────────────────────────────────────── */}
+        {mode === "create" && (
+          <>
+            <Typography
+              variant="subtitle1"
+              gutterBottom
+              sx={{ fontWeight: 600 }}
+            >
+              Fee Concession (optional)
+            </Typography>
+
+            <Grid container spacing={1.5} sx={{ mb: 3 }}>
+              <Grid size={{ xs: 12, sm: 4 }}>
+                <TextField
+                  select
+                  fullWidth
+                  size="small"
+                  label="Scholarship / concession"
+                  value={values.scholarshipType}
+                  onChange={(e) => onChange("scholarshipType", e.target.value)}
+                  slotProps={{
+                    select: { displayEmpty: true },
+                    inputLabel: { shrink: true },
+                  }}
+                >
+                  <MenuItem value="">
+                    <em>None</em>
+                  </MenuItem>
+                  <MenuItem value="PERCENTAGE">Percentage (%)</MenuItem>
+                  <MenuItem value="FIXED">Fixed amount (PKR)</MenuItem>
+                </TextField>
+              </Grid>
+
+              {values.scholarshipType && (
+                <>
+                  <Grid size={{ xs: 12, sm: 4 }}>
+                    <TextField
+                      fullWidth
+                      size="small"
+                      type="number"
+                      label={
+                        values.scholarshipType === "PERCENTAGE"
+                          ? "Percentage"
+                          : "Amount (PKR)"
+                      }
+                      value={values.scholarshipValue}
+                      onChange={(e) =>
+                        onChange("scholarshipValue", e.target.value)
+                      }
+                      slotProps={{
+                        htmlInput:
+                          values.scholarshipType === "PERCENTAGE"
+                            ? { min: 0, max: 100 }
+                            : { min: 0 },
+                      }}
+                    />
+                  </Grid>
+
+                  <Grid size={{ xs: 12, sm: 4 }}>
+                    <TextField
+                      fullWidth
+                      size="small"
+                      label="Title (optional)"
+                      value={values.scholarshipTitle}
+                      onChange={(e) =>
+                        onChange("scholarshipTitle", e.target.value)
+                      }
+                    />
+                  </Grid>
+
+                  <Grid size={{ xs: 12 }}>
+                    <TextField
+                      fullWidth
+                      size="small"
+                      label="Reason (optional)"
+                      value={values.scholarshipReason}
+                      onChange={(e) =>
+                        onChange("scholarshipReason", e.target.value)
+                      }
+                    />
+                  </Grid>
+
+                  <Grid size={{ xs: 12 }}>
+                    <Typography variant="caption" color="text.secondary">
+                      This concession is applied automatically to every fee
+                      assigned to the student. It can be revoked later from the
+                      Scholarships screen.
+                    </Typography>
+                  </Grid>
+                </>
+              )}
+            </Grid>
+
+            <Divider sx={{ mb: 3 }} />
+          </>
+        )}
+
+        {/* ─────────────────────────────────────────────── */}
         {/* SECTION 2: Student Details                       */}
         {/* ─────────────────────────────────────────────── */}
         <Typography variant="subtitle1" gutterBottom sx={{ fontWeight: 600 }}>

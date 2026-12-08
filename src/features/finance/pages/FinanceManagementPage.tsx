@@ -1,16 +1,14 @@
 import { useSearchParams } from "react-router-dom";
 import FeePlansPage from "./FeePlansPage";
-import DueDatesPage from "./DueDatesPage";
-import FeeRecordsPage from "./FeeRecordsPage";
 import ScholarshipsPage from "./ScholarshipsPage";
 import UserManagementPage from "../../admin/pages/users/UserManagementPage";
+import ReportsPage from "./ReportsPage";
 
 const TABS = [
-  { key: "plans", label: "Fee Plans" },
-  { key: "due-dates", label: "Due Dates" },
-  { key: "records", label: "Fee Records" },
+  { key: "structure", label: "Fee Structure" },
   { key: "scholarships", label: "Scholarships" },
   { key: "users", label: "User Management" },
+  { key: "reports", label: "Reports" },
 ] as const;
 
 type TabKey = (typeof TABS)[number]["key"];
@@ -20,7 +18,7 @@ export default function FinanceManagementPage() {
   const raw = params.get("tab");
   const active: TabKey = TABS.some((t) => t.key === raw)
     ? (raw as TabKey)
-    : "plans";
+    : "structure";
 
   const switchTab = (key: TabKey) =>
     setParams({ tab: key }, { replace: true });
@@ -44,11 +42,10 @@ export default function FinanceManagementPage() {
         </div>
       </div>
 
-      {active === "plans" && <FeePlansPage />}
-      {active === "due-dates" && <DueDatesPage />}
-      {active === "records" && <FeeRecordsPage />}
+      {active === "structure" && <FeePlansPage />}
       {active === "scholarships" && <ScholarshipsPage />}
       {active === "users" && <UserManagementPage />}
+      {active === "reports" && <ReportsPage title="Finance Reports" />}
     </>
   );
 }
