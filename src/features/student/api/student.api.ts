@@ -10,6 +10,7 @@ import type {
   StudentMark,
   StudentMarksParams,
   StudentProfile,
+  StudentSemesterResult,
   StudentVoucherDetail,
   StudentVoucherListItem,
 } from "../types/student.types";
@@ -58,13 +59,12 @@ export const getMyMarks = async (
   return res.data.data;
 };
 
-/** GET /students/me/results (placeholder on the backend, no payload yet) */
-export const getMyResults = async (): Promise<unknown> => {
-  const res = await apiClient.get<ApiResponse<unknown> | undefined>(
+/** GET /students/me/results — finalized results grouped per semester */
+export const getMyResults = async (): Promise<StudentSemesterResult[]> => {
+  const res = await apiClient.get<ApiResponse<StudentSemesterResult[]>>(
     `${BASE}/results`,
   );
-  // React Query forbids `undefined`, and the placeholder route has no body.
-  return res.data?.data ?? null;
+  return res.data.data;
 };
 
 /** GET /finance/me/fee-status — own fee records + installments + totals */

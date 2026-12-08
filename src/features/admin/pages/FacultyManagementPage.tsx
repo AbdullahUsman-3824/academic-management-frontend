@@ -5,6 +5,7 @@ import {
   useFacultyById,
 } from "../hooks/useFacultyQueries";
 import type { FacultyStatus } from "../api/faculty";
+import AdminPasswordResetDialog from "../components/users/AdminPasswordResetDialog";
 
 // Faculty Management with search-on-demand and pagination
 const ALL_STATUSES: (FacultyStatus | "all")[] = ["all", "active", "inactive"];
@@ -374,6 +375,8 @@ function FacultyManagementPage() {
 
 function FacultyDetail({ id, onBack }: { id: string; onBack: () => void }) {
   const { data: faculty, isLoading } = useFacultyById(id);
+  const [passwordResetOpen, setPasswordResetOpen] = useState(false);
+  const [passwordResetDone, setPasswordResetDone] = useState(false);
 
   if (isLoading) {
     return (
@@ -411,10 +414,27 @@ function FacultyDetail({ id, onBack }: { id: string; onBack: () => void }) {
             </div>
           </div>
         </div>
-        <span className={`status ${statusClass[faculty.status]}`}>
-          {faculty.status}
-        </span>
+        <div className="inline-actions">
+          <span className={`status ${statusClass[faculty.status]}`}>
+            {faculty.status}
+          </span>
+          {faculty.user && (
+            <button
+              type="button"
+              className="btn secondary"
+              onClick={() => setPasswordResetOpen(true)}
+            >
+              Reset Password
+            </button>
+          )}
+        </div>
       </div>
+
+      {passwordResetDone && (
+        <div className="notice success" role="status" style={{ marginBottom: 16 }}>
+          Password reset. The faculty member must change it at next sign-in.
+        </div>
+      )}
 
       <div className="profile-grid">
         <div className="card">
@@ -482,6 +502,15 @@ function FacultyDetail({ id, onBack }: { id: string; onBack: () => void }) {
           )}
         </div>
       </div>
+      {faculty.user && (
+        <AdminPasswordResetDialog
+          open={passwordResetOpen}
+          userId={faculty.user.id}
+          username={faculty.user.username}
+          onClose={() => setPasswordResetOpen(false)}
+          onSuccess={() => setPasswordResetDone(true)}
+        />
+      )}
     </>
   );
 }

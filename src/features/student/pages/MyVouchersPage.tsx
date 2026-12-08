@@ -26,6 +26,9 @@ const typeLabel = (v: StudentVoucherListItem) =>
     ? `Installment${v.installmentSequence != null ? ` #${v.installmentSequence}` : ""}`
     : "Full fee";
 
+const openPrint = (id: string) =>
+  window.open(myVoucherPrintUrl(id), "_blank", "noopener");
+
 function VoucherDetails({ id, onSelect }: { id: string; onSelect: (id: string) => void }) {
   const { data, isLoading, isError } = useStudentVoucher(id);
 
@@ -33,50 +36,64 @@ function VoucherDetails({ id, onSelect }: { id: string; onSelect: (id: string) =
   if (isError || !data) return <div className="today">Could not load this voucher.</div>;
 
   return (
-    <table className="table">
-      <tbody>
-        <tr><td>Voucher number</td><td>{data.voucherNo}</td></tr>
-        <tr><td>Type</td><td>{typeLabel(data)}</td></tr>
-        <tr><td>Session</td><td>{data.sessionName ?? "—"}</td></tr>
-        <tr><td>Semester</td><td>{data.semesterNumber ?? "—"}</td></tr>
-        <tr><td>Amount due</td><td className="amount">{money(data.amountDue)}</td></tr>
-        {Number(data.fineAmount) > 0 && (
-          <tr><td>Fine</td><td className="amount">{money(data.fineAmount)}</td></tr>
-        )}
-        <tr><td><strong>Total</strong></td><td className="amount"><strong>{money(data.totalAmount)}</strong></td></tr>
-        <tr><td>Due date</td><td>{d10(data.dueDate)}</td></tr>
-        <tr><td>Status</td><td>{STATUS_META[data.status]?.label ?? data.status}{data.payable ? " · payable" : ""}</td></tr>
-        <tr><td>Generated on</td><td>{d10(data.generatedAt)}</td></tr>
-        {data.reissuedFrom && (
-          <tr>
-            <td>Reissued from</td>
-            <td>
-              <button type="button" className="btn secondary" onClick={() => onSelect(data.reissuedFrom!.id)}>
-                {data.reissuedFrom.voucherNo}
-              </button>
-            </td>
-          </tr>
-        )}
-        {data.reissuedTo.length > 0 && (
-          <tr>
-            <td>Reissued as</td>
-            <td>
-              {data.reissuedTo.map((r) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  className="btn secondary"
-                  style={{ marginRight: 6 }}
-                  onClick={() => onSelect(r.id)}
-                >
-                  {r.voucherNo}
+    <>
+      <table className="table">
+        <tbody>
+          <tr><td>Voucher number</td><td>{data.voucherNo}</td></tr>
+          <tr><td>Type</td><td>{typeLabel(data)}</td></tr>
+          <tr><td>Session</td><td>{data.sessionName ?? "—"}</td></tr>
+          <tr><td>Semester</td><td>{data.semesterNumber ?? "—"}</td></tr>
+          <tr><td>Amount due</td><td className="amount">{money(data.amountDue)}</td></tr>
+          {Number(data.fineAmount) > 0 && (
+            <tr><td>Fine</td><td className="amount">{money(data.fineAmount)}</td></tr>
+          )}
+          <tr><td><strong>Total</strong></td><td className="amount"><strong>{money(data.totalAmount)}</strong></td></tr>
+          <tr><td>Due date</td><td>{d10(data.dueDate)}</td></tr>
+          <tr><td>Status</td><td>{STATUS_META[data.status]?.label ?? data.status}{data.payable ? " · payable" : ""}</td></tr>
+          <tr><td>Generated on</td><td>{d10(data.generatedAt)}</td></tr>
+          {data.reissuedFrom && (
+            <tr>
+              <td>Reissued from</td>
+              <td>
+                <button type="button" className="btn secondary" onClick={() => onSelect(data.reissuedFrom!.id)}>
+                  {data.reissuedFrom.voucherNo}
                 </button>
-              ))}
-            </td>
-          </tr>
+              </td>
+            </tr>
+          )}
+          {data.reissuedTo.length > 0 && (
+            <tr>
+              <td>Reissued as</td>
+              <td>
+                {data.reissuedTo.map((r) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    className="btn secondary"
+                    style={{ marginRight: 6 }}
+                    onClick={() => onSelect(r.id)}
+                  >
+                    {r.voucherNo}
+                  </button>
+                ))}
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+
+      <div style={{ marginTop: 12 }}>
+        {data.payable ? (
+          <button type="button" className="btn" onClick={() => openPrint(data.id)}>
+            Download challan
+          </button>
+        ) : (
+          <span className="today">
+            This challan cannot be downloaded because it is no longer active.
+          </span>
         )}
-      </tbody>
-    </table>
+      </div>
+    </>
   );
 }
 
@@ -85,9 +102,6 @@ function MyVouchersPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const rows = data ?? [];
 
-  const openPrint = (id: string) =>
-    window.open(myVoucherPrintUrl(id), "_blank", "noopener");
-
   return (
     <>
       <div className="topbar">
@@ -95,7 +109,7 @@ function MyVouchersPage() {
           <h1>Fee Vouchers</h1>
           <div className="today">
             Every challan issued to you, including expired and reissued ones.
-            Only a voucher marked Valid can be paid.
+            Only a voucher marked Valid can be paid or downloaded.
           </div>
         </div>
       </div>
@@ -172,9 +186,11 @@ function MyVouchersPage() {
                           >
                             Details
                           </button>
-                          <button type="button" className="btn secondary" onClick={() => openPrint(v.id)}>
-                            Download
-                          </button>
+                          {v.payable && (
+                            <button type="button" className="btn secondary" onClick={() => openPrint(v.id)}>
+                              Download
+                            </button>
+                          )}
                         </td>
                       </tr>
                     );

@@ -156,7 +156,10 @@ const LoginPage = () => {
           {/* Error Message */}
           {loginError && (
             <Typography color="error" variant="body2" sx={{ mt: -1 }}>
-              Invalid username or password
+              {loginError?.response?.data?.message ===
+              "Invalid username or password"
+                ? "Invalid username or password"
+                : "Something went wrong. Please try again later."}
             </Typography>
           )}
 

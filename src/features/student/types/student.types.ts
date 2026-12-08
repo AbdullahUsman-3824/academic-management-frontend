@@ -60,9 +60,31 @@ export interface StudentMarksParams {
   category?: string;
 }
 
+/** GET /students/me/results — finalized results only, grouped per semester */
+export interface StudentResultCourse {
+  enrollmentId: string;
+  courseCode: string;
+  courseName: string;
+  creditHours: number;
+  result: "PASS" | "FAIL";
+  finalizedAt: string | null;
+}
+
+export interface StudentSemesterResult {
+  semesterNumber: number;
+  sessionName: string;
+  finalizedAt: string | null;
+  courses: StudentResultCourse[];
+  summary: {
+    totalCourses: number;
+    passed: number;
+    failed: number;
+    creditHours: number;
+  };
+}
+
 /** GET /students/me/profile */
-export interface StudentProfile {
-  id: string;
+export interface StudentProfile {  id: string;
   stdRegNumber: string;
   fullName: string;
   email: string | null;

@@ -10,6 +10,13 @@ export interface User {
   username: string;
   portal: string; // "ADMIN" | "FACULTY" | "STUDENT" | "FINANCE"
   permissions: string[];
+  mustChangePassword: boolean;
+}
+
+export interface UpdatePasswordRequest {
+  newPassword: string;
+  currentPassword?: string;
+  targetUserId?: string;
 }
 
 export interface LoginResponse {
@@ -30,4 +37,8 @@ export const logout = async (): Promise<void> => {
 export const getMe = async (): Promise<User> => {
   const response = await apiClient.get<User>("/auth/me");
   return response.data;
+};
+
+export const updatePassword = async (data: UpdatePasswordRequest): Promise<void> => {
+  await apiClient.post('/auth/update-password', data);
 };

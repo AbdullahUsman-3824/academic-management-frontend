@@ -11,6 +11,7 @@ import {
 } from "../../hooks/useUserQueries";
 import { MIN_PASSWORD_LENGTH } from "../../types/user.types";
 import type { AdminUser } from "../../types/user.types";
+import AdminPasswordResetDialog from "../../components/users/AdminPasswordResetDialog";
 
 const FINANCE_ROLE_NAME = "finance";
 
@@ -48,6 +49,8 @@ function UserManagementPage() {
   const [confirmUser, setConfirmUser] = useState<AdminUser | null>(null);
   const [deleteError, setDeleteError] = useState("");
   const [deletedName, setDeletedName] = useState("");
+  const [resetUser, setResetUser] = useState<AdminUser | null>(null);
+  const [resetName, setResetName] = useState("");
 
   const financeRole = useMemo(
     () =>
@@ -167,8 +170,8 @@ function UserManagementPage() {
         <div>
           <h1>Finance Users</h1>
           <div className="today">
-            Create and remove logins for the finance portal. The finance role is
-            assigned automatically.
+            Create finance logins, reset passwords, and remove accounts. The
+            finance role is assigned automatically.
           </div>
         </div>
         <button
@@ -267,7 +270,7 @@ function UserManagementPage() {
                   <th>Status</th>
                   <th className="col-hide-sm">Last login</th>
                   <th className="col-hide-sm">Created</th>
-                  <th></th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -300,7 +303,15 @@ function UserManagementPage() {
                       </td>
                       <td className="subj-sub col-hide-sm">{formatDate(u.lastLoginAt)}</td>
                       <td className="subj-sub col-hide-sm">{formatDate(u.createdAt)}</td>
-                      <td style={{ textAlign: "right" }}>
+                      <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                        <button
+                          type="button"
+                          className="btn secondary"
+                          style={{ padding: "4px 10px", fontSize: 12, marginRight: 6 }}
+                          onClick={() => setResetUser(u)}
+                        >
+                          Reset Password
+                        </button>
                         <button
                           type="button"
                           className="btn danger"
@@ -321,6 +332,16 @@ function UserManagementPage() {
           </div>
         )}
       </div>
+
+      {resetUser && (
+        <AdminPasswordResetDialog
+          open={!!resetUser}
+          userId={resetUser.id}
+          username={resetUser.username}
+          onClose={() => setResetUser(null)}
+          onSuccess={() => setResetName(resetUser.username)}
+        />
+      )}
 
       {/* ── Create finance user (modal) ────────────────────── */}
       {createDialogOpen && (
@@ -470,6 +491,14 @@ function UserManagementPage() {
         open={copyHint}
         autoHideDuration={1800}
         message="Credentials copied to clipboard"
+        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+      />
+
+      <Snackbar
+        open={!!resetName}
+        autoHideDuration={3500}
+        onClose={() => setResetName("")}
+        message={`Password reset for "${resetName}". The user must change it at next sign-in.`}
         anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
       />
 

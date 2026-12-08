@@ -690,6 +690,41 @@
   gap: 20px;
   align-items: start;
 }
+.student-portal .profile-security-card {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  margin-top: 20px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--green-800);
+  border-radius: 8px;
+  background: linear-gradient(110deg, #fff 0%, #f5f9f6 100%);
+  box-shadow: 0 4px 14px rgba(20, 48, 36, 0.05);
+}
+.student-portal .profile-security-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--green-100);
+  color: var(--green-900);
+}
+.student-portal .profile-security-icon svg { font-size: 21px; }
+.student-portal .profile-security-copy h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+.student-portal .profile-security-copy p {
+  margin: 4px 0 0;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+}
+.student-portal .profile-security-action { justify-self: end; }
 .student-portal .profile-fields { padding: 4px 0; }
 .student-portal .profile-field {
   display: grid;
@@ -713,6 +748,22 @@
   margin-top: 20px;
   font-size: 12px;
   color: var(--ink-faint);
+}
+
+@media (max-width: 600px) {
+  .student-portal .profile-security-card {
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 12px;
+    padding: 15px;
+  }
+  .student-portal .profile-security-icon {
+    width: 38px;
+    height: 38px;
+  }
+  .student-portal .profile-security-action {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
 }
 
 /* ---------- Placeholder (unstyled pages) ---------- */

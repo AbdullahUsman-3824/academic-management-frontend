@@ -4,6 +4,7 @@ import {
   login,
   getMe,
   logout as logoutApi,
+  updatePassword as updatePasswordApi,
   LoginRequest,
   User,
 } from "../api/auth";
@@ -63,6 +64,14 @@ export const useAuth = () => {
     },
   });
 
+  const updatePasswordMutation = useMutation({
+    mutationFn: updatePasswordApi,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+      if (user) dispatch(setUser({ ...user, mustChangePassword: false }));
+    },
+  });
+
   return {
     // Login
     login: loginMutation.mutate,
@@ -81,5 +90,9 @@ export const useAuth = () => {
     logout: logoutMutation.mutate,
     logoutAsync: logoutMutation.mutateAsync,
     isLoggingOut: logoutMutation.isPending,
+    updatePassword: updatePasswordMutation.mutate,
+    updatePasswordAsync: updatePasswordMutation.mutateAsync,
+    isUpdatingPassword: updatePasswordMutation.isPending,
+    updatePasswordError: updatePasswordMutation.error,
   };
 };

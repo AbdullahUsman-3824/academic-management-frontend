@@ -289,6 +289,64 @@
 
 .admin-portal .card-body { padding: 16px 18px; }
 
+.admin-portal .password-reset-dialog {
+  width: min(460px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+}
+.admin-portal .password-reset-dialog .card-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 16px 18px;
+  border-top: 1px solid var(--line);
+}
+.admin-portal .password-reset-description {
+  margin: 0 0 12px;
+  line-height: 1.5;
+}
+.admin-portal .password-wrap {
+  position: relative;
+  display: block;
+}
+.admin-portal .password-reset-input {
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  padding-right: 44px;
+}
+.admin-portal .icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 25px;
+  line-height: 1;
+  cursor: pointer;
+}
+.admin-portal .icon-btn:hover:not(:disabled) { background: var(--green-100); }
+.admin-portal .icon-btn:focus-visible {
+  outline: 2px solid #9dc8b1;
+  outline-offset: 2px;
+}
+.admin-portal .icon-btn:disabled { cursor: not-allowed; opacity: 0.55; }
+.admin-portal .password-visibility-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.admin-portal .password-reset-error { margin: 12px 0 0; }
+
 /* ---------- KPI stat cards row ---------- */
 .admin-portal .kpi-grid {
   display: grid;
@@ -326,6 +384,7 @@
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 }
+
 
 /* ---------- Tables ---------- */
 .admin-portal table {

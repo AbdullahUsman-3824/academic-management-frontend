@@ -9,6 +9,7 @@ import { StudentDetails } from "../../components/student/StudentDetails";
 import { extractErrorMessage, toLabel } from "../../helpers/student.helpers";
 import { STATUS_CLASS } from "../../types/student.types";
 import { adminPaths } from "../../data/navData";
+import AdminPasswordResetDialog from "../../components/users/AdminPasswordResetDialog";
 
 function ViewStudentPage() {
   const navigate = useNavigate();
@@ -16,6 +17,7 @@ function ViewStudentPage() {
 
   const { data: student, isLoading } = useStudent(id ?? null);
   const statusMutation = useUpdateStudentStatus();
+  const [passwordResetOpen, setPasswordResetOpen] = useState(false);
 
   const [statusDraft, setStatusDraft] = useState<StudentStatus>("active");
   const [feedback, setFeedback] = useState<{
@@ -95,6 +97,13 @@ function ViewStudentPage() {
           <button
             type="button"
             className="btn secondary"
+            onClick={() => setPasswordResetOpen(true)}
+          >
+            Reset Password
+          </button>
+          <button
+            type="button"
+            className="btn secondary"
             onClick={() => navigate(adminPaths.studentEdit(student.id))}
           >
             Edit Profile
@@ -115,6 +124,19 @@ function ViewStudentPage() {
       )}
 
       <StudentDetails student={student} />
+
+      <AdminPasswordResetDialog
+        open={passwordResetOpen}
+        userId={student.userId}
+        username={student.username}
+        onClose={() => setPasswordResetOpen(false)}
+        onSuccess={() =>
+          setFeedback({
+            type: "success",
+            message: "Password reset. The student must change it at next sign-in.",
+          })
+        }
+      />
 
       <div className="card">
         <div className="card-head">

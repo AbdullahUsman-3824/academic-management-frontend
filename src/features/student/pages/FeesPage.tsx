@@ -85,7 +85,7 @@ function FeesPage() {
         </div>
       </div>
 
-      {/* Latest challan — expired ones stay visible and downloadable. */}
+      {/* Latest challan — expired ones stay visible (status only, not downloadable). */}
       {voucher.isLoading && <div className="empty-note">Loading challan…</div>}
       {active && (
         <div
@@ -109,18 +109,20 @@ function FeesPage() {
                 </div>
                 <div className="today">Due date {d10(active.dueDate)}</div>
               </div>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => window.open(myVoucherPrintUrl(active.id), "_blank")}
-              >
-                Print / Download challan
-              </button>
+              {active.state === "ACTIVE" && (
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => window.open(myVoucherPrintUrl(active.id), "_blank")}
+                >
+                  Print / Download challan
+                </button>
+              )}
             </div>
             {active.state === "EXPIRED" && (
               <p style={{ marginTop: 10, marginBottom: 0, color: "#b91c1c" }}>
                 {active.message ??
-                  "This challan has expired and can no longer be paid. You can still download it for your records. Please contact the Finance office to get a new challan with the late fine."}
+                  "This challan has expired and can no longer be downloaded. Please contact the Finance office to get a new challan with the late fine."}
               </p>
             )}
           </div>

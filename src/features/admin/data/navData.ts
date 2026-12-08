@@ -41,16 +41,16 @@ export const adminNavSections: AdminNavSection[] = [
   {
     label: "Management",
     items: [
-      { label: "Academic Management", path: adminPaths.academics },
-      { label: "Course Management", path: adminPaths.courses },
-      { label: "Finance Management", path: adminPaths.finance },
+      { label: "Academic", path: adminPaths.academics },
+      { label: "Course", path: adminPaths.courses },
+      { label: "Finance", path: adminPaths.finance },
     ],
   },
   {
     label: "People",
     items: [
-      { label: "Student Management", path: adminPaths.students },
-      { label: "Faculty Management", path: adminPaths.faculty },
+      { label: "Student", path: adminPaths.students },
+      { label: "Faculty", path: adminPaths.faculty },
       { label: "Finance", path: adminPaths.users },
     ],
   },

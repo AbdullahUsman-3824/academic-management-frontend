@@ -37,6 +37,7 @@ export interface AdminStudentDetail extends AdminStudentListItem {
   guardianRelation: string | null;
   guardianPhone: string | null;
   guardianCnic: string | null;
+  userId: string;
   username: string;
   accountStatus: string;
   lastLoginAt: string | null;

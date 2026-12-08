@@ -1,4 +1,8 @@
+import { useState } from "react";
 import { useStudentProfile } from "../hooks/useStudentQueries";
+import LockOutlined from "@mui/icons-material/LockOutlined";
+import { Alert } from "@mui/material";
+import PasswordChangeDialog from "../../common/PasswordChangeDialog";
 import {
   capitalize,
   formatDate,
@@ -16,6 +20,8 @@ const dash = (v?: string | number | null) =>
   v === null || v === undefined || v === "" ? "—" : String(v);
 
 function ProfilePage() {
+  const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
+  const [passwordUpdated, setPasswordUpdated] = useState(false);
   const { data: p, isLoading, isError, error } = useStudentProfile();
 
   if (isLoading) {
@@ -153,6 +159,33 @@ function ProfilePage() {
           </div>
         ))}
       </div>
+
+      {passwordUpdated && (
+        <Alert severity="success" sx={{ mt: 2 }}>
+          Your password has been updated.
+        </Alert>
+      )}
+      <section className="profile-security-card">
+        <div className="profile-security-icon" aria-hidden="true">
+          <LockOutlined />
+        </div>
+        <div className="profile-security-copy">
+          <h2>Password &amp; security</h2>
+          <p>Update your sign-in password to keep your account secure.</p>
+        </div>
+        <button
+          type="button"
+          className="btn profile-security-action"
+          onClick={() => setPasswordDialogOpen(true)}
+        >
+          Change password
+        </button>
+      </section>
+      <PasswordChangeDialog
+        open={passwordDialogOpen}
+        onClose={() => setPasswordDialogOpen(false)}
+        onSuccess={() => setPasswordUpdated(true)}
+      />
 
       <p className="profile-note">
         To update your personal or contact information, contact the Registrar's

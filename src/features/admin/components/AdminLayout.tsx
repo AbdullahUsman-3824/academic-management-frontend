@@ -120,7 +120,7 @@ function AdminLayout() {
       <div className="spacer" />
 
       {/* Admin identity chip */}
-      {user && (
+      {/* {user && (
         <div
           style={{
             padding: "10px",
@@ -143,7 +143,7 @@ function AdminLayout() {
             Administrator
           </div>
         </div>
-      )}
+      )} */}
 
       <button
         type="button"
