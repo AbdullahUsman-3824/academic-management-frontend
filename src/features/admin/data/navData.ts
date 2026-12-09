@@ -15,6 +15,8 @@ export const adminPaths = {
   students: "/students",
   studentNew: "/students/new",
   studentView: (id: string) => `/students/${id}`,
+  studentAcademicHistory: (id: string) =>
+    `/students/${id}/academic-history`,
   studentEdit: (id: string) => `/students/${id}/edit`,
   faculty: "/faculty",
   users: "/users",

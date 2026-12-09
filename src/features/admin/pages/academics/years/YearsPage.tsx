@@ -63,7 +63,7 @@ export default function YearsPage() {
         </div>
       )}
 
-      {isLoading && <LoadingSpinner label="Loading academic years…" />}
+      {isLoading && <LoadingSpinner />}
 
       {!isLoading && !isError && (
         <div className="table-scroll">

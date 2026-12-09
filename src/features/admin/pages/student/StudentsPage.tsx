@@ -34,6 +34,7 @@ function StudentsPage() {
   const [lastClickedIndex, setLastClickedIndex] = useState<number | null>(null);
   const [moveModalOpen, setMoveModalOpen] = useState(false);
   const [moveTargetSectionId, setMoveTargetSectionId] = useState("");
+  const [moveReason, setMoveReason] = useState("");
 
   const [bulkFile, setBulkFile] = useState<File | null>(null);
   const [bulkDryRun, setBulkDryRun] = useState(true);
@@ -170,6 +171,15 @@ function StudentsPage() {
     });
   };
 
+  // Clear the mutation's error/value so a rejected move never reappears as a
+  // stale inline error when the dialog is reopened.
+  const closeMoveModal = () => {
+    moveMutation.reset();
+    setMoveModalOpen(false);
+    setMoveTargetSectionId("");
+    setMoveReason("");
+  };
+
   const handleMoveSubmit = () => {
     if (!batchFilter || !moveTargetSectionId || selectedIds.size === 0) return;
     moveMutation.mutate(
@@ -178,23 +188,21 @@ function StudentsPage() {
         dto: {
           studentIds: Array.from(selectedIds),
           targetSectionId: moveTargetSectionId,
+          ...(moveReason.trim() ? { reason: moveReason.trim() } : {}),
         },
       },
       {
         onSuccess: (res) => {
+          const skipped = res.skippedCount
+            ? ` ${res.skippedCount} already in the target section.`
+            : "";
           setFeedback({
             type: "success",
-            message: `${res.movedCount} student(s) moved to section ${res.targetSection.name}.`,
+            message: `${res.movedCount} student(s) moved to section ${res.targetSection.name}.${skipped}`,
           });
           setSelectedIds(new Set());
-          setMoveModalOpen(false);
-          setMoveTargetSectionId("");
+          closeMoveModal();
         },
-        onError: (err) =>
-          setFeedback({
-            type: "error",
-            message: extractErrorMessage(err, "Failed to move students."),
-          }),
       },
     );
   };
@@ -346,7 +354,10 @@ function StudentsPage() {
                 type="button"
                 className="btn"
                 style={{ padding: "4px 12px", fontSize: 12 }}
-                onClick={() => setMoveModalOpen(true)}
+                onClick={() => {
+                  moveMutation.reset();
+                  setMoveModalOpen(true);
+                }}
               >
                 Move {selectedIds.size} to Section…
               </button>
@@ -467,6 +478,9 @@ function StudentsPage() {
           onToggleOne={toggleOne}
           onToggleAll={toggleAllOnPage}
           onView={(id) => navigate(adminPaths.studentView(id))}
+          onAcademicHistory={(id) =>
+            navigate(adminPaths.studentAcademicHistory(id))
+          }
         />
 
         <div
@@ -513,7 +527,7 @@ function StudentsPage() {
               <button
                 type="button"
                 className="btn secondary"
-                onClick={() => setMoveModalOpen(false)}
+                onClick={closeMoveModal}
               >
                 Cancel
               </button>
@@ -532,12 +546,24 @@ function StudentsPage() {
                       ? "Loading sections…"
                       : "Select a section"}
                   </option>
-                  {moveSections.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
+                  {moveSections
+                    .filter((s) => s.isActive !== false)
+                    .map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
                 </select>
+              </label>
+              <label className="field-label" style={{ marginTop: 12 }}>
+                Reason (optional)
+                <input
+                  className="field-control"
+                  value={moveReason}
+                  onChange={(e) => setMoveReason(e.target.value)}
+                  maxLength={500}
+                  placeholder="e.g. balancing section strength"
+                />
               </label>
               <p
                 style={{
@@ -546,13 +572,16 @@ function StudentsPage() {
                   marginTop: 6,
                 }}
               >
-                Note: there's no "Auto" option here — the backend requires an
-                explicit target section for bulk moves.
+                The transfer moves the students' current enrollments to the
+                target section's allocations. It is blocked once marks exist,
+                results are finalized, or registration is finalized.
               </p>
               {moveMutation.isError && (
                 <p style={{ color: "crimson", fontSize: 12.5, marginTop: 8 }}>
-                  {(moveMutation.error as Error)?.message ??
-                    "Failed to move students."}
+                  {extractErrorMessage(
+                    moveMutation.error,
+                    "Failed to move students.",
+                  )}
                 </p>
               )}
               <button

@@ -11,6 +11,7 @@ interface StudentTableProps {
   onToggleOne: (id: string, index: number, shiftKey: boolean) => void;
   onToggleAll: () => void;
   onView: (id: string) => void;
+  onAcademicHistory: (id: string) => void;
 }
 
 const EMPTY = "—";
@@ -24,6 +25,7 @@ export function StudentTable({
   onToggleOne,
   onToggleAll,
   onView,
+  onAcademicHistory,
 }: StudentTableProps) {
   const colSpan = selectMode ? 11 : 10;
   const messageCell = (text: string) => (
@@ -135,14 +137,27 @@ export function StudentTable({
                   {formatDate(student.admissionDate)}
                 </td>
                 <td>
-                  <button
-                    type="button"
-                    className="btn secondary"
-                    style={{ padding: "4px 10px", fontSize: 12 }}
-                    onClick={() => onView(student.id)}
+                  <div
+                    className="inline-actions"
+                    style={{ flexWrap: "nowrap" }}
                   >
-                    View
-                  </button>
+                    <button
+                      type="button"
+                      className="btn secondary"
+                      style={{ padding: "4px 10px", fontSize: 12 }}
+                      onClick={() => onView(student.id)}
+                    >
+                      View Profile
+                    </button>
+                    <button
+                      type="button"
+                      className="btn secondary"
+                      style={{ padding: "4px 10px", fontSize: 12 }}
+                      onClick={() => onAcademicHistory(student.id)}
+                    >
+                      Academic History
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}

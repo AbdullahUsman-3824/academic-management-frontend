@@ -1,134 +1,214 @@
-import {
-  institutionKPIs,
-  dashboardStats,
-  recentAdminActivity,
-  semesters,
-} from '../data/mockAdmin'
+import { Link } from "react-router-dom";
+import { useAdminDashboard } from "../hooks/useAcademicQueries";
+import { adminPaths } from "../data/navData";
 
-const currentSemester = semesters.find((s) => s.isCurrent)
+const number = new Intl.NumberFormat();
+const shortDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
 function DashboardPage() {
+  const query = useAdminDashboard();
+  const data = query.data;
+
+  if (query.isLoading) {
+    return (
+      <section className="admin-state" role="status" aria-live="polite">
+        <span className="admin-state__eyebrow">Institute overview</span>
+        <h1>Loading institute data</h1>
+        <p>Current population, academic activity, and finalized results are being retrieved.</p>
+      </section>
+    );
+  }
+
+  if (query.isError || !data) {
+    return (
+      <section className="admin-state admin-state--error" role="alert">
+        <span className="admin-state__eyebrow">Institute overview</span>
+        <h1>Dashboard data is unavailable</h1>
+        <p>{query.error instanceof Error ? query.error.message : "The dashboard could not retrieve current institute data."}</p>
+        <button type="button" className="btn" onClick={() => void query.refetch()}>
+          Try again
+        </button>
+      </section>
+    );
+  }
+
+  const maxSemesterCount = Math.max(
+    0,
+    ...data.academics.studentsBySemester.map((item) => item.activeStudentRecords),
+  );
+  const updatedAt = new Intl.DateTimeFormat(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(data.generatedAt));
+
   return (
-    <>
-      <div className="topbar">
+    <main className="admin-dashboard">
+      <header className="admin-header">
         <div>
-          <h1>Dashboard</h1>
-          <div className="today">
-            {currentSemester?.label ?? 'No active semester'} &nbsp;·&nbsp;
-            {institutionKPIs.currentSession}
-          </div>
+          <span className="admin-state__eyebrow">Institute overview</span>
+          <h1>Admin dashboard</h1>
+          <p>
+            {data.academics.activeSession
+              ? `Academic year ${data.academics.activeSession.academicYear}`
+              : "No active academic session"}
+            <span className="admin-header__dot" aria-hidden="true">·</span>
+            {data.academics.activeSession?.name ?? "No session selected"}
+          </p>
         </div>
-        <div className="topbar-right">
-          <span className="tag">{institutionKPIs.currentSemester}</span>
-        </div>
-      </div>
+        <div className="admin-header__updated">Updated {updatedAt}</div>
+      </header>
 
-      {/* KPI cards */}
-      <div className="kpi-grid">
-        {dashboardStats.map((kpi) => (
-          <div className="kpi-card" key={kpi.label}>
-            <div className="kpi-label">{kpi.label}</div>
-            <div className="kpi-value">{kpi.value}</div>
+      <section className="admin-kpis" aria-label="Institutional indicators">
+        <article className="admin-kpi admin-kpi--students">
+          <span className="admin-kpi__label">Active students</span>
+          <strong>{number.format(data.students.active)}</strong>
+          <span className="admin-kpi__detail">
+            {number.format(data.students.total)} total · {number.format(data.students.inactive)} inactive · {number.format(data.students.graduated)} graduated
+          </span>
+        </article>
+        <article className="admin-kpi">
+          <span className="admin-kpi__label">Active faculty</span>
+          <strong>{number.format(data.faculty.active)}</strong>
+          <span className="admin-kpi__detail">of {number.format(data.faculty.total)} faculty records</span>
+        </article>
+        <article className="admin-kpi">
+          <span className="admin-kpi__label">Active batches</span>
+          <strong>{number.format(data.academics.activeBatches.length)}</strong>
+          <span className="admin-kpi__detail">{number.format(data.academics.activeSections)} active sections</span>
+        </article>
+        <article className="admin-kpi">
+          <span className="admin-kpi__label">Ongoing semesters</span>
+          <strong>{number.format(data.academics.ongoingSemesters)}</strong>
+          <span className="admin-kpi__detail">Across active batches</span>
+        </article>
+      </section>
+
+      <section className="admin-grid">
+        <article className="admin-panel admin-panel--wide">
+          <div className="admin-panel__heading">
+            <div>
+              <span className="admin-panel__eyebrow">Student progression</span>
+              <h2>Active student records by semester</h2>
+            </div>
+            <Link to={adminPaths.students}>Student overview <span aria-hidden="true">↗</span></Link>
           </div>
-        ))}
-      </div>
+          {data.academics.studentsBySemester.length === 0 ? (
+            <p className="admin-empty">There are no active student records in the active academic sessions.</p>
+          ) : (
+            <div className="admin-bars">
+              {data.academics.studentsBySemester.map((item) => (
+                <div className="admin-bar-row" key={item.semesterNumber}>
+                  <span>Semester {item.semesterNumber}</span>
+                  <div className="admin-bar-track" aria-hidden="true">
+                    <span style={{ width: `${maxSemesterCount ? (item.activeStudentRecords / maxSemesterCount) * 100 : 0}%` }} />
+                  </div>
+                  <strong>{number.format(item.activeStudentRecords)}</strong>
+                </div>
+              ))}
+              <p className="admin-chart-note">Counts reflect active academic records in active sessions; a record is counted once per session.</p>
+            </div>
+          )}
+        </article>
 
-      <div className="layout">
-        <div className="col-main">
-          {/* Fee collection summary */}
-          <div className="card">
-            <div className="card-head">
-              <h2>Fee Collection — Current Semester</h2>
-              <span className="meta">{institutionKPIs.currentSemester}</span>
+        <article className="admin-panel">
+          <div className="admin-panel__heading">
+            <div>
+              <span className="admin-panel__eyebrow">Academic performance</span>
+              <h2>Finalized results</h2>
             </div>
-            <div className="card-body">
-              <div className="stats">
-                <div className="stat">
-                  <div className="num">{institutionKPIs.feeCollectedThisSemester}</div>
-                  <div className="lbl">Collected</div>
-                </div>
-                <div className="stat">
-                  <div className="num">{institutionKPIs.feePendingThisSemester}</div>
-                  <div className="lbl">Pending</div>
-                </div>
-                <div className="stat">
-                  <div className="num">{institutionKPIs.feeCollectionRate}</div>
-                  <div className="lbl">Collection rate</div>
-                </div>
-              </div>
-            </div>
+            <Link to={`${adminPaths.courses}?tab=results`}>Results <span aria-hidden="true">↗</span></Link>
           </div>
+          <p className="admin-panel__context">Completed academic sessions</p>
+          <div className="admin-result-counts">
+            <div><strong>{number.format(data.results.pass)}</strong><span>PASS</span></div>
+            <div><strong>{number.format(data.results.fail)}</strong><span>FAIL</span></div>
+          </div>
+          <p className="admin-chart-note">Only finalized PASS/FAIL results are included.</p>
+        </article>
 
-          {/* Recent activity */}
-          <div className="card">
-            <div className="card-head">
-              <h2>Recent Activity</h2>
-              <span className="meta">Last 7 days</span>
+        <article className="admin-panel">
+          <div className="admin-panel__heading">
+            <div>
+              <span className="admin-panel__eyebrow">Academic context</span>
+              <h2>Current academic session</h2>
             </div>
-            <div className="card-body" style={{ paddingTop: 4, paddingBottom: 4 }}>
-              <ul className="activity-list">
-                {recentAdminActivity.map((item) => (
-                  <li key={item.action + item.date}>
-                    <div>
-                      <div className="activity-action">{item.action}</div>
-                      <div className="activity-detail">{item.detail}</div>
-                    </div>
-                    <div className="activity-date">{item.date}</div>
+            <Link to={adminPaths.academicsSessions}>View sessions <span aria-hidden="true">↗</span></Link>
+          </div>
+          {data.academics.activeSession ? (
+            <div className="admin-current-session">
+              <strong>{data.academics.activeSession.name}</strong>
+              <span>Academic year {data.academics.activeSession.academicYear}</span>
+              <small>
+                {shortDate.format(new Date(data.academics.activeSession.startDate))}
+                {" – "}
+                {shortDate.format(new Date(data.academics.activeSession.endDate))}
+              </small>
+            </div>
+          ) : (
+            <p className="admin-empty">No academic session is currently active.</p>
+          )}
+          <div className="admin-batches-heading">
+            <strong>Active batches</strong>
+            <Link to={adminPaths.academicsBatches}>View all</Link>
+          </div>
+          {data.academics.activeBatches.length === 0 ? (
+            <p className="admin-empty">No batches are currently active.</p>
+          ) : (
+            <ul className="admin-batch-list">
+              {data.academics.activeBatches.slice(0, 5).map((batch) => (
+                <li key={batch.id}>
+                  <span>
+                    <strong>{batch.name}</strong>
+                    <small>
+                      {batch.currentSemester === null
+                        ? "Semester not assigned"
+                        : `Semester ${batch.currentSemester}`}
+                    </small>
+                  </span>
+                  <span className="admin-batch-list__counts">
+                    {number.format(batch.activeStudents)} students
+                    <small>{number.format(batch.activeSections)} sections</small>
+                  </span>
+                </li>
+              ))}
+              {data.academics.activeBatches.length > 5 && (
+                <li className="admin-batch-list__more">
+                  {number.format(data.academics.activeBatches.length - 5)} more active batches
+                </li>
+              )}
+            </ul>
+          )}
+        </article>
+
+        <article className={`admin-panel admin-attention${data.results.pendingFinalization ? " admin-attention--pending" : ""}`}>
+          <div className="admin-panel__heading">
+            <div>
+              <span className="admin-panel__eyebrow">Requires attention</span>
+              <h2>Result finalization</h2>
+            </div>
+            <span className="admin-attention__count">{number.format(data.results.pendingFinalization)}</span>
+          </div>
+          {data.results.sessionsWithPendingResults.length === 0 ? (
+            <p className="admin-empty">No pending results for completed sessions.</p>
+          ) : (
+            <>
+              <ul className="admin-pending-list">
+                {data.results.sessionsWithPendingResults.map((session) => (
+                  <li key={session.id}>
+                    <span>{session.name}</span>
+                    <strong>{number.format(session.pendingCount)} pending</strong>
                   </li>
                 ))}
               </ul>
-            </div>
-          </div>
-        </div>
-
-        <div className="col-side">
-          {/* Session overview */}
-          <div className="card">
-            <div className="card-head">
-              <h2>Session Overview</h2>
-            </div>
-            <div className="profile-fields">
-              {[
-                { label: 'Academic Session', value: institutionKPIs.currentSession },
-                { label: 'Current Semester', value: institutionKPIs.currentSemester },
-                { label: 'Total Sections',   value: String(institutionKPIs.totalSections) },
-                { label: 'Total Courses',    value: String(institutionKPIs.totalCourses) },
-              ].map((f) => (
-                <div className="profile-field" key={f.label}>
-                  <div className="profile-field__label">{f.label}</div>
-                  <div className="profile-field__value">{f.value}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Active semester quick info */}
-          {currentSemester && (
-            <div className="card">
-              <div className="card-head">
-                <h2>Active Semester</h2>
-                <span className="status active">Active</span>
-              </div>
-              <div className="profile-fields">
-                {[
-                  { label: 'Semester',   value: currentSemester.label },
-                  { label: 'Session',    value: currentSemester.session },
-                  { label: 'Start Date', value: currentSemester.startDate },
-                  { label: 'End Date',   value: currentSemester.endDate },
-                  { label: 'Sections',   value: String(currentSemester.sections) },
-                ].map((f) => (
-                  <div className="profile-field" key={f.label}>
-                    <div className="profile-field__label">{f.label}</div>
-                    <div className="profile-field__value">{f.value}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
+              <Link className="admin-action-link" to={`${adminPaths.courses}?tab=results`}>
+                Review pending results <span aria-hidden="true">→</span>
+              </Link>
+            </>
           )}
-        </div>
-      </div>
-    </>
-  )
+        </article>
+      </section>
+    </main>
+  );
 }
 
-export default DashboardPage
+export default DashboardPage;

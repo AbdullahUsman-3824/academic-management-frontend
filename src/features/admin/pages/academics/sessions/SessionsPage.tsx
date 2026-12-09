@@ -230,8 +230,9 @@ export default function AcademicsSessionsPage() {
                 // Complete only when active
                 const showComplete = s.status === AcademicSessionStatus.ACTIVE;
 
-                // Progression only for active sessions that haven't run it yet
-                const showProgress = showComplete && !s.progressed;
+                // Progression targets the active session and may be re-run
+                // after late result finalization.
+                const showProgress = showComplete;
 
                 return (
                   <tr key={s.id}>

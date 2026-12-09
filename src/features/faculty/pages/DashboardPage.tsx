@@ -9,8 +9,12 @@ import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 
 function DashboardPage() {
   const navigate = useNavigate()
-  const { data: faculty, isLoading: loadingProfile } = useFacultyProfile()
-  const { data: teachingLoad, isLoading: loadingTeachingLoad } = useFacultyTeachingLoad()
+  const profileQuery = useFacultyProfile()
+  const teachingLoadQuery = useFacultyTeachingLoad()
+  const faculty = profileQuery.data
+  const teachingLoad = teachingLoadQuery.data
+  const loadingProfile = profileQuery.isLoading
+  const loadingTeachingLoad = teachingLoadQuery.isLoading
 
   const isLoading = loadingProfile || loadingTeachingLoad
 
@@ -18,6 +22,28 @@ function DashboardPage() {
     return (
       <div style={{ padding: 40, textAlign: 'center', color: 'var(--ink-faint)' }}>
         Loading...
+      </div>
+    )
+  }
+
+  if (profileQuery.isError || teachingLoadQuery.isError) {
+    return (
+      <div role="alert" className="notice error" style={{ padding: 24 }}>
+        <strong>Could not load your faculty dashboard.</strong>
+        <p style={{ margin: "8px 0 14px" }}>
+          {profileQuery.error instanceof Error
+            ? profileQuery.error.message
+            : teachingLoadQuery.error instanceof Error
+              ? teachingLoadQuery.error.message
+              : "Check your connection or access, then try again."}
+        </p>
+        <button
+          type="button"
+          className="btn secondary"
+          onClick={() => void Promise.all([profileQuery.refetch(), teachingLoadQuery.refetch()])}
+        >
+          Try again
+        </button>
       </div>
     )
   }

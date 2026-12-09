@@ -6,6 +6,7 @@ import {
   batchesApi,
   sectionsApi,
   progressionApi,
+  adminDashboardApi,
 } from "../api/academics.api";
 import type {
   AcademicYearStatus,
@@ -22,6 +23,7 @@ import type {
 
 export const academicKeys = {
   all: ["academics"] as const,
+  adminDashboard: () => ["admin-dashboard"] as const,
   overview: () => [...academicKeys.all, "overview"] as const,
   years: (status?: string) => [...academicKeys.all, "years", status] as const,
   sessions: (params?: { status?: string; academicYearId?: string }) =>
@@ -33,6 +35,13 @@ export const academicKeys = {
   progressionPreview: (academicSessionId?: string) =>
     [...academicKeys.all, "progression-preview", academicSessionId] as const,
 };
+
+export function useAdminDashboard() {
+  return useQuery({
+    queryKey: academicKeys.adminDashboard(),
+    queryFn: adminDashboardApi.overview,
+  });
+}
 
 // ── Overview / Setup ──────────────────────────────────────────────────────────
 
@@ -228,6 +237,36 @@ export function useDeleteSection() {
   });
 }
 
+export function useDeactivateSection() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      batchId,
+      sectionId,
+    }: {
+      batchId: string;
+      sectionId: string;
+    }) => sectionsApi.deactivate(batchId, sectionId),
+    onSuccess: (_d, vars) =>
+      qc.invalidateQueries({ queryKey: academicKeys.sections(vars.batchId) }),
+  });
+}
+
+export function useReactivateSection() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      batchId,
+      sectionId,
+    }: {
+      batchId: string;
+      sectionId: string;
+    }) => sectionsApi.reactivate(batchId, sectionId),
+    onSuccess: (_d, vars) =>
+      qc.invalidateQueries({ queryKey: academicKeys.sections(vars.batchId) }),
+  });
+}
+
 export function useMoveStudentsSection() {
   const qc = useQueryClient();
   return useMutation({
@@ -240,6 +279,8 @@ export function useMoveStudentsSection() {
     }) => sectionsApi.moveStudents(batchId, dto),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["students"] });
+      qc.invalidateQueries({ queryKey: academicKeys.all });
+      qc.invalidateQueries({ queryKey: ["enrollment-sections"] });
     },
   });
 }

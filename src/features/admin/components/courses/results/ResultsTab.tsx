@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useAcademicSessions } from "../../../hooks/useAcademicQueries";
+import { AcademicSessionStatus } from "../../../types/academics.types";
 import BulkResultEntryPanel from "./BulkResultEntryPanel";
 import ResultPreviewPanel from "./ResultPreviewPanel";
 import ResultHistoryPanel from "./ResultHistoryPanel";
@@ -6,10 +8,35 @@ import ResultHistoryPanel from "./ResultHistoryPanel";
 /**
  * Top-level "Results" tab: Bulk Entry and Preview & Finalize live on one page
  * (entry first, preview below). History is opened from a button in a modal.
+ * A session selector scopes entry/preview so results can still be processed
+ * after the teaching session has been completed.
  */
 export default function ResultsTab() {
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [academicSessionId, setAcademicSessionId] = useState("");
   const previewRef = useRef<HTMLElement>(null);
+
+  const sessionsQuery = useAcademicSessions();
+  // Only active and completed sessions accept result work.
+  const sessions = useMemo(
+    () =>
+      (sessionsQuery.data ?? []).filter(
+        (s) =>
+          s.status === AcademicSessionStatus.ACTIVE ||
+          s.status === AcademicSessionStatus.COMPLETED,
+      ),
+    [sessionsQuery.data],
+  );
+  const selectedSession = sessions.find((s) => s.id === academicSessionId);
+
+  // Default to the active session once the list arrives.
+  useEffect(() => {
+    if (academicSessionId || sessions.length === 0) return;
+    const active = sessions.find(
+      (s) => s.status === AcademicSessionStatus.ACTIVE,
+    );
+    if (active) setAcademicSessionId(active.id);
+  }, [sessions, academicSessionId]);
 
   const goToPreview = () =>
     previewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -24,7 +51,7 @@ export default function ResultsTab() {
     return () => window.removeEventListener("keydown", onKey);
   }, [historyOpen]);
 
-    return (
+  return (
     <>
       <div
         style={{
@@ -38,7 +65,7 @@ export default function ResultsTab() {
           style={{
             display: "flex",
             justifyContent: "space-between",
-            alignItems: "center",
+            alignItems: "flex-end",
             gap: 12,
             flexWrap: "wrap",
           }}
@@ -47,17 +74,53 @@ export default function ResultsTab() {
             Upload results in bulk, review and finalize them below, or browse
             finalized results.
           </span>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => setHistoryOpen(true)}
-          >
-            History
-          </button>
+          <div style={{ display: "flex", alignItems: "flex-end", gap: 10 }}>
+            <label className="result-filter">
+              <span>Academic Session</span>
+              <select
+                className="select"
+                value={academicSessionId}
+                onChange={(e) => setAcademicSessionId(e.target.value)}
+                disabled={sessionsQuery.isLoading || sessions.length === 0}
+                aria-busy={sessionsQuery.isLoading}
+              >
+                <option value="" disabled>
+                  {sessionsQuery.isLoading
+                    ? "Loading sessions…"
+                    : sessions.length === 0
+                      ? "No active or completed sessions"
+                      : "Select session"}
+                </option>
+                {sessions.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} ({s.status})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => setHistoryOpen(true)}
+            >
+              History
+            </button>
+          </div>
         </div>
 
+        {selectedSession?.status === AcademicSessionStatus.COMPLETED && (
+          <div className="notice" role="status">
+            This session is completed. Result entry and finalization remain
+            available; teaching is over but result processing is not.
+          </div>
+        )}
+
         <section className="card">
-          <BulkResultEntryPanel onGoToPreview={goToPreview} />
+          <BulkResultEntryPanel
+            academicSessionId={academicSessionId}
+            academicSessionName={selectedSession?.name ?? null}
+            onGoToPreview={goToPreview}
+          />
         </section>
 
         <section className="card" ref={previewRef} style={{ scrollMarginTop: 12 }}>
@@ -69,7 +132,7 @@ export default function ResultsTab() {
               </span>
             </div>
           </div>
-          <ResultPreviewPanel />
+          <ResultPreviewPanel academicSessionId={academicSessionId} />
         </section>
       </div>
 

@@ -21,12 +21,16 @@ const SUMMARY_FIELDS: ReadonlyArray<
 ];
 
 export default function BulkResultEntryPanel({
+  academicSessionId,
+  academicSessionName,
   onGoToPreview,
 }: {
+  academicSessionId: string;
+  academicSessionName: string | null;
   onGoToPreview: () => void;
 }) {
-  const download = useDownloadResultWorkbook();
-  const upload = useImportResultWorkbook();
+  const download = useDownloadResultWorkbook(academicSessionId || undefined);
+  const upload = useImportResultWorkbook(academicSessionId || undefined);
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
@@ -52,6 +56,7 @@ export default function BulkResultEntryPanel({
   };
 
   const handleDownload = () => {
+    if (!academicSessionId) return;
     setRequestError(null);
     download.mutate(undefined, {
       onError: (err) =>
@@ -61,7 +66,7 @@ export default function BulkResultEntryPanel({
 
   const handleUpload = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!file || upload.isPending) return; // guards against double-submit
+    if (!file || upload.isPending || !academicSessionId) return; // guards against double-submit
     setRequestError(null);
     setSummary(null);
     upload.mutate(file, {
@@ -83,6 +88,9 @@ export default function BulkResultEntryPanel({
         <div>
           <h2>Bulk Result Entry</h2>
           <span className="meta">
+            {academicSessionName
+              ? `Session: ${academicSessionName}. `
+              : "Select an academic session above. "}
             Download the workbook, fill in PASS / FAIL in the result column, then
             upload it back. One worksheet per batch; finalized cells are locked.
           </span>
@@ -91,7 +99,7 @@ export default function BulkResultEntryPanel({
           type="button"
           className="btn secondary"
           onClick={handleDownload}
-          disabled={download.isPending}
+          disabled={download.isPending || !academicSessionId}
           aria-busy={download.isPending}
         >
           {download.isPending ? "Downloading…" : "Download Excel"}
@@ -117,7 +125,7 @@ export default function BulkResultEntryPanel({
             <button
               type="submit"
               className="btn"
-              disabled={!file || upload.isPending}
+              disabled={!file || upload.isPending || !academicSessionId}
               aria-busy={upload.isPending}
             >
               {upload.isPending ? "Uploading…" : "Upload Results"}

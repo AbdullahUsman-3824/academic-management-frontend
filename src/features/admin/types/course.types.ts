@@ -206,14 +206,6 @@ export interface SectionAllocationHistoryResponse {
   }[];
 }
 
-export interface MockCourse {
-  id: string;
-  code: string;
-  name: string;
-  description: string;
-  creditHours: number;
-}
-
 export interface FacultyOption {
   id: string;
   name: string;

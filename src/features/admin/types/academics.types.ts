@@ -142,12 +142,24 @@ export interface MoveStudentsSectionDto {
 // Real routes: GET /academics/progression/preview, POST /academics/progression/implement
 // This IS the full backend surface. There is no check/start/with-record/etc.
 
+export type ProgressionOutcome =
+  | "PROMOTE"
+  | "REPEAT"
+  | "GRADUATE"
+  | "INELIGIBLE";
+
 export interface ProgressionStudentPreview {
   studentId: string;
   regNumber: string;
   fullName: string;
   currentSectionId: string | null;
   currentSectionName: string | null;
+  /** Planned default section for the new record (admin can override). */
+  targetSectionId: string | null;
+  outcome: ProgressionOutcome;
+  failedCourses: Array<{ courseId: string; code: string; name: string }>;
+  pendingResults: number;
+  reason?: string;
 }
 
 export interface ProgressionTransitionPreview {
@@ -163,10 +175,16 @@ export interface ProgressionTransitionPreview {
   students: ProgressionStudentPreview[];
 }
 
+export interface ProgressionSectionOption {
+  id: string;
+  name: string;
+}
+
 export interface ProgressionBatchPreview {
   batchId: string;
   batchName: string;
   totalStudents: number;
+  sections: ProgressionSectionOption[];
   transitions: ProgressionTransitionPreview[];
 }
 
@@ -175,6 +193,9 @@ export interface ProgressionPreviewResponse {
   academicSessionName: string;
   totalStudents: number;
   totalBatches: number;
+  graduateCount: number;
+  ineligibleCount: number;
+  repeatCount: number;
   batches: ProgressionBatchPreview[];
 }
 
@@ -189,16 +210,37 @@ export interface ProgressionExcludedGroup {
   toSemester: number;
 }
 
+export interface ProgressionSectionAssignment {
+  studentId: string;
+  targetSectionId: string;
+}
+
 export interface ImplementProgressionDto {
   academicSessionId: string;
   adjustments?: ProgressionAdjustment[];
   excludedStudentIds?: string[];
   excludedGroups?: ProgressionExcludedGroup[];
+  sectionAssignments?: ProgressionSectionAssignment[];
+}
+
+export interface ProgressionIneligibleStudent {
+  studentId: string;
+  regNumber: string;
+  fullName: string;
+  reason: string;
 }
 
 export interface ImplementProgressionResponse {
   message: string;
+  academicSessionId: string;
   createdCount: number;
   skippedCount: number;
-  academicSessionId: string;
+  graduatedCount: number;
+  repeatedCount: number;
+  ineligibleCount: number;
+  ineligible: ProgressionIneligibleStudent[];
+  enrollmentsCreated: number;
+  retakeEnrollmentsCreated: number;
+  batchCompleted: Array<{ id: string; name: string }>;
+  warnings: string[];
 }

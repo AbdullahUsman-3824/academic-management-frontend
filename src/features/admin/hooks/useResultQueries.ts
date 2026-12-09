@@ -4,26 +4,31 @@ import type { FinalizeBatchPayload } from "../types/result.types";
 
 export const resultKeys = {
   all: ["results"] as const,
-  eligibleBatches: () => [...resultKeys.all, "eligible-batches"] as const,
-  preview: (batchId: string) => [...resultKeys.all, "preview", batchId] as const,
+  eligibleBatches: (sessionId?: string) =>
+    [...resultKeys.all, "eligible-batches", sessionId ?? "default"] as const,
+  preview: (batchId: string, sessionId?: string) =>
+    [...resultKeys.all, "preview", sessionId ?? "default", batchId] as const,
   historyAll: () => [...resultKeys.all, "history"] as const,
   history: (batchId: string, sessionId: string) =>
     [...resultKeys.all, "history", batchId, sessionId] as const,
 };
 
 /** Batches currently eligible for result preview / finalization. */
-export function useEligibleBatches() {
+export function useEligibleBatches(academicSessionId?: string) {
   return useQuery({
-    queryKey: resultKeys.eligibleBatches(),
-    queryFn: resultsApi.getEligibleBatches,
+    queryKey: resultKeys.eligibleBatches(academicSessionId),
+    queryFn: () => resultsApi.getEligibleBatches(academicSessionId),
   });
 }
 
 /** Read-only preview of the selected batch (refetched when the batch changes). */
-export function useBatchPreview(batchId: string | null) {
+export function useBatchPreview(
+  batchId: string | null,
+  academicSessionId?: string,
+) {
   return useQuery({
-    queryKey: resultKeys.preview(batchId ?? ""),
-    queryFn: () => resultsApi.getBatchPreview(batchId!),
+    queryKey: resultKeys.preview(batchId ?? "", academicSessionId),
+    queryFn: () => resultsApi.getBatchPreview(batchId!, academicSessionId),
     enabled: !!batchId,
   });
 }
@@ -44,19 +49,19 @@ export function useFinalizeBatch() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (payload: FinalizeBatchPayload) => resultsApi.finalizeBatch(payload),
-    onSuccess: (_data, { batchId }) => {
-      // The batch is finalized: it must leave the eligible list and can no
-      // longer be previewed. Its results now live in History.
-      qc.removeQueries({ queryKey: resultKeys.preview(batchId) });
-      qc.invalidateQueries({ queryKey: resultKeys.eligibleBatches() });
+    onSuccess: () => {
+      // The finalized batch leaves the eligible list, so its preview cannot be
+      // selected anymore; its results now live in History.
+      qc.invalidateQueries({ queryKey: [...resultKeys.all, "eligible-batches"] });
+      qc.invalidateQueries({ queryKey: [...resultKeys.all, "preview"] });
       qc.invalidateQueries({ queryKey: resultKeys.historyAll() });
     },
   });
 }
 
-export function useDownloadResultWorkbook() {
+export function useDownloadResultWorkbook(academicSessionId?: string) {
   return useMutation({
-    mutationFn: () => resultsApi.downloadWorkbook(),
+    mutationFn: () => resultsApi.downloadWorkbook(academicSessionId),
     onSuccess: (blob) => {
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
@@ -68,13 +73,14 @@ export function useDownloadResultWorkbook() {
   });
 }
 
-export function useImportResultWorkbook() {
+export function useImportResultWorkbook(academicSessionId?: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (file: File) => resultsApi.importWorkbook(file),
+    mutationFn: (file: File) =>
+      resultsApi.importWorkbook(file, academicSessionId),
     // Imported drafts change eligible-batch counts and previews.
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: resultKeys.eligibleBatches() });
+      qc.invalidateQueries({ queryKey: [...resultKeys.all, "eligible-batches"] });
       qc.invalidateQueries({ queryKey: [...resultKeys.all, "preview"] });
     },
   });

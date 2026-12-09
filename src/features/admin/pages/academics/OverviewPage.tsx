@@ -12,7 +12,7 @@ export default function OverviewPage() {
   // const progression = useProgressionCheck()
 
   if (overview.isLoading) {
-    return <LoadingSpinner label="Loading academic overview…" />;
+    return <LoadingSpinner />;
   }
 
   if (overview.isError) {

@@ -4,6 +4,7 @@ import DashboardPage from "./pages/DashboardPage";
 import StudentsPage from "./pages/student/StudentsPage";
 import CreateStudentPage from "./pages/student/CreateStudentPage";
 import ViewStudentPage from "./pages/student/ViewStudentPage";
+import StudentAcademicHistoryPage from "./pages/student/StudentAcademicHistoryPage";
 import EditStudentPage from "./pages/student/EditStudentPage";
 import FacultyManagementPage from "./pages/FacultyManagementPage";
 import AcademicsLayout from "./pages/academics/AcademicsLayout";
@@ -47,6 +48,10 @@ export const adminRoutes = {
     { path: "students", element: <StudentsPage /> },
     { path: "students/new", element: <CreateStudentPage /> },
     { path: "students/:id", element: <ViewStudentPage /> },
+    {
+      path: "students/:id/academic-history",
+      element: <StudentAcademicHistoryPage />,
+    },
     { path: "students/:id/edit", element: <EditStudentPage /> },
     { path: "faculty", element: <FacultyManagementPage /> },
     { path: "users", element: <UserManagementPage /> },

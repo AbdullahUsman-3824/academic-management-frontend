@@ -56,7 +56,13 @@ function DashboardPage() {
           <div className="card">
             <div className="card-head">
               <h2>Enrolled Subjects</h2>
-              <span className="meta">{courses.length} subjects</span>
+              <span className="meta">
+                {dashboard.isSuccess
+                  ? `${courses.length} subjects`
+                  : dashboard.isError
+                    ? "Unavailable"
+                    : "Loading…"}
+              </span>
             </div>
             {dashboard.isLoading ? (
               <div className="card-body page-placeholder__todo">Loading…</div>

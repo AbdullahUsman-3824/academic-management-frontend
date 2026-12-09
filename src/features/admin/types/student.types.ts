@@ -25,6 +25,60 @@ export interface AdminStudentListResponse {
   meta: StudentListMeta;
 }
 
+// ── Academic history (admin) ──────────────────────────────
+export type EnrollmentStatus =
+  | "ENROLLED"
+  | "DROPPED"
+  | "COMPLETED"
+  | "FAILED"
+  | "REAPPEAR";
+
+export type AcademicRecordStatus =
+  | "ENROLLED"
+  | "PROMOTED"
+  | "REPEATED"
+  | "ON_PROBATION"
+  | "SUSPENDED"
+  | "GRADUATED"
+  | "DROPPED_OUT";
+
+export interface AcademicHistoryCourse {
+  enrollmentId: string;
+  courseCode: string;
+  courseName: string;
+  attemptNumber: number;
+  enrollmentStatus: EnrollmentStatus;
+  result: "PASS" | "FAIL" | null;
+  resultStatus: "DRAFT" | "FINALIZED" | null;
+}
+
+export interface AcademicHistorySemester {
+  academicRecordId: string;
+  academicSession: string;
+  semesterNumber: number;
+  section: string;
+  recordStatus: AcademicRecordStatus;
+  courses: AcademicHistoryCourse[];
+  summary: {
+    totalCourses: number;
+    completed: number;
+    failed: number;
+    reappeared: number;
+    dropped: number;
+    inProgress: number;
+  };
+}
+
+export interface AdminStudentAcademicHistory {
+  student: {
+    id: string;
+    stdRegNumber: string;
+    fullName: string;
+    batchName: string | null;
+  };
+  semesters: AcademicHistorySemester[];
+}
+
 // ── Detail (full) ─────────────────────────────────────────
 export interface AdminStudentDetail extends AdminStudentListItem {
   gender: Gender | null;

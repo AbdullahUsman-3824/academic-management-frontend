@@ -6,6 +6,89 @@
   min-height: 100vh;
 }
 
+/* Admin's institutional overview */
+.admin-portal .admin-dashboard { display: grid; gap: 18px; }
+.admin-portal .admin-header {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 16px;
+  padding: 8px 2px 4px;
+}
+.admin-portal .admin-header h1 { margin: 3px 0 5px; font-size: clamp(24px, 3vw, 32px); letter-spacing: -.035em; }
+.admin-portal .admin-header p { margin: 0; color: var(--ink-soft); }
+.admin-portal .admin-state__eyebrow,
+.admin-portal .admin-panel__eyebrow {
+  color: var(--green-800); font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+}
+.admin-portal .admin-header__dot { padding: 0 9px; color: var(--green-700); }
+.admin-portal .admin-header__updated { color: var(--ink-soft); font-size: 12px; white-space: nowrap; }
+.admin-portal .admin-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.admin-portal .admin-kpi {
+  min-width: 0; padding: 18px 19px 16px; background: #fff; border: 1px solid var(--line);
+  border-radius: 10px; box-shadow: 0 3px 12px rgba(16, 45, 34, .035);
+}
+.admin-portal .admin-kpi--students { border-top: 3px solid var(--green-700); padding-top: 16px; }
+.admin-portal .admin-kpi__label { display: block; color: var(--ink-soft); font-size: 12px; font-weight: 650; }
+.admin-portal .admin-kpi strong { display: block; margin: 8px 0 5px; color: var(--ink); font-size: 30px; line-height: 1; letter-spacing: -.04em; }
+.admin-portal .admin-kpi__detail { display: block; color: var(--ink-soft); font-size: 11px; }
+.admin-portal .admin-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(280px, .8fr); gap: 14px; }
+.admin-portal .admin-panel {
+  min-width: 0; padding: 18px 20px; background: #fff; border: 1px solid var(--line);
+  border-radius: 10px; box-shadow: 0 3px 12px rgba(16, 45, 34, .035);
+}
+.admin-portal .admin-panel--wide { min-height: 230px; }
+.admin-portal .admin-panel__heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.admin-portal .admin-panel__heading h2 { margin: 3px 0 0; font-size: 16px; letter-spacing: -.015em; }
+.admin-portal .admin-panel__heading > a { color: var(--green-800); font-size: 11px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.admin-portal .admin-panel__heading > a:hover,.admin-portal .admin-action-link:hover { text-decoration: underline; }
+.admin-portal .admin-panel__context { margin: 8px 0 0; color: var(--ink-soft); font-size: 11px; }
+.admin-portal .admin-bars { display: grid; gap: 13px; margin-top: 24px; }
+.admin-portal .admin-bar-row { display: grid; grid-template-columns: 94px minmax(30px, 1fr) 44px; align-items: center; gap: 12px; font-size: 12px; }
+.admin-portal .admin-bar-row > span:first-child { color: var(--ink-soft); }
+.admin-portal .admin-bar-row strong { text-align: right; font-size: 12px; }
+.admin-portal .admin-bar-track { height: 9px; overflow: hidden; background: #edf2ef; border-radius: 8px; }
+.admin-portal .admin-bar-track span { display: block; height: 100%; min-width: 2px; background: linear-gradient(90deg, #1b7658, #62a681); border-radius: inherit; }
+.admin-portal .admin-chart-note { margin: 14px 0 0; color: var(--ink-soft); font-size: 10px; line-height: 1.45; }
+.admin-portal .admin-result-counts { display: flex; gap: 12px; margin-top: 18px; }
+.admin-portal .admin-result-counts > div { display: grid; flex: 1; gap: 2px; padding: 12px; background: #f4f7f5; border-radius: 7px; }
+.admin-portal .admin-result-counts strong { font-size: 25px; line-height: 1.1; }
+.admin-portal .admin-result-counts span { color: var(--ink-soft); font-size: 10px; font-weight: 800; letter-spacing: .1em; }
+.admin-portal .admin-pending-list,.admin-portal .admin-batch-list { display: grid; gap: 0; margin: 14px 0 0; padding: 0; list-style: none; }
+.admin-portal .admin-pending-list span { font-size: 12px; }
+.admin-portal .admin-current-session { display: grid; gap: 3px; margin-top: 14px; padding: 12px; background: #f4f7f5; border-radius: 7px; }
+.admin-portal .admin-current-session strong { font-size: 14px; }
+.admin-portal .admin-current-session span { color: var(--ink-soft); font-size: 11px; }
+.admin-portal .admin-current-session small { color: var(--ink-soft); font-size: 10px; }
+.admin-portal .admin-batches-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 17px; padding-top: 13px; border-top: 1px solid #edf0ee; }
+.admin-portal .admin-batches-heading strong { font-size: 12px; }
+.admin-portal .admin-batches-heading a { color: var(--green-800); font-size: 10px; font-weight: 700; text-decoration: none; }
+.admin-portal .admin-batch-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid #edf0ee; }
+.admin-portal .admin-batch-list li > span:first-child { display: grid; gap: 2px; }
+.admin-portal .admin-batch-list strong,.admin-portal .admin-pending-list span { font-size: 12px; }
+.admin-portal .admin-batch-list small { color: var(--ink-soft); font-size: 10px; }
+.admin-portal .admin-batch-list__counts { display: grid; gap: 2px; color: var(--ink-soft); font-size: 10px; text-align: right; white-space: nowrap; }
+.admin-portal .admin-batch-list__more { color: var(--ink-soft); font-size: 10px; }
+.admin-portal .admin-attention--pending { border-color: #ead9b3; background: #fffdf8; }
+.admin-portal .admin-attention__count { min-width: 36px; padding: 6px 10px; color: #805818; background: #f6edda; border-radius: 20px; text-align: center; font-size: 13px; font-weight: 800; }
+.admin-portal .admin-pending-list { gap: 9px; }
+.admin-portal .admin-pending-list li { display: flex; justify-content: space-between; gap: 10px; }
+.admin-portal .admin-pending-list strong { color: #805818; font-size: 11px; white-space: nowrap; }
+.admin-portal .admin-action-link { display: inline-block; margin-top: 16px; color: #805818; font-size: 11px; font-weight: 750; text-decoration: none; }
+.admin-portal .admin-empty { margin: 20px 0 3px; color: var(--ink-soft); font-size: 12px; }
+.admin-portal .admin-state { max-width: 680px; padding: 30px; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+.admin-portal .admin-state h1 { margin: 5px 0; font-size: 23px; }
+.admin-portal .admin-state p { color: var(--ink-soft); }
+.admin-portal .admin-state--error { border-color: #e8c6c6; }
+@media (max-width: 960px) {
+  .admin-portal .admin-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-portal .admin-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .admin-portal .admin-header { align-items: flex-start; flex-direction: column; }
+  .admin-portal .admin-kpi { padding: 15px; }
+  .admin-portal .admin-kpi strong { font-size: 26px; }
+  .admin-portal .admin-panel { padding: 16px; }
+  .admin-portal .admin-bar-row { grid-template-columns: 80px minmax(20px, 1fr) 36px; gap: 8px; }
+}
+
 /*
  * MUI dialogs render into a portal at document.body, outside the .admin-portal
  * shell, so their tables/notices lose the scoped styling above. Wrapping a

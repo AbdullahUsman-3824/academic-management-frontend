@@ -66,6 +66,8 @@ export interface ResultChange {
 export interface FinalizeBatchPayload {
   batchId: string;
   changes: ResultChange[];
+  /** Results work for any active/completed session, not just the active one. */
+  academicSessionId?: string;
 }
 
 export interface FinalizeBatchData {

@@ -36,21 +36,31 @@ async function rethrowBlobError(error: unknown): Promise<never> {
 }
 
 export const resultsApi = {
-  getEligibleBatches: () =>
+  getEligibleBatches: (academicSessionId?: string) =>
     apiClient
-      .get<ApiEnvelope<EligibleBatchesData>>("/results/eligible-batches")
-      .then((r) => r.data.data),
-
-  getBatchPreview: (batchId: string) =>
-    apiClient
-      .get<ApiEnvelope<BatchPreviewData>>(`/results/batches/${batchId}/preview`)
-      .then((r) => r.data.data),
-
-  finalizeBatch: ({ batchId, changes }: FinalizeBatchPayload) =>
-    apiClient
-      .post<ApiEnvelope<FinalizeBatchData>>(`/results/batch/${batchId}/finalize`, {
-        changes,
+      .get<ApiEnvelope<EligibleBatchesData>>("/results/eligible-batches", {
+        params: academicSessionId ? { academicSessionId } : undefined,
       })
+      .then((r) => r.data.data),
+
+  getBatchPreview: (batchId: string, academicSessionId?: string) =>
+    apiClient
+      .get<ApiEnvelope<BatchPreviewData>>(`/results/batches/${batchId}/preview`, {
+        params: academicSessionId ? { academicSessionId } : undefined,
+      })
+      .then((r) => r.data.data),
+
+  finalizeBatch: ({
+    batchId,
+    changes,
+    academicSessionId,
+  }: FinalizeBatchPayload) =>
+    apiClient
+      .post<ApiEnvelope<FinalizeBatchData>>(
+        `/results/batch/${batchId}/finalize`,
+        { changes },
+        { params: academicSessionId ? { academicSessionId } : undefined },
+      )
       .then((r) => r.data.data),
 
   getBatchHistory: (batchId: string, academicSessionId: string) =>
@@ -60,10 +70,11 @@ export const resultsApi = {
       })
       .then((r) => r.data.data),
 
-  downloadWorkbook: async (): Promise<Blob> => {
+  downloadWorkbook: async (academicSessionId?: string): Promise<Blob> => {
     try {
       const { data } = await apiClient.get<Blob>("/results/bulk-entry", {
         responseType: "blob",
+        params: academicSessionId ? { academicSessionId } : undefined,
       });
       return data;
     } catch (error) {
@@ -71,14 +82,20 @@ export const resultsApi = {
     }
   },
 
-  importWorkbook: async (file: File): Promise<BulkImportSummary> => {
+  importWorkbook: async (
+    file: File,
+    academicSessionId?: string,
+  ): Promise<BulkImportSummary> => {
     const form = new FormData();
     form.append("file", file); // field name must be "file"
     try {
       const { data } = await apiClient.post<ApiEnvelope<BulkImportSummary>>(
         "/results/bulk-entry",
         form,
-        { headers: { "Content-Type": "multipart/form-data" } },
+        {
+          headers: { "Content-Type": "multipart/form-data" },
+          params: academicSessionId ? { academicSessionId } : undefined,
+        },
       );
       return data.data;
     } catch (error) {

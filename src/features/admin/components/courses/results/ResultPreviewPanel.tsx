@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   useBatchPreview,
   useEligibleBatches,
@@ -6,13 +6,18 @@ import {
 } from "../../../hooks/useResultQueries";
 import { getResultErrorMessage } from "../../../helpers/result.helpers";
 import type { ResultChange, ResultValue } from "../../../types/result.types";
+import ConfirmationDialog from "../../../../../components/modals/ConfirmationDialog";
 import FinalizeDialog from "./FinalizeDialog";
 import ResultErrorBlock from "./ResultErrorBlock";
 import ResultNotice, { type NoticeState } from "./ResultNotice";
 import StudentResultsTable, { type ResultTableRow } from "./StudentResultsTable";
 
-export default function ResultPreviewPanel() {
-  const eligible = useEligibleBatches();
+export default function ResultPreviewPanel({
+  academicSessionId,
+}: {
+  academicSessionId: string;
+}) {
+  const eligible = useEligibleBatches(academicSessionId || undefined);
   const finalize = useFinalizeBatch();
 
   const [pick, setPick] = useState("");
@@ -20,6 +25,7 @@ export default function ResultPreviewPanel() {
   // from the server value are kept, so this is exactly the "changes" payload.
   const [edits, setEdits] = useState<Record<string, ResultValue>>({});
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [pendingBatch, setPendingBatch] = useState<string | null>(null);
   const [notice, setNotice] = useState<NoticeState | null>(null);
   const [finalizeError, setFinalizeError] = useState<string | null>(null);
   const dismissNotice = useCallback(() => setNotice(null), []);
@@ -27,8 +33,16 @@ export default function ResultPreviewPanel() {
   const batches = eligible.data?.batches ?? [];
   // Only batches returned by the API are selectable; a stale pick is ignored.
   const batchId = batches.some((b) => b.id === pick) ? pick : "";
-  const preview = useBatchPreview(batchId || null);
+  const preview = useBatchPreview(batchId || null, academicSessionId || undefined);
   const data = preview.data;
+
+  // Switching session invalidates the previous batch pick and every edit.
+  useEffect(() => {
+    setPick("");
+    setEdits({});
+    setFinalizeError(null);
+    setPendingBatch(null);
+  }, [academicSessionId]);
 
   const original = useMemo(() => {
     const map = new Map<string, ResultValue | null>();
@@ -86,16 +100,18 @@ export default function ResultPreviewPanel() {
     return { pass, fail, pending, entered: pass + fail };
   }, [rows]);
 
-  const handleBatchChange = (next: string) => {
-    if (
-      changes.length > 0 &&
-      !window.confirm("You have unsaved result changes. Discard them and switch batch?")
-    ) {
-      return;
-    }
+  const applyBatchChange = (next: string) => {
     setEdits({});
     setFinalizeError(null);
     setPick(next);
+  };
+
+  const handleBatchChange = (next: string) => {
+    if (changes.length > 0) {
+      setPendingBatch(next);
+      return;
+    }
+    applyBatchChange(next);
   };
 
   const handleChangeResult = (id: string, value: ResultValue) => {
@@ -112,7 +128,11 @@ export default function ResultPreviewPanel() {
     const batchName = data.batch.name;
     setFinalizeError(null);
     finalize.mutate(
-      { batchId: data.batch.id, changes },
+      {
+        batchId: data.batch.id,
+        changes,
+        academicSessionId: academicSessionId || undefined,
+      },
       {
         onSuccess: (res) => {
           setConfirmOpen(false);
@@ -167,7 +187,7 @@ export default function ResultPreviewPanel() {
           </label>
           {eligible.data?.academicSession && (
             <div className="result-filter">
-              <span>Current academic session</span>
+              <span>Academic Session</span>
               <span className="status current" style={{ alignSelf: "flex-start" }}>
                 {eligible.data.academicSession.name}
               </span>
@@ -217,7 +237,7 @@ export default function ResultPreviewPanel() {
 
       {!eligible.isLoading && !eligible.isError && batches.length === 0 && (
         <div className="card-body meta">
-          No batches are waiting for result finalization in the current session.
+          No batches are waiting for result finalization in the selected session.
         </div>
       )}
 
@@ -280,6 +300,19 @@ export default function ResultPreviewPanel() {
             submitting={finalize.isPending}
             onConfirm={handleFinalize}
             onCancel={() => setConfirmOpen(false)}
+          />
+
+          <ConfirmationDialog
+            open={pendingBatch !== null}
+            title="Discard changes?"
+            message="You have unsaved result changes. Discard them and switch batch?"
+            confirmLabel="Discard & switch"
+            onCancel={() => setPendingBatch(null)}
+            onConfirm={() => {
+              const next = pendingBatch;
+              setPendingBatch(null);
+              if (next) applyBatchChange(next);
+            }}
           />
         </>
       )}
