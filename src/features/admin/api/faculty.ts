@@ -41,7 +41,7 @@ export interface FacultyListResult {
 }
 
 export interface CreateFacultyPayload {
-  employeeNumber: string;
+  employeeNumber?: string;
   firstName: string;
   middleName?: string;
   lastName?: string;

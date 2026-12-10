@@ -10,6 +10,8 @@ import { extractErrorMessage, toLabel } from "../../helpers/student.helpers";
 import { STATUS_CLASS } from "../../types/student.types";
 import { adminPaths } from "../../data/navData";
 import AdminPasswordResetDialog from "../../components/users/AdminPasswordResetDialog";
+import { BackButton } from "../../components/BackButton";
+import { ButtonLoader, ProfileSkeleton } from "../../../../components/loading";
 
 function ViewStudentPage() {
   const navigate = useNavigate();
@@ -49,13 +51,7 @@ function ViewStudentPage() {
   };
 
   if (isLoading) {
-    return (
-      <div className="card">
-        <div className="card-body">
-          <p className="meta">Loading student…</p>
-        </div>
-      </div>
-    );
+    return <ProfileSkeleton label="Loading student" fields={8} />;
   }
 
   if (!student) {
@@ -79,13 +75,7 @@ function ViewStudentPage() {
     <>
       <div className="topbar" style={{ marginBottom: 16 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <button
-            type="button"
-            className="btn secondary"
-            onClick={() => navigate(adminPaths.students)}
-          >
-            ← Back
-          </button>
+          <BackButton onClick={() => navigate(adminPaths.students)} />
           <div>
             <h1 style={{ marginBottom: 2 }}>{student.fullName}</h1>
             <div className="today">
@@ -169,7 +159,11 @@ function ViewStudentPage() {
                 statusMutation.isPending || statusDraft === student.status
               }
             >
-              {statusMutation.isPending ? "Applying…" : "Apply Status"}
+              {statusMutation.isPending ? (
+                <ButtonLoader label="Updating status">Applying…</ButtonLoader>
+              ) : (
+                "Apply Status"
+              )}
             </button>
           </div>
         </div>

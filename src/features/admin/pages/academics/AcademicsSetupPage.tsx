@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useSetupAcademic } from "../../hooks/useAcademicQueries";
 import type { AcademicSetupPayload } from "../../types/academics.types";
 import { isValidRange, inputStyle } from "../../helpers/academic.helpers";
+import { BackButton } from "../../components/BackButton";
 
 const STEPS = ["Academic Year", "Sessions (2)", "Review"];
 
@@ -107,13 +108,7 @@ export default function AcademicsSetupPage() {
             Complete all steps to create a year, two sessions, and a batch.
           </span>
         </div>
-        <button
-          type="button"
-          className="btn secondary"
-          onClick={() => navigate("/academics")}
-        >
-          ← Back to Overview
-        </button>
+        <BackButton label="Back to Overview" onClick={() => navigate("/academics")} />
       </div>
 
       <div className="card-body">

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import AddRounded from "@mui/icons-material/AddRounded";
 import { useCourses } from "../../hooks/useCourseQueries";
 import CatalogTab from "../../components/courses/CatalogTab";
 import CourseForm from "../../components/courses/CourseForm";
@@ -77,7 +78,8 @@ export default function CoursesPage() {
             className="btn"
             onClick={() => setCourseDialog({ mode: "create" })}
           >
-            + New Course
+            <AddRounded sx={{ fontSize: 18 }} />
+            New Course
           </button>
         )}
       </div>

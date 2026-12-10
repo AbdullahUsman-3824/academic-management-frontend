@@ -1,6 +1,7 @@
 import { useState } from "react";
 import CloseRounded from "@mui/icons-material/CloseRounded";
 import { Dialog, DialogContent, DialogTitle, IconButton } from "@mui/material";
+import { ButtonLoader } from "../../../../components/loading";
 import type {
   BatchCurriculumSemester,
   Course,
@@ -432,7 +433,11 @@ export default function AddCurriculumCourseModal({
                   className="btn"
                   disabled={createCourse.isPending}
                 >
-                  {createCourse.isPending ? "Creating..." : "Create and Add"}
+                  {createCourse.isPending ? (
+                    <ButtonLoader label="Creating course">Creating…</ButtonLoader>
+                  ) : (
+                    "Create and Add"
+                  )}
                 </button>
               </div>
             </form>

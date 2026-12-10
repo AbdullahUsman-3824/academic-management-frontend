@@ -8,6 +8,7 @@ import {
 } from "@mui/material";
 import { useBatches, useSections } from "../../hooks/useAcademicQueries";
 import { useSectionAllocationHistory } from "../../hooks/useCourseQueries";
+import { Skeleton, Spinner } from "../../../../components/loading";
 import type { SectionAllocationHistoryResponse } from "../../types/course.types";
 
 type Props = {
@@ -188,7 +189,7 @@ export default function AllocationHistoryModal({ onClose }: Props) {
         )}
 
         {sectionsQuery.isLoading && batchId && (
-          <p className="meta">Loading sections...</p>
+          <Spinner size={16} caption="Loading sections..." muted />
         )}
         {!sectionsQuery.isLoading &&
           !sectionsQuery.isError &&
@@ -197,7 +198,11 @@ export default function AllocationHistoryModal({ onClose }: Props) {
             <p className="meta">No sections are available for this batch.</p>
           )}
         {historyQuery.isLoading && (
-          <p className="meta">Loading all semester allocations...</p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "8px 0" }} aria-busy="true">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <Skeleton key={index} width={index % 2 ? "58%" : "74%"} height={12} />
+            ))}
+          </div>
         )}
         {historyQuery.data &&
           historyQuery.data.history.length === 0 &&

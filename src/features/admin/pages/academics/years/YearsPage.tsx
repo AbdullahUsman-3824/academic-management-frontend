@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { AcademicYearStatus } from "../../../types/academics.types";
 import { useYears } from "../../../hooks/useAcademicQueries";
 import { StatusFilterBar } from "../../../components/StatusFilterBar";
-import { LoadingSpinner } from "../../../components/LoadingSpinner";
+import { TableSkeleton } from "../../../../../components/loading";
 import { adminPaths } from "../../../data/navData";
 import { formatDate, yearStatusClass } from "../../../helpers/academic.helpers";
 
@@ -63,7 +63,13 @@ export default function YearsPage() {
         </div>
       )}
 
-      {isLoading && <LoadingSpinner />}
+      {isLoading && (
+        <TableSkeleton
+          label="Loading academic years"
+          headers={["Year", "Start Date", "End Date", "Status", ""]}
+          rows={5}
+        />
+      )}
 
       {!isLoading && !isError && (
         <div className="table-scroll">

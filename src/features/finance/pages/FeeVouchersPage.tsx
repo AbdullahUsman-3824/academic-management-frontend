@@ -1,3 +1,4 @@
+import { formatInstitutionCurrency, formatInstitutionDate } from "../../../shared/institution/InstitutionSettingsProvider";
 import { useEffect, useState, type MouseEvent } from "react";
 import {
   Alert,
@@ -46,7 +47,7 @@ import {
 } from "../hooks/useFinanceQueries";
 import { openPrintDocument } from "../components/printDocument";
 import StatusBadge, { type BadgeTone } from "../components/StatusBadge";
-import { Skeleton, TableSkeleton } from "../../admin/components/Skeleton";
+import { ButtonLoader, Skeleton, TableSkeleton } from "../../../components/loading";
 import type { ActiveAcademicSession } from "../../../api/academics";
 import {
   vouchersApi,
@@ -59,13 +60,9 @@ import {
 
 type VoucherInfo = NonNullable<StudentFeeRecord["vouchers"]>[number];
 
-const money = (v: string | number | null | undefined) =>
-  Number(v ?? 0).toLocaleString("en-PK", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+const money = (v: string | number | null | undefined) => formatInstitutionCurrency(v);
 
-const d10 = (v?: string | null) => (v ? v.slice(0, 10) : "—");
+const d10 = (v?: string | null) => formatInstitutionDate(v);
 
 const apiErrorMessage = (e: unknown): string => {
   const err = e as {
@@ -598,7 +595,7 @@ function ReissueVoucherDialog({
       notify(
         `Reissued ${voucher.voucherNo} as ${res.voucherNo}` +
           (Number(res.fineAmount) > 0
-            ? ` · fine PKR ${money(res.fineAmount)}`
+            ? ` · fine ${money(res.fineAmount)}`
             : ""),
       );
       onClose();
@@ -633,11 +630,11 @@ function ReissueVoucherDialog({
               }}
             >
               <span>Amount due</span>
-              <b>PKR {money(preview.data.amountDue)}</b>
+              <b>{money(preview.data.amountDue)}</b>
               <span>Late fine</span>
-              <b>PKR {money(preview.data.fineAmount)}</b>
+              <b>{money(preview.data.fineAmount)}</b>
               <span>Total after reissue</span>
-              <b>PKR {money(preview.data.totalAmount)}</b>
+              <b>{money(preview.data.totalAmount)}</b>
             </Box>
           )}
 
@@ -665,7 +662,11 @@ function ReissueVoucherDialog({
           disabled={!dueDate || reissue.isPending || !preview.data}
           onClick={submit}
         >
-          {reissue.isPending ? "Reissuing…" : "Reissue voucher"}
+          {reissue.isPending ? (
+            <ButtonLoader label="Reissuing voucher">Reissuing…</ButtonLoader>
+          ) : (
+            "Reissue voucher"
+          )}
         </Button>
       </DialogActions>
     </Dialog>
@@ -730,7 +731,11 @@ function IssueVoucherDialog({
           disabled={!dueDate || issue.isPending}
           onClick={submit}
         >
-          {issue.isPending ? "Issuing…" : "Issue voucher"}
+          {issue.isPending ? (
+            <ButtonLoader label="Issuing voucher">Issuing…</ButtonLoader>
+          ) : (
+            "Issue voucher"
+          )}
         </Button>
       </DialogActions>
     </Dialog>
@@ -980,10 +985,9 @@ function ManageInstallmentsDialog({
         </DialogTitle>
         <DialogContent dividers>
           <Box sx={{ mb: 1.5, fontSize: 13 }}>
-            Payable: <b>PKR {money(record.netAmount)}</b> · Paid:{" "}
-            <b>PKR {money(record.paidAmount)}</b> · Outstanding:{" "}
+            Payable: <b>{money(record.netAmount)}</b> · Paid:{" "}
+            <b>{money(record.paidAmount)}</b> · Outstanding:{" "}
             <b>
-              PKR{" "}
               {money(
                 Number(record.netAmount) +
                   Number(record.fineAmount) -
@@ -1329,7 +1333,11 @@ function GenerateVouchersDialog({
             }
             onClick={run}
           >
-            {assign.isPending ? "Generating…" : "Generate vouchers"}
+            {assign.isPending ? (
+              <ButtonLoader label="Generating vouchers">Generating…</ButtonLoader>
+            ) : (
+              "Generate vouchers"
+            )}
           </Button>
         )}
       </DialogActions>
@@ -1481,7 +1489,7 @@ export default function FeeVouchersPage() {
     {
       label: "Students in session",
       value: summary ? String(summary.totalStudents) : "—",
-      sub: summary ? `Payable PKR ${money(summary.totalPayable)}` : "",
+      sub: summary ? `Payable ${money(summary.totalPayable)}` : "",
     },
     {
       label: "Records with a voucher",
@@ -1496,7 +1504,7 @@ export default function FeeVouchersPage() {
     {
       label: "Pending payments",
       value: summary ? String(summary.pendingPayments) : "—",
-      sub: summary ? `Outstanding PKR ${money(summary.outstanding)}` : "",
+      sub: summary ? `Outstanding ${money(summary.outstanding)}` : "",
     },
   ];
 

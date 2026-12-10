@@ -1,10 +1,11 @@
 import { useStudentActiveVoucher, useStudentFeeHistory, useStudentFeeStatus } from "../hooks/useStudentQueries";
 import { myVoucherPrintUrl } from "../api/student.api";
 import type { StudentFeeRecordItem } from "../types/student.types";
+import { formatInstitutionCurrency, formatInstitutionDate } from "../../../shared/institution/InstitutionSettingsProvider";
+import { CardSkeleton, Skeleton } from "../../../components/loading";
 
-const money = (v: string | number | null | undefined) =>
-  Number(v ?? 0).toLocaleString("en-PK");
-const d10 = (v?: string | null) => (v ? String(v).slice(0, 10) : "—");
+const money = (v: string | number | null | undefined) => formatInstitutionCurrency(v);
+const d10 = (v?: string | null) => formatInstitutionDate(v);
 
 const STATUS_LABEL: Record<string, string> = {
   PENDING: "Pending",
@@ -86,7 +87,16 @@ function FeesPage() {
       </div>
 
       {/* Latest challan — expired ones stay visible (status only, not downloadable). */}
-      {voucher.isLoading && <div className="empty-note">Loading challan…</div>}
+      {voucher.isLoading && (
+        <div className="card" style={{ marginBottom: 14 }} aria-busy="true">
+          <div className="card-body" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <Skeleton width={130} height={20} shape="pill" />
+            <Skeleton width="32%" height={16} />
+            <Skeleton width="55%" height={10} />
+            <Skeleton width="40%" height={10} />
+          </div>
+        </div>
+      )}
       {active && (
         <div
           className="card"
@@ -103,9 +113,9 @@ function FeesPage() {
                 </span>
                 <h3 style={{ margin: "8px 0 2px" }}>{active.voucherNo}</h3>
                 <div className="today">
-                  Total payable <strong>PKR {money(active.totalAmount)}</strong>
+                  Total payable <strong>{money(active.totalAmount)}</strong>
                   {active.installmentSequence != null ? ` · Installment #${active.installmentSequence}` : ""}
-                  {Number(active.fineAmount) > 0 && ` · includes fine PKR ${money(active.fineAmount)}`}
+                  {Number(active.fineAmount) > 0 && ` · includes fine ${money(active.fineAmount)}`}
                 </div>
                 <div className="today">Due date {d10(active.dueDate)}</div>
               </div>
@@ -146,16 +156,16 @@ function FeesPage() {
           <div className="card-body" style={{ display: "flex", gap: 28, flexWrap: "wrap" }}>
             <div>
               <div className="today">Total outstanding</div>
-              <strong style={{ fontSize: 20 }}>PKR {money(status.data.totals.outstanding)}</strong>
+              <strong style={{ fontSize: 20 }}>{money(status.data.totals.outstanding)}</strong>
             </div>
             <div>
               <div className="today">Total paid</div>
-              <strong style={{ fontSize: 20 }}>PKR {money(status.data.totals.paid)}</strong>
+              <strong style={{ fontSize: 20 }}>{money(status.data.totals.paid)}</strong>
             </div>
             {Number(status.data.totals.fine) > 0 && (
               <div>
                 <div className="today">Late fines</div>
-                <strong style={{ fontSize: 20 }}>PKR {money(status.data.totals.fine)}</strong>
+                <strong style={{ fontSize: 20 }}>{money(status.data.totals.fine)}</strong>
               </div>
             )}
           </div>
@@ -163,7 +173,7 @@ function FeesPage() {
       )}
 
       {/* Records */}
-      {status.isLoading && <div className="empty-note">Loading fee information…</div>}
+      {status.isLoading && <CardSkeleton count={2} label="Loading fee information" />}
       {status.data && status.data.records.length === 0 && (
         <div className="empty-note">No fee records have been assigned to you yet.</div>
       )}

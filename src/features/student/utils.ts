@@ -1,3 +1,5 @@
+import { formatInstitutionDate } from "../../shared/institution/InstitutionSettingsProvider";
+
 export function getInitials(fullName?: string | null): string {
   if (!fullName) return "";
   const parts = fullName.trim().split(/\s+/).filter(Boolean);
@@ -11,27 +13,11 @@ export function getFirstName(fullName?: string | null): string {
 }
 
 export function formatDate(value?: string | null): string {
-  if (!value) return "—";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  });
+  return formatInstitutionDate(value);
 }
 
 export function formatDateTime(value?: string | null): string {
-  if (!value) return "—";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatInstitutionDate(value, undefined, true);
 }
 
 export function capitalize(value?: string | null): string {

@@ -1,11 +1,19 @@
 import type { ReactNode } from "react";
 import { useFinanceDashboard } from "../hooks/useFinanceQueries";
-import { KpiSkeleton, TableSkeleton } from "../../admin/components/Skeleton";
+import { ButtonLoader, Skeleton, TableSkeleton } from "../../../components/loading";
+import { useInstitutionSettings, formatInstitutionDate, formatInstitutionCurrency } from "../../../shared/institution/InstitutionSettingsProvider";
 
-const money = (value: string | number | null | undefined) =>
-  Number(value ?? 0).toLocaleString("en-PK", { maximumFractionDigits: 2 });
-const date = (value?: string | null) =>
-  value ? new Date(value).toLocaleDateString("en-PK", { day: "2-digit", month: "short", year: "numeric" }) : "—";
+const date = (value?: string | null) => formatInstitutionDate(value);
+
+const COLLECTION_KPIS = ["Collected today", "Collected this month", "Outstanding fees", "Fee defaulters"];
+const PAYMENT_KPIS = [
+  "Verified transactions this month",
+  "Pending verification",
+  "Reissued vouchers",
+  "Paid fee records",
+  "Partially paid",
+  "Unpaid fee records",
+];
 
 interface ReportsPageProps {
   title?: string;
@@ -21,6 +29,16 @@ function Kpi({ label, value, hint, tone = "plain" }: { label: string; value: str
       <div className="kpi-label">{label}</div>
       <div className={`kpi-value ${tone}`}>{value}</div>
       {hint && <div className="kpi-sub">{hint}</div>}
+    </div>
+  );
+}
+
+function KpiSkeleton({ label }: { label: string }) {
+  return (
+    <div className="kpi-card" aria-hidden="true">
+      <div className="kpi-label">{label}</div>
+      <Skeleton width="62%" height={22} />
+      <Skeleton width="45%" height={10} style={{ marginTop: 7 }} />
     </div>
   );
 }
@@ -43,31 +61,52 @@ const Empty = ({ children }: { children: ReactNode }) => (
 
 export default function ReportsPage({ title = "Finance Reports", embedded = false }: ReportsPageProps) {
   const { data, isLoading, isError, isFetching, refetch } = useFinanceDashboard();
+  const institution = useInstitutionSettings();
+  const money = formatInstitutionCurrency;
+
+  const institutionDetails = [institution.address, institution.contactEmail, institution.contactPhone, institution.websiteUrl].filter(Boolean).join(" · ");
+  const refreshing = isFetching && !isLoading;
 
   const refreshButton = (
     <button className="btn secondary sm" type="button" onClick={() => void refetch()} disabled={isFetching}>
-      {isFetching ? "Refreshing…" : "Refresh"}
+      {refreshing ? <ButtonLoader label="Refreshing">Refreshing…</ButtonLoader> : "Refresh"}
     </button>
   );
 
   const body = (
     <>
       <div className="card-head" style={{ background: "#fbfbfa" }}>
-        <span className="meta">
-          {isLoading
-            ? "Loading…"
-            : embedded
-              ? "Collections, outstanding fees, payment status, and batch performance at a glance."
-              : "Live overview"}
-        </span>
+        <div>
+          <strong>{institution.name}</strong>
+          {institutionDetails && <div className="meta">{institutionDetails}</div>}
+          {isLoading ? (
+            <Skeleton width={300} height={11} style={{ marginTop: 7 }} />
+          ) : (
+            <span className="meta">
+              {embedded
+                ? "Collections, outstanding fees, payment status, and batch performance at a glance."
+                : "Live overview"}
+            </span>
+          )}
+        </div>
         {refreshButton}
       </div>
 
       <div className="card-body">
         {isLoading && (
           <div role="status" aria-busy="true" aria-label="Loading finance overview">
-            <KpiSkeleton count={4} four />
-            <KpiSkeleton count={6} />
+            <h3 className="report-section-title">Collections</h3>
+            <div className="kpi-grid kpi-grid--4">
+              {COLLECTION_KPIS.map((label) => (
+                <KpiSkeleton key={label} label={label} />
+              ))}
+            </div>
+            <h3 className="report-section-title">Payments &amp; fee status</h3>
+            <div className="kpi-grid">
+              {PAYMENT_KPIS.map((label) => (
+                <KpiSkeleton key={label} label={label} />
+              ))}
+            </div>
             <div className="report-grid">
               <section className="card report-panel">
                 <div className="card-head"><h2>Collection this month</h2></div>
@@ -95,16 +134,16 @@ export default function ReportsPage({ title = "Finance Reports", embedded = fals
           <>
             <h3 className="report-section-title">Collections</h3>
             <div className="kpi-grid kpi-grid--4">
-              <Kpi label="Collected today" value={`PKR ${money(data.collectedToday)}`} tone="ok" />
+              <Kpi label="Collected today" value={money(data.collectedToday)} tone="ok" />
               <Kpi
                 label="Collected this month"
-                value={`PKR ${money(data.collectedThisMonth)}`}
+                value={money(data.collectedThisMonth)}
                 tone="ok"
                 hint={`${data.pendingPayments.count} payment(s) awaiting verification`}
               />
               <Kpi
                 label="Outstanding fees"
-                value={`PKR ${money(data.outstanding)}`}
+                value={money(data.outstanding)}
                 tone="bad"
                 hint={`${data.totalRecords - data.paidRecords} unpaid or partially paid record(s)`}
               />
@@ -120,7 +159,7 @@ export default function ReportsPage({ title = "Finance Reports", embedded = fals
               />
               <Kpi
                 label="Pending verification"
-                value={`PKR ${money(data.pendingPayments.amount)}`}
+                value={money(data.pendingPayments.amount)}
                 hint={`${data.pendingPayments.count} payment(s)`}
               />
               <Kpi label="Reissued vouchers" value={String(data.reissuedChallans)} hint="Voucher count" />
@@ -144,7 +183,7 @@ export default function ReportsPage({ title = "Finance Reports", embedded = fals
                           <tr key={item.date}>
                             <td>{date(item.date)}</td>
                             <td>{item.count}</td>
-                            <td className="num">PKR {money(item.amount)}</td>
+                            <td className="num">{money(item.amount)}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -167,7 +206,7 @@ export default function ReportsPage({ title = "Finance Reports", embedded = fals
                           <tr key={item.method}>
                             <td className="subj-title">{item.method}</td>
                             <td>{item.count}</td>
-                            <td className="num">PKR {money(item.amount)}</td>
+                            <td className="num">{money(item.amount)}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -178,7 +217,7 @@ export default function ReportsPage({ title = "Finance Reports", embedded = fals
             </div>
 
             <div className="report-grid">
-              <Panel title="Outstanding by due date" sub={`Total PKR ${money(data.duesAging.total)}`}>
+              <Panel title="Outstanding by due date" sub={`Total ${money(data.duesAging.total)}`}>
                 <div className="table-scroll">
                   <table>
                     <thead>
@@ -189,7 +228,7 @@ export default function ReportsPage({ title = "Finance Reports", embedded = fals
                         <tr key={item.label}>
                           <td className="subj-title">{item.label}</td>
                           <td>{item.count}</td>
-                          <td className="num">PKR {money(item.amount)}</td>
+                          <td className="num">{money(item.amount)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -211,8 +250,8 @@ export default function ReportsPage({ title = "Finance Reports", embedded = fals
                           <tr key={item.batchId}>
                             <td className="subj-title">{item.batch}</td>
                             <td>{item.students}</td>
-                            <td className="num">PKR {money(item.collected)}</td>
-                            <td className="num">PKR {money(item.outstanding)}</td>
+                            <td className="num">{money(item.collected)}</td>
+                            <td className="num">{money(item.outstanding)}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -246,7 +285,7 @@ export default function ReportsPage({ title = "Finance Reports", embedded = fals
                           <td className="code">{item.voucherNo}</td>
                           <td>{date(item.expiredOn)}</td>
                           <td><span className="status overdue">{item.daysExpired}d</span></td>
-                          <td className="num">PKR {money(item.outstanding)}</td>
+                          <td className="num">{money(item.outstanding)}</td>
                         </tr>
                       ))}
                     </tbody>

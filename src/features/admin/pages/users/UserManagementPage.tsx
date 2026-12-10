@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { Snackbar } from "@mui/material";
+import AddRounded from "@mui/icons-material/AddRounded";
 import ConfirmationDialog from "../../../../components/modals/ConfirmationDialog";
-import { Skeleton, TableSkeleton } from "../../components/Skeleton";
+import { Skeleton, TableSkeleton, ButtonLoader } from "../../../../components/loading";
 
 import {
   useRoles,
@@ -12,19 +13,12 @@ import {
 import { MIN_PASSWORD_LENGTH } from "../../types/user.types";
 import type { AdminUser } from "../../types/user.types";
 import AdminPasswordResetDialog from "../../components/users/AdminPasswordResetDialog";
+import { formatInstitutionDate } from "../../../../shared/institution/InstitutionSettingsProvider";
 
 const FINANCE_ROLE_NAME = "finance";
 
 function formatDate(value?: string | null): string {
-  if (!value) return "—";
-  const d = new Date(value);
-  return Number.isNaN(d.getTime())
-    ? "—"
-    : d.toLocaleDateString(undefined, {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-      });
+  return formatInstitutionDate(value);
 }
 
 function extractErrorMessage(err: unknown, fallback: string): string {
@@ -183,7 +177,8 @@ function UserManagementPage() {
           }}
           disabled={rolesLoading || !financeRole}
         >
-          + Add Finance User
+          <AddRounded sx={{ fontSize: 18 }} />
+          Add Finance User
         </button>
       </div>
 
@@ -470,7 +465,11 @@ function UserManagementPage() {
                 onClick={handleCreate}
                 disabled={rolesLoading || !financeRole || createUser.isPending}
               >
-                {createUser.isPending ? "Creating…" : "Create User"}
+                {createUser.isPending ? (
+                  <ButtonLoader label="Creating user">Creating…</ButtonLoader>
+                ) : (
+                  "Create User"
+                )}
               </button>
             </div>
           </div>
@@ -483,6 +482,7 @@ function UserManagementPage() {
         title="Delete finance account"
         message={`Delete "${confirmUser?.username ?? ""}"? The login stops working immediately and the username becomes free to reuse. Every challan, payment, due date and approval this account handled stays in the database, still showing who did it.`}
         confirmLabel={deleteUser.isPending ? "Deleting…" : "Delete account"}
+        loading={deleteUser.isPending}
         onCancel={() => setConfirmUser(null)}
         onConfirm={handleDelete}
       />

@@ -1,5 +1,7 @@
-import type { StudentFormProps } from "../../types/student.types";
+import type { StudentFormProps, StudentFormValues } from "../../types/student.types";
 import { useState } from "react";
+import { useInstitutionSettings } from "../../../../shared/institution/InstitutionSettingsProvider";
+import { ButtonLoader } from "../../../../components/loading";
 import {
   Card,
   CardHeader,
@@ -9,7 +11,6 @@ import {
   Button,
   Grid,
   Stack,
-  CircularProgress,
   Typography,
   Divider,
   Box,
@@ -17,6 +18,12 @@ import {
 } from "@mui/material";
 
 const MAX_IMAGE_SIZE_MB = 2;
+
+function getStudentInitials(values: StudentFormValues) {
+  const first = values.firstName.trim()[0] ?? "";
+  const last = values.lastName.trim()[0] ?? "";
+  return (first + last).toUpperCase() || "S";
+}
 
 // Colors the required-field "*" red instead of MUI's default muted grey.
 const requiredAsteriskSx = {
@@ -38,6 +45,7 @@ export function StudentForm({
   submitting,
 }: StudentFormProps) {
   const regReadOnly = mode === "edit";
+  const institution = useInstitutionSettings();
   const [imageError, setImageError] = useState("");
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -279,7 +287,7 @@ export function StudentForm({
                     <em>None</em>
                   </MenuItem>
                   <MenuItem value="PERCENTAGE">Percentage (%)</MenuItem>
-                  <MenuItem value="FIXED">Fixed amount (PKR)</MenuItem>
+                  <MenuItem value="FIXED">Fixed amount ({institution.currency})</MenuItem>
                 </TextField>
               </Grid>
 
@@ -293,7 +301,7 @@ export function StudentForm({
                       label={
                         values.scholarshipType === "PERCENTAGE"
                           ? "Percentage"
-                          : "Amount (PKR)"
+                          : `Amount (${institution.currency})`
                       }
                       value={values.scholarshipValue}
                       onChange={(e) =>
@@ -485,12 +493,31 @@ export function StudentForm({
 
           {/* Profile Picture: upload + preview (stored as base64) */}
           <Grid size={{ xs: 12 }}>
+            <Typography
+              variant="caption"
+              sx={{
+                display: "block",
+                mb: 0.5,
+                fontWeight: 600,
+                color: "text.secondary",
+              }}
+            >
+              Profile Picture
+            </Typography>
             <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
               <Avatar
                 src={values.profileImageUrl || undefined}
                 alt="Profile preview"
-                sx={{ width: 64, height: 64 }}
-              />
+                sx={{
+                  width: 64,
+                  height: 64,
+                  bgcolor: "var(--green-900)",
+                  fontSize: 20,
+                  fontWeight: 700,
+                }}
+              >
+                {getStudentInitials(values)}
+              </Avatar>
 
               <Box>
                 <Stack direction="row" spacing={1}>
@@ -602,7 +629,7 @@ export function StudentForm({
             onClick={onSubmit}
             disabled={submitting}
             startIcon={
-              submitting ? <CircularProgress size={14} color="inherit" /> : null
+              submitting ? <ButtonLoader label="Saving student" /> : null
             }
             className="btn"
           >

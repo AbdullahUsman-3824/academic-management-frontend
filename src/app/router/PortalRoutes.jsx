@@ -23,6 +23,7 @@ export function PortalRoutes() {
     {
       path: "/",
       element: <Layout />,
+      errorElement: routes.errorElement,
       children: routes.children,
     },
   ]);

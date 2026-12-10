@@ -6,7 +6,7 @@ import {
   useEnrollmentBatches,
   useSectionAllocationMap,
 } from "../../hooks/useCourseEnrollmentQueries";
-import { LoadingSpinner } from "../LoadingSpinner";
+import { TableSkeleton } from "../../../../components/loading";
 import AddStudentPanel from "./enrollments/AddStudentPanel";
 import AllocationStudentsView from "./enrollments/AllocationStudentsView";
 import CourseOfferingsList from "./enrollments/CourseOfferingsList";
@@ -168,7 +168,7 @@ export default function CourseEnrollmentsTab() {
       )}
 
       {sessionId && sectionId && offerings.isLoading && (
-        <LoadingSpinner label="Loading courses…" />
+        <TableSkeleton label="Loading courses" columns={5} rows={4} />
       )}
 
       {offerings.isError && (

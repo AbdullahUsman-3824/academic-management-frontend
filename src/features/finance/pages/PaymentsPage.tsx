@@ -3,17 +3,16 @@ import { Alert, Snackbar, type AlertColor } from "@mui/material";
 import ConfirmationDialog from "../../../components/modals/ConfirmationDialog";
 import { useRecordPayment, useVouchers, useVerifyPayment } from "../hooks/useFinanceQueries";
 import type { FeeVoucher } from "../../../api/finance";
-import { TableSkeleton } from "../../admin/components/Skeleton";
+import { TableSkeleton } from "../../../components/loading";
 import StatusBadge from "../components/StatusBadge";
+import { formatInstitutionCurrency, formatInstitutionDate, institutionDateKey } from "../../../shared/institution/InstitutionSettingsProvider";
 
-const money = (v: string | number) => Number(v).toLocaleString("en-PK", { minimumFractionDigits: 2 });
-const d10 = (v?: string | null) => (v ? v.slice(0, 10) : "—");
+const money = (v: string | number) => formatInstitutionCurrency(v);
+const d10 = (v?: string | null) => formatInstitutionDate(v);
 
 function isActive(v: FeeVoucher): boolean {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
   return v.status === "ISSUED" && v.effectiveStatus !== "EXPIRED" && !v.blocked &&
-    new Date(v.dueDate).getTime() >= today.getTime();
+    institutionDateKey(v.dueDate) >= institutionDateKey(new Date());
 }
 
 export default function PaymentsPage() {
@@ -128,7 +127,7 @@ export default function PaymentsPage() {
                       )}
                     </td>
                     <td className="col-hide-sm">{d10(v.snapshotJson?.dueDate ?? v.dueDate)}</td>
-                    <td className="num">PKR {money(v.totalAmount)}</td>
+                    <td className="num">{money(v.totalAmount)}</td>
                     <td><StatusBadge label="Awaiting verification" tone="warn" /></td>
                     <td style={{ textAlign: "right" }}>
                       <button
@@ -164,7 +163,7 @@ export default function PaymentsPage() {
         title="Confirm payment received"
         message={
           confirmVoucher
-            ? `Mark challan ${confirmVoucher.voucherNo} (PKR ${money(confirmVoucher.totalAmount)}) as paid? This records a verified bank payment and updates the student's fee record.`
+            ? `Mark challan ${confirmVoucher.voucherNo} (${money(confirmVoucher.totalAmount)}) as paid? This records a verified bank payment and updates the student's fee record.`
             : ""
         }
         confirmLabel="Confirm paid"

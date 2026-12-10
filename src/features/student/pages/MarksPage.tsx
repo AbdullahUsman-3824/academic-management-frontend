@@ -8,6 +8,7 @@ import {
   useStudentMarks,
 } from "../hooks/useStudentQueries";
 import { getErrorMessage } from "../utils";
+import { TableSkeleton } from "../../../components/loading";
 
 function MarksPage() {
   // Both dropdowns are single-select. The course is filtered by the server
@@ -97,6 +98,9 @@ function MarksPage() {
           </div>
         </div>
 
+        {marksQuery.isLoading ? (
+          <TableSkeleton label="Loading marks" headers={["Subject", "Assessment", "Marks"]} rows={5} />
+        ) : (
         <div className="table-scroll">
           <table>
             <thead>
@@ -108,13 +112,7 @@ function MarksPage() {
             </thead>
 
             <tbody>
-              {marksQuery.isLoading ? (
-                <tr>
-                  <td colSpan={3} className="page-placeholder__todo">
-                    Loading marks…
-                  </td>
-                </tr>
-              ) : marksQuery.isError ? (
+              {marksQuery.isError ? (
                 <tr>
                   <td colSpan={3} className="page-placeholder__todo">
                     {getErrorMessage(marksQuery.error, "Failed to load marks.")}
@@ -145,6 +143,7 @@ function MarksPage() {
             </tbody>
           </table>
         </div>
+        )}
       </div>
     </>
   );

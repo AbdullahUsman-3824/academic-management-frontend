@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import CloseRounded from "@mui/icons-material/CloseRounded";
 import {
   useBatchPreview,
   useEligibleBatches,
@@ -223,7 +224,7 @@ export default function ResultPreviewPanel({
             aria-label="Dismiss"
             onClick={() => setFinalizeError(null)}
           >
-            ×
+            <CloseRounded sx={{ fontSize: 16 }} />
           </button>
         </div>
       )}

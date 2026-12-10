@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useStudentOptions } from "../hooks/useFinanceQueries";
 import { financePaths } from "../data/navData";
-import { TableSkeleton } from "../../admin/components/Skeleton";
+import { TableSkeleton } from "../../../components/loading";
 import StatusBadge, { type BadgeTone } from "../components/StatusBadge";
 
 const STUDENT_TONE: Record<string, BadgeTone> = {

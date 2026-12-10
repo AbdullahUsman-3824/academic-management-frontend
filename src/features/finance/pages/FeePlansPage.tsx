@@ -1,6 +1,7 @@
+import { formatInstitutionCurrency, formatInstitutionDate, useInstitutionSettings } from "../../../shared/institution/InstitutionSettingsProvider";
 import { useState } from "react";
 import { Alert, Snackbar, type AlertColor } from "@mui/material";
-import { TableSkeleton } from "../../admin/components/Skeleton";
+import { ButtonLoader, TableSkeleton } from "../../../components/loading";
 import {
   useBatchOptions,
   useFeeStructures,
@@ -23,19 +24,11 @@ const StatusBadge = ({ status }: { status: FeePlanStatus }) => (
   <span className={`status ${STATUS_CLASS[status]}`}>{status}</span>
 );
 
-const money = (v: string | number) =>
-  Number(v).toLocaleString("en-PK", { minimumFractionDigits: 2 });
+const money = (v: string | number | null | undefined) => formatInstitutionCurrency(v);
 
 const paisa = (v: string) => Math.round(Number(v || 0) * 100);
 
-const dateLabel = (iso: string | null) =>
-  iso
-    ? new Date(iso).toLocaleDateString("en-GB", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      })
-    : "—";
+const dateLabel = (iso: string | null) => formatInstitutionDate(iso);
 
 interface ComponentDraft {
   code: string;
@@ -113,6 +106,7 @@ interface FeePlansPageProps {
 }
 
 export default function FeePlansPage({ embedded = false }: FeePlansPageProps) {
+  const institution = useInstitutionSettings();
   const structures = useFeeStructures();
   const batches = useBatchOptions();
   const upsert = useUpsertFeeStructure();
@@ -277,7 +271,7 @@ export default function FeePlansPage({ embedded = false }: FeePlansPageProps) {
               </select>
             </label>
             <label className="field-label">
-              Amount (PKR)
+              Amount ({institution.currency})
               <input
                 className="field-control"
                 type="number"
@@ -375,8 +369,8 @@ export default function FeePlansPage({ embedded = false }: FeePlansPageProps) {
           >
             <div className="section-title" style={{ margin: 0 }}>Fee components</div>
             <span className="meta" style={{ fontSize: 12, color: "var(--ink-soft)" }}>
-              Per semester: PKR {money(recurringPaisa / 100)} · First semester:
-              PKR {money((recurringPaisa + oneTimePaisa) / 100)}
+              Per semester: {money(recurringPaisa / 100)} · First semester:
+              {money((recurringPaisa + oneTimePaisa) / 100)}
             </span>
           </div>
           {renderComponentEditor()}
@@ -398,7 +392,7 @@ export default function FeePlansPage({ embedded = false }: FeePlansPageProps) {
               </span>
             </label>
             <label className="field-label">
-              Fine per day (PKR)
+              Fine per day ({institution.currency})
               <input
                 className="field-control"
                 type="number"
@@ -410,7 +404,7 @@ export default function FeePlansPage({ embedded = false }: FeePlansPageProps) {
               </span>
             </label>
             <label className="field-label">
-              Fine cap (PKR, optional)
+              Fine cap ({institution.currency}, optional)
               <input
                 className="field-control"
                 type="number"
@@ -441,7 +435,11 @@ export default function FeePlansPage({ embedded = false }: FeePlansPageProps) {
           Cancel
         </button>
         <button type="button" className="btn" onClick={save} disabled={!canSave}>
-          {upsert.isPending ? "Saving…" : "Save structure"}
+          {upsert.isPending ? (
+            <ButtonLoader label="Saving structure">Saving…</ButtonLoader>
+          ) : (
+            "Save structure"
+          )}
         </button>
       </div>
     </>
@@ -474,7 +472,7 @@ export default function FeePlansPage({ embedded = false }: FeePlansPageProps) {
               <th>Component</th>
               <th>Code</th>
               <th>Applies</th>
-              <th className="num">Amount (PKR)</th>
+              <th className="num">Amount ({institution.currency})</th>
             </tr>
           </thead>
           <tbody>
@@ -515,8 +513,8 @@ export default function FeePlansPage({ embedded = false }: FeePlansPageProps) {
       <div className="card-body" style={{ borderTop: "1px solid var(--line)" }}>
         <div className="fee-meta-row">
           <span>Grace period: <strong>{s.graceDays} days</strong></span>
-          <span>Late fine: <strong>PKR {money(s.dailyFineAmount)} / day</strong></span>
-          <span>Fine cap: <strong>{s.fineCap ? `PKR ${money(s.fineCap)}` : "No cap"}</strong></span>
+          <span>Late fine: <strong>{money(s.dailyFineAmount)} / day</strong></span>
+          <span>Fine cap: <strong>{s.fineCap ? `${money(s.fineCap)}` : "No cap"}</strong></span>
           <span>Default installments: <strong>{s.installmentCount}</strong></span>
           <span>Students assigned: <strong>{s.feeRecords}</strong></span>
           <span>Updated: <strong>{dateLabel(s.updatedAt)}</strong></span>

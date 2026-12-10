@@ -1,10 +1,25 @@
-import { useState, useEffect } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useState, useEffect, useMemo } from 'react'
+import { useParams, useNavigate, Link } from 'react-router-dom'
+import Snackbar from '@mui/material/Snackbar'
+import Alert from '@mui/material/Alert'
+import SaveRounded from '@mui/icons-material/SaveRounded'
+import SendRounded from '@mui/icons-material/SendRounded'
+import GroupsRounded from '@mui/icons-material/GroupsRounded'
+import FactCheckRounded from '@mui/icons-material/FactCheckRounded'
+import PendingActionsRounded from '@mui/icons-material/PendingActionsRounded'
+import InsightsRounded from '@mui/icons-material/InsightsRounded'
+import { TableSkeleton, ButtonLoader } from '../../../components/loading'
+import PersonSearchRounded from '@mui/icons-material/PersonSearchRounded'
+import PageHeader from '../components/PageHeader'
+import ConfirmationDialog from '../../../components/modals/ConfirmationDialog'
 import {
   useAssessmentDetails,
   useBulkMarkEntry,
   useSubmitAssessment,
 } from '../hooks/useFacultyQueries'
+import { formatInstitutionDate } from '../../../shared/institution/InstitutionSettingsProvider'
+
+type Feedback = { severity: 'success' | 'error'; message: string }
 
 export default function MarksEntryPage() {
   const { assessmentId } = useParams<{ assessmentId: string }>()
@@ -13,66 +28,86 @@ export default function MarksEntryPage() {
   const [editingMarks, setEditingMarks] = useState<Record<string, number>>({})
   const [editingRemarks, setEditingRemarks] = useState<Record<string, string>>({})
   const [hasChanges, setHasChanges] = useState(false)
+  const [confirmSubmit, setConfirmSubmit] = useState(false)
+  const [feedback, setFeedback] = useState<Feedback | null>(null)
 
   const { data: assessmentData, isLoading } = useAssessmentDetails(assessmentId || null)
   const bulkMarkMutation = useBulkMarkEntry()
   const submitAssessmentMutation = useSubmitAssessment()
 
   useEffect(() => {
-    if (assessmentData) {
-      // Initialize editing state with existing marks
-      const marks: Record<string, number> = {}
-      const remarks: Record<string, string> = {}
-      assessmentData.students.forEach((s) => {
-        if (s.mark) {
-          marks[s.studentId] = Number(s.mark.marksObtained)
-          if (s.mark.remarks) {
-            remarks[s.studentId] = s.mark.remarks
-          }
+    if (!assessmentData) return
+    const marks: Record<string, number> = {}
+    const remarks: Record<string, string> = {}
+    assessmentData.students.forEach((student) => {
+      if (student.mark) {
+        marks[student.studentId] = Number(student.mark.marksObtained)
+        if (student.mark.remarks) {
+          remarks[student.studentId] = student.mark.remarks
         }
-      })
-      setEditingMarks(marks)
-      setEditingRemarks(remarks)
-    }
+      }
+    })
+    setEditingMarks(marks)
+    setEditingRemarks(remarks)
+    setHasChanges(false)
   }, [assessmentData])
+
+  const students = assessmentData?.students ?? []
+  const assessment = assessmentData?.assessment
+  const statistics = assessmentData?.statistics
+
+  const filteredStudents = useMemo(() => {
+    const query = searchStudent.trim().toLowerCase()
+    if (!query) return students
+    return students.filter(
+      (student) =>
+        student.name.toLowerCase().includes(query) ||
+        student.rollNumber.toLowerCase().includes(query),
+    )
+  }, [students, searchStudent])
 
   if (isLoading) {
     return (
-      <div style={{ padding: 40, textAlign: 'center', color: 'var(--ink-faint)' }}>
-        Loading assessment...
+      <div className="card">
+        <div className="card-body" aria-busy="true">
+          <TableSkeleton label="Loading assessment" columns={4} rows={8} />
+        </div>
       </div>
     )
   }
 
-  if (!assessmentData) {
+  if (!assessmentData || !assessment) {
     return (
-      <div style={{ padding: 40, textAlign: 'center', color: 'var(--ink-faint)' }}>
-        Assessment not found
+      <div className="card">
+        <div className="empty-state">
+          <p>Assessment not found or you no longer have access to it.</p>
+          <Link className="btn secondary" to="/assessments">
+            Back to assessments
+          </Link>
+        </div>
       </div>
     )
   }
 
-  const { assessment, students, statistics } = assessmentData
-
-  const filteredStudents = students.filter((s) => {
-    const searchLower = searchStudent.toLowerCase()
-    return (
-      s.name.toLowerCase().includes(searchLower) ||
-      s.rollNumber.toLowerCase().includes(searchLower)
-    )
-  })
+  const course = assessment.courseAllocation.batchCourseAssignment?.course
+  const section = assessment.courseAllocation.section
+  const courseLabel = course?.code ?? 'Course'
+  const isSubmitted = assessment.status === 'submitted'
+  const stats = statistics ?? { totalStudents: 0, marksEntered: 0, pending: 0, averageMarks: 0 }
 
   const handleMarkChange = (studentId: string, value: string) => {
-    const numValue = parseFloat(value)
-    if (!isNaN(numValue) && numValue >= 0 && numValue <= Number(assessment.totalMarks)) {
-      setEditingMarks((prev) => ({ ...prev, [studentId]: numValue }))
-      setHasChanges(true)
-    } else if (value === '') {
+    if (value === '') {
       setEditingMarks((prev) => {
-        const updated = { ...prev }
-        delete updated[studentId]
-        return updated
+        const next = { ...prev }
+        delete next[studentId]
+        return next
       })
+      setHasChanges(true)
+      return
+    }
+    const numeric = Number(value)
+    if (Number.isFinite(numeric) && numeric >= 0 && numeric <= Number(assessment.totalMarks)) {
+      setEditingMarks((prev) => ({ ...prev, [studentId]: numeric }))
       setHasChanges(true)
     }
   }
@@ -83,235 +118,237 @@ export default function MarksEntryPage() {
   }
 
   const handleSaveAll = async () => {
-    const marks = Object.entries(editingMarks)
-      .filter(([_, marksObtained]) => marksObtained !== undefined)
-      .map(([studentId, marksObtained]) => ({
-        studentId,
-        marksObtained,
-        remarks: editingRemarks[studentId] || undefined,
-      }))
+    const marks = Object.entries(editingMarks).map(([studentId, marksObtained]) => ({
+      studentId,
+      marksObtained,
+      remarks: editingRemarks[studentId] || undefined,
+    }))
 
     if (marks.length === 0) {
-      alert('No marks to save')
+      setFeedback({ severity: 'error', message: 'Enter at least one mark before saving.' })
       return
     }
 
     try {
-      await bulkMarkMutation.mutateAsync({
-        assessmentId: assessmentId!,
-        marks,
-      })
+      await bulkMarkMutation.mutateAsync({ assessmentId: assessmentId!, marks })
       setHasChanges(false)
-      alert(`Successfully saved marks for ${marks.length} student(s)`)
-    } catch (error) {
-      console.error('Failed to save marks:', error)
-      alert('Failed to save marks')
+      setFeedback({
+        severity: 'success',
+        message: `Saved marks for ${marks.length} student${marks.length === 1 ? '' : 's'}.`,
+      })
+    } catch {
+      setFeedback({ severity: 'error', message: 'Could not save marks. Please try again.' })
     }
   }
 
-  const handleSubmitAssessment = async () => {
-    if (statistics.pending > 0) {
-      if (
-        !confirm(
-          `There are ${statistics.pending} students without marks. Are you sure you want to submit this assessment?`
-        )
-      ) {
-        return
-      }
-    } else {
-      if (!confirm('Submit this assessment? You will not be able to edit it afterwards.')) {
-        return
-      }
-    }
-
+  const handleSubmit = async () => {
     try {
       await submitAssessmentMutation.mutateAsync(assessmentId!)
-      alert('Assessment submitted successfully!')
-      navigate(-1)
-    } catch (error) {
-      console.error('Failed to submit assessment:', error)
-      alert('Failed to submit assessment')
+      setConfirmSubmit(false)
+      navigate('/assessments')
+    } catch {
+      setConfirmSubmit(false)
+      setFeedback({ severity: 'error', message: 'Could not submit the assessment.' })
     }
   }
 
-  const isSubmitted = assessment.status === 'submitted'
+  const unsavedLabel = hasChanges
+    ? `Unsaved changes in ${Object.keys(editingMarks).length} of ${students.length} students`
+    : 'All changes saved.'
 
   return (
     <>
-      <div className="topbar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <button type="button" className="btn secondary" onClick={() => navigate(-1)}>
-            ← Back
-          </button>
+      <PageHeader
+        crumbs={[
+          { label: 'Assessments', to: '/assessments' },
+          {
+            label: `${courseLabel}${section?.name ? ` · ${section.name}` : ''}`,
+            to: `/courses/${assessment.courseAllocationId}`,
+          },
+          { label: assessment.title },
+        ]}
+        title={assessment.title}
+        subtitle={
+          <>
+            {assessment.assessmentCategory.name} · {assessment.totalMarks} marks
+            {assessment.assessmentDate
+              ? ` · ${formatInstitutionDate(assessment.assessmentDate)}`
+              : ''}
+          </>
+        }
+        actions={
+          <span className={`badge ${isSubmitted ? 'success' : ''}`}>{assessment.status}</span>
+        }
+      />
+
+      <div className="kpi-grid">
+        <div className="kpi">
+          <div className="kpi__icon"><GroupsRounded /></div>
           <div>
-            <h1 style={{ marginBottom: 2 }}>{assessment.title}</h1>
-            <div className="today">
-              {assessment.courseAllocation.course.code} · {assessment.courseAllocation.section.name}
-            </div>
+            <div className="kpi__value">{stats.totalStudents}</div>
+            <div className="kpi__label">Students</div>
           </div>
         </div>
-        <div style={{ display: 'flex', gap: 12 }}>
-          {!isSubmitted && hasChanges && (
-            <button
-              type="button"
-              className="btn primary"
-              onClick={handleSaveAll}
-              disabled={bulkMarkMutation.isPending}
-            >
-              {bulkMarkMutation.isPending ? 'Saving...' : '💾 Save All Changes'}
-            </button>
-          )}
-          {!isSubmitted && (
-            <button
-              type="button"
-              className="btn success"
-              onClick={handleSubmitAssessment}
-              disabled={submitAssessmentMutation.isPending}
-            >
-              {submitAssessmentMutation.isPending ? 'Submitting...' : 'Submit Assessment'}
-            </button>
-          )}
+        <div className="kpi">
+          <div className="kpi__icon"><FactCheckRounded /></div>
+          <div>
+            <div className="kpi__value">{stats.marksEntered}</div>
+            <div className="kpi__label">Marks entered</div>
+          </div>
         </div>
-      </div>
-
-      {/* Assessment Info */}
-      <div className="card" style={{ marginBottom: 24 }}>
-        <div className="profile-fields">
-          <div className="profile-field">
-            <div className="profile-field__label">Category</div>
-            <div className="profile-field__value">
-              <span className="badge">{assessment.assessmentCategory.name}</span>
-            </div>
+        <div className="kpi">
+          <div className="kpi__icon"><PendingActionsRounded /></div>
+          <div>
+            <div className="kpi__value">{stats.pending}</div>
+            <div className="kpi__label">Pending</div>
           </div>
-          <div className="profile-field">
-            <div className="profile-field__label">Total Marks</div>
-            <div className="profile-field__value">{assessment.totalMarks}</div>
-          </div>
-          <div className="profile-field">
-            <div className="profile-field__label">Date</div>
-            <div className="profile-field__value">
-              {assessment.assessmentDate
-                ? new Date(assessment.assessmentDate).toLocaleDateString()
-                : 'Not set'}
+        </div>
+        <div className="kpi">
+          <div className="kpi__icon"><InsightsRounded /></div>
+          <div>
+            <div className="kpi__value">
+              {stats.averageMarks > 0 ? stats.averageMarks.toFixed(2) : '—'}
             </div>
-          </div>
-          <div className="profile-field">
-            <div className="profile-field__label">Status</div>
-            <div className="profile-field__value">
-              <span className={`badge ${isSubmitted ? 'success' : ''}`}>{assessment.status}</span>
-            </div>
+            <div className="kpi__label">Average marks</div>
           </div>
         </div>
       </div>
 
-      {/* Statistics */}
-      <div className="flex" style={{ gap: 16, marginBottom: 24 }}>
-        <div className="card stat">
-          <div className="stat-label">Total Students</div>
-          <div className="stat-value">{statistics.totalStudents}</div>
-        </div>
-        <div className="card stat">
-          <div className="stat-label">Marks Entered</div>
-          <div className="stat-value">{statistics.marksEntered}</div>
-        </div>
-        <div className="card stat">
-          <div className="stat-label">Pending</div>
-          <div className="stat-value">{statistics.pending}</div>
-        </div>
-        <div className="card stat">
-          <div className="stat-label">Average Marks</div>
-          <div className="stat-value">
-            {statistics.averageMarks > 0 ? statistics.averageMarks.toFixed(2) : '-'}
-          </div>
-        </div>
-      </div>
-
-      {/* Marks Entry Table */}
       <div className="card">
-        <div className="card-head">
-          <h2>Student Marks</h2>
+        <div className="card-toolbar">
           <input
             type="search"
-            placeholder="Search students..."
+            className="search-input"
+            placeholder="Search students…"
             value={searchStudent}
-            onChange={(e) => setSearchStudent(e.target.value)}
-            style={{ width: 300 }}
+            onChange={(event) => setSearchStudent(event.target.value)}
           />
+          <span style={{ fontSize: 12.5, color: 'var(--ink-soft)' }}>
+            {filteredStudents.length} of {students.length} students
+          </span>
         </div>
 
         {filteredStudents.length === 0 ? (
-          <div style={{ padding: '60px 20px', textAlign: 'center', color: 'var(--ink-faint)' }}>
-            No students found
+          <div className="empty-state">
+            <PersonSearchRounded />
+            <p>
+              {students.length === 0
+                ? 'No students are enrolled in this course, so there are no marks to enter.'
+                : 'No students match your search.'}
+            </p>
           </div>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>Roll No</th>
-                <th>Student Name</th>
-                <th>Section</th>
-                <th style={{ minWidth: 150 }}>Marks Obtained</th>
-                <th style={{ minWidth: 200 }}>Remarks</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredStudents.map((student) => (
-                <tr key={student.studentId}>
-                  <td>{student.rollNumber}</td>
-                  <td>{student.name}</td>
-                  <td>{student.section}</td>
-                  <td>
-                    <input
-                      type="number"
-                      min="0"
-                      max={assessment.totalMarks}
-                      step="0.01"
-                      value={editingMarks[student.studentId] ?? ''}
-                      onChange={(e) => handleMarkChange(student.studentId, e.target.value)}
-                      disabled={isSubmitted}
-                      placeholder={`0 - ${assessment.totalMarks}`}
-                      style={{ width: '100%', maxWidth: 120 }}
-                    />
-                  </td>
-                  <td>
-                    <input
-                      type="text"
-                      value={editingRemarks[student.studentId] ?? ''}
-                      onChange={(e) => handleRemarkChange(student.studentId, e.target.value)}
-                      disabled={isSubmitted}
-                      placeholder="Optional remarks"
-                      style={{ width: '100%' }}
-                    />
-                  </td>
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Roll no</th>
+                  <th>Student name</th>
+                  <th>Section</th>
+                  <th style={{ minWidth: 150 }}>Marks obtained</th>
+                  <th style={{ minWidth: 200 }}>Remarks</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-
-        {/* Save All Button at Bottom */}
-        {!isSubmitted && hasChanges && (
-          <div
-            style={{
-              padding: 20,
-              borderTop: '1px solid var(--line)',
-              display: 'flex',
-              justifyContent: 'flex-end',
-              backgroundColor: 'var(--paper)',
-            }}
-          >
-            <button
-              type="button"
-              className="btn primary large"
-              onClick={handleSaveAll}
-              disabled={bulkMarkMutation.isPending}
-              style={{ minWidth: 200 }}
-            >
-              {bulkMarkMutation.isPending ? 'Saving...' : '💾 Save All Changes'}
-            </button>
+              </thead>
+              <tbody>
+                {filteredStudents.map((student) => (
+                  <tr key={student.studentId}>
+                    <td>{student.rollNumber}</td>
+                    <td>{student.name}</td>
+                    <td>{student.section}</td>
+                    <td>
+                      <input
+                        type="number"
+                        min="0"
+                        max={assessment.totalMarks}
+                        step="0.01"
+                        value={editingMarks[student.studentId] ?? ''}
+                        onChange={(event) => handleMarkChange(student.studentId, event.target.value)}
+                        disabled={isSubmitted}
+                        placeholder={`0 – ${assessment.totalMarks}`}
+                        style={{ width: '100%', maxWidth: 120 }}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="text"
+                        value={editingRemarks[student.studentId] ?? ''}
+                        onChange={(event) => handleRemarkChange(student.studentId, event.target.value)}
+                        disabled={isSubmitted}
+                        placeholder="Optional remarks"
+                        style={{ width: '100%' }}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </div>
+
+      {!isSubmitted && (
+        <div className="marks-action-bar">
+          <span className="marks-action-bar__status">{unsavedLabel}</span>
+          <div className="marks-action-bar__buttons">
+            <button
+              type="button"
+              className="btn secondary"
+              onClick={handleSaveAll}
+              disabled={!hasChanges || bulkMarkMutation.isPending}
+            >
+              <SaveRounded />
+              {bulkMarkMutation.isPending ? (
+                <ButtonLoader label="Saving marks">Saving…</ButtonLoader>
+              ) : (
+                'Save changes'
+              )}
+            </button>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => setConfirmSubmit(true)}
+              disabled={submitAssessmentMutation.isPending}
+            >
+              <SendRounded />
+              {submitAssessmentMutation.isPending ? (
+                <ButtonLoader label="Submitting assessment">Submitting…</ButtonLoader>
+              ) : (
+                'Submit assessment'
+              )}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <ConfirmationDialog
+        open={confirmSubmit}
+        tone="primary"
+        title="Submit assessment"
+        message={
+          stats.pending > 0
+            ? `${stats.pending} student${stats.pending === 1 ? '' : 's'} still have no marks. Submit anyway? Marks become read-only after submission.`
+            : 'Submit this assessment? Marks become read-only after submission.'
+        }
+        confirmLabel={submitAssessmentMutation.isPending ? 'Submitting…' : 'Submit'}
+        loading={submitAssessmentMutation.isPending}
+        onConfirm={handleSubmit}
+        onCancel={() => setConfirmSubmit(false)}
+      />
+
+      <Snackbar
+        open={Boolean(feedback)}
+        autoHideDuration={3500}
+        onClose={() => setFeedback(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert
+          severity={feedback?.severity ?? 'success'}
+          variant="filled"
+          onClose={() => setFeedback(null)}
+        >
+          {feedback?.message}
+        </Alert>
+      </Snackbar>
     </>
   )
 }

@@ -1,5 +1,7 @@
 import { useState, useEffect, type ChangeEvent, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import AddRounded from "@mui/icons-material/AddRounded";
+import CloseRounded from "@mui/icons-material/CloseRounded";
 import {
   useBatches,
   useEnrollmentSections,
@@ -15,6 +17,7 @@ import { StudentTable } from "../../components/student/StudentTable";
 import { extractErrorMessage } from "../../helpers/student.helpers";
 import { STATUS_FILTERS } from "../../types/student.types";
 import { adminPaths } from "../../data/navData";
+import { ButtonLoader } from "../../../../components/loading";
 
 function StudentsPage() {
   const navigate = useNavigate();
@@ -217,25 +220,14 @@ function StudentsPage() {
             imports.
           </div>
         </div>
-        <div className="inline-actions">
-          <button
-            type="button"
-            className="btn secondary"
-            onClick={() => {
-              setFeedback(null);
-              setShowBulk((v) => !v);
-            }}
-          >
-            {showBulk ? "Hide Bulk Enrollment" : "Bulk Enrollment"}
-          </button>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => navigate(adminPaths.studentNew)}
-          >
-            + Register Student
-          </button>
-        </div>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => navigate(adminPaths.studentNew)}
+        >
+          <AddRounded sx={{ fontSize: 18 }} />
+          Register Student
+        </button>
       </div>
 
       {feedback && (
@@ -246,114 +238,14 @@ function StudentsPage() {
         </div>
       )}
 
-      {/* ── BULK ENROLLMENT PANEL ── */}
-      {showBulk && (
-        <div className="card" style={{ marginBottom: 16 }}>
-          <div
-            className="card-head"
-            style={{ borderBottom: "1px solid var(--line)" }}
-          >
-            <h2>Bulk Enrollment</h2>
-          </div>
-
-          <div className="card-body">
-            <form onSubmit={handleBulkProcess}>
-              <div className="toolbar-grid">
-                <label className="field-label span-2">
-                  Upload .xlsx file
-                  <input
-                    className="field-control"
-                    type="file"
-                    accept=".xlsx"
-                    onChange={handleBulkFile}
-                    disabled={bulkMutation.isPending}
-                  />
-                </label>
-
-                <label
-                  className="field-label narrow"
-                  style={{ justifyContent: "center" }}
-                >
-                  <span>Dry Run</span>
-                  <input
-                    type="checkbox"
-                    checked={bulkDryRun}
-                    onChange={(e) => setBulkDryRun(e.target.checked)}
-                    style={{ width: 18, height: 18, marginTop: 8 }}
-                    disabled={bulkMutation.isPending}
-                  />
-                </label>
-              </div>
-
-              <div className="action-row" style={{ marginTop: 14 }}>
-                <button
-                  type="submit"
-                  className="btn"
-                  disabled={bulkMutation.isPending}
-                >
-                  {bulkMutation.isPending
-                    ? "Processing…"
-                    : bulkDryRun
-                      ? "Run Validation (Dry Run)"
-                      : "Process Bulk Enrollment"}
-                </button>
-                <button
-                  type="button"
-                  className="btn secondary"
-                  onClick={handleDownloadTemplate}
-                  disabled={templateMutation.isPending}
-                >
-                  {templateMutation.isPending
-                    ? "Downloading…"
-                    : "Download Template"}
-                </button>
-              </div>
-            </form>
-
-            {bulkMutation.data && (
-              <div className="bulk-result">
-                <h3 style={{ marginTop: 0 }}>Bulk Result</h3>
-                <p className="meta" style={{ margin: "0 0 8px" }}>
-                  totalRows: {bulkMutation.data.totalRows} · successCount:{" "}
-                  {bulkMutation.data.successCount} · failedCount:{" "}
-                  {bulkMutation.data.failedCount}
-                </p>
-                {bulkMutation.data.errors.length > 0 && (
-                  <ul className="bulk-errors">
-                    {bulkMutation.data.errors.map((err) => (
-                      <li key={`${err.row}-${err.stdRegNumber ?? "none"}`}>
-                        Row {err.row}
-                        {err.stdRegNumber ? ` (${err.stdRegNumber})` : ""}:{" "}
-                        {err.errors.join(", ")}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* ── LIST ── */}
       <div className="card">
-        {/* Header row: title on the left, Update Sections on the right.
-            Page / result count lives only in the pager at the bottom. */}
         <div className="card-head">
-          {listLoading || listError ? (
-            <span className="meta">
-              {listLoading ? "Loading…" : "Failed to load students."}
-            </span>
-          ) : (
-            <h2>Students</h2>
-          )}
-
+          <h2>Student directory</h2>
           <div className="inline-actions">
             {selectMode && selectedIds.size > 0 && (
               <button
                 type="button"
                 className="btn"
-                style={{ padding: "4px 12px", fontSize: 12 }}
                 onClick={() => {
                   moveMutation.reset();
                   setMoveModalOpen(true);
@@ -378,12 +270,106 @@ function StudentsPage() {
             >
               {selectMode ? "Cancel Select" : "Update Sections"}
             </button>
+            <button
+              type="button"
+              className="btn secondary"
+              onClick={() => {
+                setFeedback(null);
+                setShowBulk((v) => !v);
+              }}
+            >
+              {showBulk ? "Hide Bulk Enrollment" : "Bulk Enrollment"}
+            </button>
           </div>
         </div>
 
-        {/* Filters */}
+        {showBulk && (
+          <div className="card-body" style={{ borderBottom: "1px solid var(--line)" }}>
+            <form onSubmit={handleBulkProcess}>
+              <div className="toolbar-grid">
+                <label className="field-label span-2">
+                  Upload .xlsx file
+                  <input
+                    className="field-control"
+                    type="file"
+                    accept=".xlsx"
+                    onChange={handleBulkFile}
+                    disabled={bulkMutation.isPending}
+                  />
+                </label>
+
+                <label className="switch-field">
+                  <span className="switch-field__copy">
+                    <span className="switch-field__label">Dry run</span>
+                    <span className="field-hint">
+                      Validate rows without creating students.
+                    </span>
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={bulkDryRun}
+                    onChange={(e) => setBulkDryRun(e.target.checked)}
+                    disabled={bulkMutation.isPending}
+                  />
+                </label>
+              </div>
+
+              <div className="action-row" style={{ marginTop: 14 }}>
+                <button
+                  type="submit"
+                  className="btn"
+                  disabled={bulkMutation.isPending}
+                >
+                  {bulkMutation.isPending ? (
+                    <ButtonLoader label="Processing file">Processing…</ButtonLoader>
+                  ) : bulkDryRun ? (
+                    "Run Validation (Dry Run)"
+                  ) : (
+                    "Process Bulk Enrollment"
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className="btn secondary"
+                  onClick={handleDownloadTemplate}
+                  disabled={templateMutation.isPending}
+                >
+                  {templateMutation.isPending ? (
+                    <ButtonLoader label="Downloading template">Downloading…</ButtonLoader>
+                  ) : (
+                    "Download Template"
+                  )}
+                </button>
+              </div>
+            </form>
+
+            {bulkMutation.data && (
+              <div className="bulk-result">
+                <h3>Bulk Result</h3>
+                <p className="meta" style={{ margin: "0 0 8px" }}>
+                  {bulkMutation.data.totalRows} row
+                  {bulkMutation.data.totalRows === 1 ? "" : "s"} processed ·{" "}
+                  {bulkMutation.data.successCount} succeeded ·{" "}
+                  {bulkMutation.data.failedCount} failed
+                </p>
+                {bulkMutation.data.errors.length > 0 && (
+                  <ul className="bulk-errors">
+                    {bulkMutation.data.errors.map((err) => (
+                      <li key={`${err.row}-${err.stdRegNumber ?? "none"}`}>
+                        Row {err.row}
+                        {err.stdRegNumber ? ` (${err.stdRegNumber})` : ""}:{" "}
+                        {err.errors.join(", ")}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="card-body">
-          <div className="toolbar-grid four-col">
+          <div className="toolbar-grid">
             <label className="field-label">
               Search
               <input
@@ -436,32 +422,10 @@ function StudentsPage() {
                 ))}
               </select>
             </label>
-
-            <label className="field-label narrow">
-              Limit
-              <select
-                className="field-control"
-                value={String(limit)}
-                onChange={(e) => {
-                  setLimit(Number(e.target.value));
-                  setPage(1);
-                }}
-              >
-                <option value="10">10</option>
-                <option value="20">20</option>
-                <option value="50">50</option>
-              </select>
-            </label>
           </div>
 
-          {!batchFilter && (
-            <p
-              style={{
-                fontSize: 12,
-                color: "var(--ink-faint)",
-                marginTop: 8,
-              }}
-            >
+          {selectMode && !batchFilter && (
+            <p className="field-hint" style={{ marginTop: 8 }}>
               Select a specific batch above to enable bulk section moves.
             </p>
           )}
@@ -505,31 +469,49 @@ function StudentsPage() {
             >
               Next
             </button>
+            <label className="page-size">
+              Rows
+              <select
+                className="field-control"
+                value={String(limit)}
+                onChange={(e) => {
+                  setLimit(Number(e.target.value));
+                  setPage(1);
+                }}
+                aria-label="Rows per page"
+              >
+                <option value="10">10</option>
+                <option value="20">20</option>
+                <option value="50">50</option>
+              </select>
+            </label>
           </div>
         </div>
       </div>
 
       {moveModalOpen && (
         <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(0,0,0,0.4)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 1000,
+          className="modal-overlay"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) closeMoveModal();
           }}
         >
-          <div className="card" style={{ width: 360 }}>
+          <div className="card dialog-card" role="dialog" aria-modal="true">
             <div className="card-head">
-              <h2>Move {selectedIds.size} Student(s)</h2>
+              <div>
+                <h2>Move students</h2>
+                <div className="meta">
+                  {selectedIds.size} selected · destination section
+                </div>
+              </div>
               <button
                 type="button"
-                className="btn secondary"
+                className="icon-btn"
+                aria-label="Close move dialog"
                 onClick={closeMoveModal}
               >
-                Cancel
+                <CloseRounded sx={{ fontSize: 18 }} />
               </button>
             </div>
             <div className="card-body">
@@ -565,33 +547,40 @@ function StudentsPage() {
                   placeholder="e.g. balancing section strength"
                 />
               </label>
-              <p
-                style={{
-                  fontSize: 11.5,
-                  color: "var(--ink-faint)",
-                  marginTop: 6,
-                }}
-              >
+              <p className="field-hint" style={{ marginTop: 8 }}>
                 The transfer moves the students' current enrollments to the
                 target section's allocations. It is blocked once marks exist,
                 results are finalized, or registration is finalized.
               </p>
               {moveMutation.isError && (
-                <p style={{ color: "crimson", fontSize: 12.5, marginTop: 8 }}>
+                <p className="notice error" style={{ marginTop: 12 }}>
                   {extractErrorMessage(
                     moveMutation.error,
                     "Failed to move students.",
                   )}
                 </p>
               )}
+            </div>
+            <div className="card-foot">
+              <button
+                type="button"
+                className="btn secondary"
+                onClick={closeMoveModal}
+                disabled={moveMutation.isPending}
+              >
+                Cancel
+              </button>
               <button
                 type="button"
                 className="btn"
-                style={{ marginTop: 14, width: "100%" }}
                 disabled={!moveTargetSectionId || moveMutation.isPending}
                 onClick={handleMoveSubmit}
               >
-                {moveMutation.isPending ? "Moving…" : "Move Students"}
+                {moveMutation.isPending ? (
+                  <ButtonLoader label="Moving students">Moving…</ButtonLoader>
+                ) : (
+                  "Move Students"
+                )}
               </button>
             </div>
           </div>

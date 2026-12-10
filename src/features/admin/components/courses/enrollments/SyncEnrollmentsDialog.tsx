@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ButtonLoader } from "../../../../../components/loading";
 import {
   Dialog,
   DialogActions,
@@ -115,7 +116,11 @@ export default function SyncEnrollmentsDialog({
               onClick={submit}
               disabled={!valid || sync.isPending}
             >
-              {sync.isPending ? "Syncing…" : "Sync"}
+              {sync.isPending ? (
+                <ButtonLoader label="Syncing enrollments">Syncing…</ButtonLoader>
+              ) : (
+                "Sync"
+              )}
             </button>
           </>
         )}

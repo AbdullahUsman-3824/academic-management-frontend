@@ -2,14 +2,11 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDefaulters } from "../hooks/useFinanceQueries";
 import { financePaths } from "../data/navData";
-import { KpiSkeleton, TableSkeleton } from "../../admin/components/Skeleton";
+import { CardSkeleton, TableSkeleton } from "../../../components/loading";
+import { formatInstitutionCurrency, formatInstitutionDate } from "../../../shared/institution/InstitutionSettingsProvider";
 
-const money = (v: string | number | null | undefined) =>
-  Number(v ?? 0).toLocaleString("en-PK", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-const d10 = (v?: string | null) => (v ? String(v).slice(0, 10) : "—");
+const money = formatInstitutionCurrency;
+const d10 = (v?: string | null) => formatInstitutionDate(v);
 
 export default function FeeDefaultersPage() {
   const navigate = useNavigate();
@@ -48,7 +45,7 @@ export default function FeeDefaultersPage() {
       </div>
 
       {query.isLoading ? (
-        <KpiSkeleton count={3} />
+        <CardSkeleton count={3} />
       ) : (
         <div className="kpi-grid">
           <div className="kpi-card">
@@ -58,7 +55,7 @@ export default function FeeDefaultersPage() {
           </div>
           <div className="kpi-card">
             <div className="kpi-label">Outstanding</div>
-            <div className="kpi-value" style={{ color: "var(--red)" }}>PKR {money(totalOutstanding)}</div>
+            <div className="kpi-value" style={{ color: "var(--red)" }}>{money(totalOutstanding)}</div>
             <div className="kpi-sub">Across expired challans</div>
           </div>
           <div className="kpi-card">
@@ -163,7 +160,7 @@ export default function FeeDefaultersPage() {
                     <td>
                       <span className="status overdue">{d.daysExpired}d</span>
                     </td>
-                    <td className="num">PKR {money(d.outstanding)}</td>
+                    <td className="num">{money(d.outstanding)}</td>
                     <td style={{ textAlign: "right" }}>
                       <button
                         type="button"

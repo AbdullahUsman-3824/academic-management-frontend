@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import CloseRounded from "@mui/icons-material/CloseRounded";
 
 export type NoticeState = { type: "success" | "error"; message: string };
 
@@ -29,7 +30,7 @@ export default function ResultNotice({
         aria-label="Dismiss"
         onClick={onDismiss}
       >
-        ×
+        <CloseRounded sx={{ fontSize: 16 }} />
       </button>
     </div>
   );

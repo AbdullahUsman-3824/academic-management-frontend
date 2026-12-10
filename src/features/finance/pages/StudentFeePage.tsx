@@ -2,15 +2,12 @@ import type { ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useStudentFeeOverview } from "../hooks/useFinanceQueries";
 import type { VoucherStatus } from "../../../api/finance";
-import { KpiSkeleton, TableSkeleton } from "../../admin/components/Skeleton";
+import { CardSkeleton, TableSkeleton } from "../../../components/loading";
 import StatusBadge, { type BadgeTone } from "../components/StatusBadge";
+import { formatInstitutionCurrency, formatInstitutionDate } from "../../../shared/institution/InstitutionSettingsProvider";
 
-const money = (v: string | number | null | undefined) =>
-  Number(v ?? 0).toLocaleString("en-PK", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-const d10 = (v?: string | null) => (v ? String(v).slice(0, 10) : "—");
+const money = formatInstitutionCurrency;
+const d10 = (v?: string | null) => formatInstitutionDate(v);
 
 type Badge = { label: string; tone: BadgeTone };
 
@@ -123,7 +120,7 @@ export default function StudentFeePage() {
 
       {query.isLoading && (
         <div role="status" aria-busy="true" aria-label="Loading student fee details">
-          <KpiSkeleton count={5} />
+          <CardSkeleton count={5} />
           <section className="card" style={{ marginBottom: 16 }}>
             <div className="card-head"><h2>Assigned fee records</h2></div>
             <TableSkeleton
@@ -152,10 +149,10 @@ export default function StudentFeePage() {
       {data && (
         <>
           <div className="kpi-grid">
-            <Kpi label="Paid to date" value={`PKR ${money(data.summary.paid)}`} tone="ok" />
+            <Kpi label="Paid to date" value={money(data.summary.paid)} tone="ok" />
             <Kpi
               label="Outstanding"
-              value={`PKR ${money(data.summary.outstanding)}`}
+              value={money(data.summary.outstanding)}
               tone={Number(data.summary.outstanding) > 0 ? "bad" : undefined}
             />
             <Kpi
@@ -170,7 +167,7 @@ export default function StudentFeePage() {
             />
             <Kpi
               label="Future payable"
-              value={`PKR ${money(data.future.total)}`}
+              value={money(data.future.total)}
               sub={
                 data.future.available
                   ? `${data.future.semesters.length} semester(s) not assigned yet`

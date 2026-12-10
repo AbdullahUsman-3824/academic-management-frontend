@@ -7,6 +7,7 @@ import { clearUser } from "../store/authSlice";
 import AuthInitializer from "./AuthInitializer";
 import { ThemeProvider } from "@mui/material/styles";
 import { theme } from "../../styles/theme";
+import { InstitutionSettingsProvider } from "../../shared/institution/InstitutionSettingsProvider";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -125,7 +126,9 @@ const AppProviders = ({ children }: AppProvidersProps) => {
     <Provider store={store}>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider theme={theme}>
-          <AuthInitializer>{children}</AuthInitializer>
+          <InstitutionSettingsProvider>
+            <AuthInitializer>{children}</AuthInitializer>
+          </InstitutionSettingsProvider>
         </ThemeProvider>
       </QueryClientProvider>
     </Provider>

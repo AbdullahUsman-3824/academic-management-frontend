@@ -1,5 +1,6 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient, useQueries } from '@tanstack/react-query'
 import * as facultyApi from '../api/faculty'
+import type { CourseAllocation } from '../api/faculty'
 
 // Faculty profile
 export const useFacultyProfile = () => {
@@ -66,6 +67,48 @@ export const useAssessmentDetails = (assessmentId: string | null) => {
     enabled: !!assessmentId,
     staleTime: 30 * 1000, // 30 seconds
   })
+}
+
+export type FacultyAssessmentRow = {
+  assessment: facultyApi.Assessment
+  allocation: CourseAllocation
+}
+
+// Every assessment across the faculty's allocations, for the flat
+// Assessments page and dashboard shortcuts.
+export const useAllFacultyAssessments = () => {
+  const teachingLoad = useFacultyTeachingLoad()
+  const allocations = teachingLoad.data?.allocations ?? []
+
+  const assessmentQueries = useQueries({
+    queries: allocations.map((allocation) => ({
+      queryKey: ['assessments', 'allocation', allocation.id],
+      queryFn: () => facultyApi.getAllocationAssessments(allocation.id),
+      staleTime: 60 * 1000,
+    })),
+  })
+
+  const rows: FacultyAssessmentRow[] = assessmentQueries.flatMap((result, index) =>
+    (result.data ?? []).map((assessment) => ({
+      assessment,
+      allocation: allocations[index],
+    })),
+  )
+
+  return {
+    allocations,
+    rows,
+    isLoading:
+      teachingLoad.isLoading || assessmentQueries.some((result) => result.isLoading),
+    isError:
+      teachingLoad.isError || assessmentQueries.some((result) => result.isError),
+    refetch: () => {
+      void teachingLoad.refetch()
+      assessmentQueries.forEach((result) => {
+        void result.refetch()
+      })
+    },
+  }
 }
 
 // Create assessment mutation

@@ -6,6 +6,8 @@ import {
   useStudentMarks,
 } from "../hooks/useStudentQueries";
 import { getFirstName, getInitials, getErrorMessage } from "../utils";
+import { formatInstitutionDate } from "../../../shared/institution/InstitutionSettingsProvider";
+import { TableSkeleton } from "../../../components/loading";
 
 function DashboardPage() {
   const me = useStudentMe();
@@ -18,12 +20,7 @@ function DashboardPage() {
   const semester =
     dashboard.data?.currentSemester ?? student?.currentSemester ?? null;
 
-  const today = new Date().toLocaleDateString("en-GB", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
+  const today = formatInstitutionDate(new Date());
 
   return (
     <>
@@ -41,7 +38,13 @@ function DashboardPage() {
           </div>
           {student && (
             <Link className="profile" to={studentRoutes.profile}>
-              <div className="avatar">{getInitials(student.fullName)}</div>
+              <div className="avatar">
+                {student.profileImageUrl ? (
+                  <img src={student.profileImageUrl} alt="" />
+                ) : (
+                  getInitials(student.fullName)
+                )}
+              </div>
               <div>
                 <div className="name">{student.fullName}</div>
                 <div className="reg">{student.stdRegNumber}</div>
@@ -65,7 +68,7 @@ function DashboardPage() {
               </span>
             </div>
             {dashboard.isLoading ? (
-              <div className="card-body page-placeholder__todo">Loading…</div>
+              <TableSkeleton label="Loading subjects" headers={["Code", "Subject"]} rows={5} />
             ) : dashboard.isError ? (
               <div className="card-body page-placeholder__todo">
                 {getErrorMessage(dashboard.error, "Failed to load subjects.")}
@@ -105,7 +108,11 @@ function DashboardPage() {
               <h2>Recent Assessments</h2>
             </div>
             {marks.isLoading ? (
-              <div className="card-body page-placeholder__todo">Loading…</div>
+              <TableSkeleton
+                label="Loading assessments"
+                headers={["Assessment", "Subject", "Marks"]}
+                rows={3}
+              />
             ) : marks.isError ? (
               <div className="card-body page-placeholder__todo">
                 {getErrorMessage(marks.error, "Failed to load assessments.")}

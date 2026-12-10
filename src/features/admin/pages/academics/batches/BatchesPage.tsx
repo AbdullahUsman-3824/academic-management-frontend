@@ -6,7 +6,7 @@ import {
   useActivateBatch,
 } from "../../../hooks/useAcademicQueries";
 import { StatusFilterBar } from "../../../components/StatusFilterBar";
-import { LoadingSpinner } from "../../../components/LoadingSpinner";
+import { TableSkeleton } from "../../../../../components/loading";
 import { SectionManager } from "../../../components/SectionManager";
 import { adminPaths } from "../../../data/navData";
 import {
@@ -71,7 +71,13 @@ export default function BatchesPage() {
         </div>
       )}
 
-      {isLoading && <LoadingSpinner label="Loading batches…" />}
+      {isLoading && (
+        <TableSkeleton
+          label="Loading batches"
+          headers={["Batch", "Start", "End", "Students", "Sections", "Capacity", "Status", ""]}
+          rows={5}
+        />
+      )}
 
       {!isLoading && !isError && (
         <div className="table-scroll">

@@ -4,6 +4,7 @@ import { adminNavSections, adminPaths } from "../data/navData";
 import "../../../styles/admin-portal.css";
 import logo from "../../../assets/icons/law-college-logo.png";
 import { useAuth } from "../../../hooks/useAuth";
+import { useInstitutionSettings } from "../../../shared/institution/InstitutionSettingsProvider";
 
 import {
   DashboardRounded as DashboardIcon,
@@ -17,6 +18,7 @@ import {
   BookmarksRounded as BatchCoursesIcon,
   AccountBalanceRounded as FinanceIcon,
   ManageAccountsRounded as UsersIcon,
+  SettingsRounded as SettingsIcon,
 } from "@mui/icons-material";
 
 const navIcons: Record<string, ReactNode> = {
@@ -28,6 +30,7 @@ const navIcons: Record<string, ReactNode> = {
   [adminPaths.courses]: <CoursesIcon fontSize="small" />,
   [adminPaths.batchCourses]: <BatchCoursesIcon fontSize="small" />,
   [adminPaths.finance]: <FinanceIcon fontSize="small" />,
+  [adminPaths.settings]: <SettingsIcon fontSize="small" />,
 };
 
 function AdminLayout() {
@@ -35,6 +38,7 @@ function AdminLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const { logout, user } = useAuth();
+  const institution = useInstitutionSettings();
 
   // Close drawer on navigation
   useEffect(() => {
@@ -69,8 +73,8 @@ function AdminLayout() {
       <div className="brand">
         <div className="mark">
           <img
-            src={logo}
-            alt="Muhammadan Law College logo"
+            src={institution.logo || logo}
+            alt={`${institution.name} logo`}
             width={48}
             height={48}
             decoding="async"
@@ -79,9 +83,7 @@ function AdminLayout() {
         </div>
         <div>
           <div className="brand-text">
-            Muhammadan Law
-            <br />
-            College
+          {institution.name}
           </div>
           <div className="brand-sub">Admin Portal</div>
         </div>
@@ -150,7 +152,6 @@ function AdminLayout() {
         className="nav-item logout-item"
         onClick={handleLogout}
         style={{
-          background: "none",
           border: "none",
           width: "100%",
           textAlign: "left",
@@ -170,15 +171,15 @@ function AdminLayout() {
         <div className="mobile-brand">
           <div className="mark mark--sm">
             <img
-              src={logo}
-              alt="Muhammadan Law College logo"
+              src={institution.logo || logo}
+              alt={`${institution.name} logo`}
               width={32}
               height={32}
               decoding="async"
               style={{ objectFit: "contain", display: "block" }}
             />
           </div>
-          <span className="mobile-brand-text">MLC Admin Portal</span>
+          <span className="mobile-brand-text">{institution.name} Admin Portal</span>
         </div>
         <button
           className="hamburger"

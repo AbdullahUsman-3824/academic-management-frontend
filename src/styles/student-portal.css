@@ -122,18 +122,17 @@
 .student-portal .spacer { flex: 1; }
 
 .student-portal .logout-item {
-  border-top: 1px solid rgba(255,255,255,.2);
-  margin-top: 8px;
-  padding-top: 14px;
-  border-radius: 0;
-  background: transparent !important;
+  margin-top: 12px;
+  padding: 9px 10px;
   border: none !important;
-  color: #fff !important;
-  opacity: 0.8;
+  border-radius: 6px;
+  background: transparent !important;
+  color: rgba(255,255,255,.72) !important;
+  transition: background 0.15s, color 0.15s;
 }
 .student-portal .logout-item:hover {
   background: rgba(255,255,255,.1) !important;
-  opacity: 1;
+  color: #fff !important;
 }
 
 /* ---------- Sidebar profile card ---------- */
@@ -167,6 +166,17 @@
   font-size: 12px;
   font-weight: 700;
   flex: none;
+  overflow: hidden;
+}
+
+.student-portal .sidebar-profile__avatar img,
+.student-portal .profile .avatar img,
+.student-portal .topbar .avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  display: block;
 }
 
 .student-portal .sidebar-profile__info {
@@ -374,6 +384,7 @@
   font-size: 13px;
   font-weight: 700;
   flex: none;
+  overflow: hidden;
 }
 .student-portal .profile .name {
   font-weight: 700;
@@ -563,21 +574,6 @@
   color: #fff;
 }
 
-/* ---------- Results — academic history list ---------- */
-.student-portal .semester-history-list {
-  list-style: none;
-  margin: 14px 0 0;
-  padding: 0;
-}
-.student-portal .semester-history-list li {
-  display: flex;
-  justify-content: space-between;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
-  font-size: 12.5px;
-}
-.student-portal .semester-history-list li:last-child { border-bottom: none; }
-
 /* ---------- Stats row ---------- */
 .student-portal .stats { display: flex; text-align: center; }
 .student-portal .stat {
@@ -595,33 +591,6 @@
   font-size: 10.5px;
   color: var(--ink-soft);
   margin-top: 2px;
-}
-
-/* ---------- Fees page ---------- */
-.student-portal .voucher-meta {
-  display: flex;
-  gap: 28px;
-  flex-wrap: wrap;
-}
-.student-portal .voucher-meta .lbl {
-  font-size: 11px;
-  color: var(--ink-soft);
-  margin-bottom: 2px;
-}
-.student-portal .fee-amount {
-  font-size: 24px;
-  font-weight: 700;
-  margin: 4px 0 0;
-}
-.student-portal .fee-amount small {
-  font-size: 13px;
-  font-weight: 400;
-  color: var(--ink-soft);
-}
-.student-portal .fee-due {
-  font-size: 12.5px;
-  color: var(--red);
-  margin-top: 6px;
 }
 
 /* ---------- Buttons ---------- */
@@ -652,35 +621,6 @@
 .student-portal .btn.primary {
   background: var(--green-900);
   color: #fff;
-}
-
-/* ---------- Announcements ---------- */
-.student-portal .announce {
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
-}
-.student-portal .announce:last-child { border-bottom: none; }
-.student-portal .announce .tag-label {
-  font-size: 11px;
-  color: var(--green-800);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-.student-portal .announce h3 {
-  font-size: 13px;
-  margin: 5px 0 3px;
-  font-weight: 700;
-}
-.student-portal .announce p {
-  font-size: 12.5px;
-  color: var(--ink-soft);
-  margin: 0;
-}
-.student-portal .announce .date {
-  font-size: 11.5px;
-  color: var(--ink-faint);
-  margin-top: 5px;
 }
 
 /* ---------- Profile page ---------- */
@@ -767,18 +707,6 @@
 }
 
 /* ---------- Placeholder (unstyled pages) ---------- */
-.student-portal .page-placeholder h1 { margin: 0 0 6px; }
-.student-portal .page-placeholder__description {
-  color: var(--ink-soft);
-  margin: 0 0 20px;
-}
-.student-portal .page-placeholder__body {
-  border: 1px dashed var(--line);
-  border-radius: 6px;
-  padding: 2rem;
-  color: var(--ink-faint);
-  background: var(--card);
-}
 .student-portal .page-placeholder__todo {
   margin: 0;
   font-style: italic;
@@ -927,12 +855,6 @@
   .student-portal .tab-btn {
     font-size: 12px;
     padding: 5px 10px;
-  }
-
-  /* Voucher meta: single column on very small screens */
-  .student-portal .voucher-meta {
-    flex-direction: column;
-    gap: 10px;
   }
 
   /* Tags: allow wrapping */

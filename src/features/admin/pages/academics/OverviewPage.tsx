@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { LoadingSpinner } from "../../components/LoadingSpinner";
+import { CardSkeleton } from "../../../../components/loading";
 import {
   useAcademicOverview,
   // useProgressionCheck,
@@ -12,7 +12,11 @@ export default function OverviewPage() {
   // const progression = useProgressionCheck()
 
   if (overview.isLoading) {
-    return <LoadingSpinner />;
+    return (
+      <div className="card-body" aria-busy="true">
+        <CardSkeleton count={4} label="Loading academic overview" />
+      </div>
+    );
   }
 
   if (overview.isError) {

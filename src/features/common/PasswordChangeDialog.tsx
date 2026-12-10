@@ -12,6 +12,7 @@ import {
 import Visibility from "@mui/icons-material/Visibility";
 import VisibilityOff from "@mui/icons-material/VisibilityOff";
 import { useAuth } from "../../hooks/useAuth";
+import { ButtonLoader } from "../../components/loading";
 
 interface PasswordChangeDialogProps {
   open: boolean;
@@ -140,7 +141,11 @@ export default function PasswordChangeDialog({
             Cancel
           </Button>
           <Button type="submit" variant="contained" disabled={isUpdatingPassword}>
-            {isUpdatingPassword ? "Updating…" : "Update password"}
+            {isUpdatingPassword ? (
+              <ButtonLoader label="Updating password">Updating…</ButtonLoader>
+            ) : (
+              "Update password"
+            )}
           </Button>
         </DialogActions>
       </form>

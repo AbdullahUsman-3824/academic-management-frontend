@@ -1,3 +1,4 @@
+import AddRounded from "@mui/icons-material/AddRounded";
 import type { CourseOffering } from "../../../../../api/courseEnrollments";
 import { getAllocationId } from "../../../../../api/courseEnrollments";
 
@@ -102,23 +103,22 @@ export default function CourseOfferingsList({
                 <button
                   type="button"
                   className="btn"
-                  style={{ padding: "6px 14px", fontSize: 13 }}
                   disabled={!allocationId}
                   title={missingTitle}
                   onClick={() => allocationId && onView(allocationId)}
                 >
-                  View Students →
+                  View Students
                 </button>
                 {canModify && (
                   <button
                     type="button"
                     className="btn secondary"
-                    style={{ padding: "6px 14px", fontSize: 13 }}
                     disabled={!allocationId}
                     title={missingTitle}
                     onClick={() => allocationId && onAdd(allocationId)}
                   >
-                    + Add Student
+                    <AddRounded sx={{ fontSize: 18 }} />
+                    Add Student
                   </button>
                 )}
               </div>

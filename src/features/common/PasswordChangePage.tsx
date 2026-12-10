@@ -11,6 +11,7 @@ import Visibility from "@mui/icons-material/Visibility";
 import VisibilityOff from "@mui/icons-material/VisibilityOff";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
+import { ButtonLoader } from "../../components/loading";
 
 function errorMessage(error: unknown) {
   const response = error as { response?: { data?: { message?: string | string[] } } };
@@ -139,7 +140,11 @@ export default function PasswordChangePage() {
             disabled={isUpdatingPassword}
             sx={{ bgcolor: "#017348", "&:hover": { bgcolor: "#005e3b" } }}
           >
-            {isUpdatingPassword ? "Updating…" : "Update password"}
+            {isUpdatingPassword ? (
+              <ButtonLoader label="Updating password">Updating…</ButtonLoader>
+            ) : (
+              "Update password"
+            )}
           </Button>
         </Box>
       </Paper>

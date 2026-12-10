@@ -6,6 +6,7 @@ import { getInitials } from "../utils";
 import { useAuth } from "../../../hooks/useAuth";
 import "../../../styles/student-portal.css";
 import logo from "../../../assets/icons/law-college-logo.png";
+import { useInstitutionSettings } from "../../../shared/institution/InstitutionSettingsProvider";
 
 import {
   DashboardRounded as DashboardIcon,
@@ -38,6 +39,7 @@ function StudentLayout() {
   const navigate = useNavigate();
   const { logoutAsync, isLoggingOut } = useAuth();
   const { data: student } = useStudentMe();
+  const institution = useInstitutionSettings();
 
   const handleLogout = async () => {
     try {
@@ -75,8 +77,8 @@ function StudentLayout() {
       <div className="brand">
         <div className="mark">
           <img
-            src={logo}
-            alt="Muhammadan Law College logo"
+            src={institution.logo || logo}
+            alt={`${institution.name} logo`}
             width={48}
             height={48}
             decoding="async"
@@ -85,9 +87,7 @@ function StudentLayout() {
         </div>
         <div>
           <div className="brand-text">
-            Muhammadan Law
-            <br />
-            College
+          {institution.name}
           </div>
           <div className="brand-sub">Student Portal</div>
         </div>
@@ -117,7 +117,11 @@ function StudentLayout() {
           }
         >
           <div className="sidebar-profile__avatar">
-            {getInitials(student?.fullName)}
+            {student?.profileImageUrl ? (
+              <img src={student.profileImageUrl} alt="" />
+            ) : (
+              getInitials(student?.fullName)
+            )}
           </div>
           <div className="sidebar-profile__info">
             <div className="sidebar-profile__name">
@@ -148,8 +152,8 @@ function StudentLayout() {
         <div className="mobile-brand">
           <div className="mark mark--sm">
             <img
-              src={logo}
-              alt="Muhammadan Law College logo"
+              src={institution.logo || logo}
+              alt={`${institution.name} logo`}
               width={32}
               height={32}
               decoding="async"

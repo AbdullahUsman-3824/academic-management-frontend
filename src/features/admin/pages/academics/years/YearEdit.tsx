@@ -4,6 +4,8 @@ import { useYear, useUpdateYear } from "../../../hooks/useAcademicQueries";
 import { YearForm } from "../../../components/academics/YearForm";
 import { AcademicYearStatus } from "../../../types/academics.types";
 import { adminPaths } from "../../../data/navData";
+import { BackButton } from "../../../components/BackButton";
+import { Skeleton } from "../../../../../components/loading";
 import {
   EMPTY_YEAR_FORM,
   toInputDate,
@@ -63,15 +65,19 @@ export default function YearEdit() {
     <div className="card" style={{ margin: 16 }}>
       <div className="card-head">
         <h2>Edit Year</h2>
-        <button type="button" className="btn secondary" onClick={goBack}>
-          ← Back
-        </button>
+        <BackButton onClick={goBack} />
       </div>
       <div className="card-body">
         {isError ? (
           <p style={{ color: "crimson" }}>Failed to load year.</p>
         ) : isLoading || !year ? (
-          <p style={{ color: "var(--ink-faint)" }}>Loading…</p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }} aria-busy="true">
+            <Skeleton width="28%" height={10} />
+            <Skeleton height={34} />
+            <Skeleton width="28%" height={10} />
+            <Skeleton height={34} />
+            <Skeleton width={150} height={34} />
+          </div>
         ) : (
           <YearForm
             values={values}

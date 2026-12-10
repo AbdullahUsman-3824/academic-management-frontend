@@ -1,6 +1,7 @@
+import { formatInstitutionCurrency } from "../../../shared/institution/InstitutionSettingsProvider";
 import { useEffect, useState, type CSSProperties } from "react";
 import { Alert, Snackbar, type AlertColor } from "@mui/material";
-import { TableSkeleton } from "../../admin/components/Skeleton";
+import { ButtonLoader, TableSkeleton } from "../../../components/loading";
 import ConfirmationDialog from "../../../components/modals/ConfirmationDialog";
 import { useAuth } from "../../../hooks/useAuth";
 import {
@@ -36,8 +37,7 @@ const STATUS_FILTERS: Array<{ label: string; value: string }> = [
 
 const paisa = (v: string | number) => Math.round(Number(v) * 100);
 
-const money = (v: string | number) =>
-  Number(v).toLocaleString("en-PK", { maximumFractionDigits: 2 });
+const money = (v: string | number | null | undefined) => formatInstitutionCurrency(v);
 
 const stepTitle: React.CSSProperties = {
   fontSize: 12.5,
@@ -170,7 +170,7 @@ export default function ScholarshipsPage() {
       const applied = (res as { appliedTo?: { netAmount: string } }).appliedTo;
       setSnack({
         msg: applied
-          ? `Scholarship granted · fee is now PKR ${money(applied.netAmount)}`
+          ? `Scholarship granted · fee is now ${money(applied.netAmount)}`
           : "Scholarship granted · applies to the next fee assignment",
         severity: "success",
       });
@@ -250,10 +250,10 @@ export default function ScholarshipsPage() {
                     {(s.student?.firstName ?? "") + " " + (s.student?.lastName ?? "")}
                   </td>
                   <td className="code">{s.student?.stdRegNumber ?? "—"}</td>
-                  <td>{s.type === "PERCENTAGE" ? "Percentage" : "Fixed PKR"}</td>
+                  <td>{s.type === "PERCENTAGE" ? "Percentage" : "Fixed amount"}</td>
                   <td>
                     <span className="credit-pill">
-                      {s.type === "PERCENTAGE" ? `${money(s.value)}%` : `PKR ${money(s.value)}`}
+                      {s.type === "PERCENTAGE" ? `${money(s.value)}%` : `${money(s.value)}`}
                     </span>
                   </td>
                   <td className="subj-sub">{s.reason || "—"}</td>
@@ -500,19 +500,19 @@ export default function ScholarshipsPage() {
                       <div className="kpi-card">
                         <div className="kpi-label">Total fee</div>
                         <div className="kpi-value">
-                          PKR {money(fee.totalAmount)}
+                          {money(fee.totalAmount)}
                         </div>
                         <div className="kpi-sub">
-                          Discount so far PKR {money(fee.discountAmount)}
+                          Discount so far {money(fee.discountAmount)}
                         </div>
                       </div>
                       <div className="kpi-card">
                         <div className="kpi-label">Current payable</div>
                         <div className="kpi-value">
-                          PKR {money(fee.currentPayable)}
+                          {money(fee.currentPayable)}
                         </div>
                         <div className="kpi-sub">
-                          Paid PKR {money(fee.paidAmount)}
+                          Paid {money(fee.paidAmount)}
                         </div>
                       </div>
                     </div>
@@ -538,13 +538,13 @@ export default function ScholarshipsPage() {
                           setAmount("");
                         }}
                       >
-                        <option value="FIXED">Fixed amount (PKR)</option>
+                        <option value="FIXED">Fixed amount </option>
                         <option value="PERCENTAGE">Percentage (%)</option>
                       </select>
                     </label>
 
                     <label className="field-label">
-                      {scholarshipType === "PERCENTAGE" ? "Discount (%)" : "Concession / discount (PKR)"}
+                      {scholarshipType === "PERCENTAGE" ? "Discount (%)" : "Concession / discount "}
                       <input
                         className="field-control"
                         type="number"
@@ -579,7 +579,7 @@ export default function ScholarshipsPage() {
                         ? "Enter a percentage greater than 0 and no more than 100."
                         : scholarshipType === "PERCENTAGE"
                         ? "This percentage would reduce the current fee below the unpaid balance."
-                        : `The discount cannot exceed the unpaid balance (PKR ${money((payablePaisa - paidPaisa) / 100)}).`}
+                        : `The discount cannot exceed the unpaid balance (${money((payablePaisa - paidPaisa) / 100)}).`}
                     </div>
                   )}
 
@@ -588,9 +588,9 @@ export default function ScholarshipsPage() {
                       className="notice success"
                       style={{ marginTop: 14, marginBottom: 0 }}
                     >
-                      Current payable PKR {money(payablePaisa / 100)} → New
-                      payable PKR {money((resultingPaisa ?? 0) / 100)} ·
-                      concession PKR {money(concessionPaisa / 100)}, applied to
+                      Current payable {money(payablePaisa / 100)} → New
+                      payable {money((resultingPaisa ?? 0) / 100)} ·
+                      concession {money(concessionPaisa / 100)}, applied to
                       this fee now.
                     </div>
                   )}
@@ -600,7 +600,7 @@ export default function ScholarshipsPage() {
                       className="notice success"
                       style={{ marginTop: 14, marginBottom: 0 }}
                     >
-                      Concession PKR {money(storedValue)} · applied when this
+                      Concession {money(storedValue)} · applied when this
                       student&apos;s next fee is assigned.
                     </div>
                   )}
@@ -632,7 +632,11 @@ export default function ScholarshipsPage() {
                 disabled={!canGrant}
                 onClick={submit}
               >
-                {grant.isPending ? "Granting…" : "Grant"}
+                {grant.isPending ? (
+                  <ButtonLoader label="Granting scholarship">Granting…</ButtonLoader>
+                ) : (
+                  "Grant"
+                )}
               </button>
             </div>
           </div>

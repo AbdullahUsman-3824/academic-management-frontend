@@ -1,10 +1,8 @@
 export { default as FinanceLayout } from "./components/FinanceLayout";
 export { default as DashboardPage } from "./pages/DashboardPage";
-export { default as SectionPlaceholder } from "./pages/SectionPlaceholder";
 export { default as FinanceManagementPage } from "./pages/FinanceManagementPage";
 export { default as FeePlansPage } from "./pages/FeePlansPage";
 export { default as FeeVouchersPage } from "./pages/FeeVouchersPage";
-export { default as FeeRecordsPage } from "./pages/FeeRecordsPage";
 export { default as ScholarshipsPage } from "./pages/ScholarshipsPage";
 export { default as FeeDefaultersPage } from "./pages/FeeDefaultersPage";
 export { default as StudentFeesPage } from "./pages/StudentFeesPage";

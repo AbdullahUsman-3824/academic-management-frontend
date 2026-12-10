@@ -7,6 +7,7 @@ import type {
   EnrollmentStatus,
 } from "../../types/student.types";
 import { adminPaths } from "../../data/navData";
+import { BackButton } from "../../components/BackButton";
 
 const ENROLLMENT_STATUS_META: Record<
   EnrollmentStatus,
@@ -147,13 +148,7 @@ function StudentAcademicHistoryPage() {
     <>
       <div className="topbar" style={{ marginBottom: 16 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <button
-            type="button"
-            className="btn secondary"
-            onClick={() => navigate(adminPaths.students)}
-          >
-            ← Back
-          </button>
+          <BackButton onClick={() => navigate(adminPaths.students)} />
           <div>
             <h1 style={{ marginBottom: 2 }}>
               {student?.fullName ?? "Academic History"}

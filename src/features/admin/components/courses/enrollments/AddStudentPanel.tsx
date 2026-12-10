@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { BackButton } from "../../BackButton";
 import {
   Dialog,
   DialogActions,
@@ -14,7 +15,7 @@ import type {
   CreatableEnrollmentType,
   StudentOption,
 } from "../../../../../api/courseEnrollments";
-import { LoadingSpinner } from "../../LoadingSpinner";
+import { ButtonLoader, Spinner } from "../../../../../components/loading";
 import SearchBar from "./SearchBar";
 import {
   dialogBackdropSx,
@@ -84,9 +85,7 @@ export default function AddStudentPanel({
     <>
       <div className="card-head">
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <button type="button" className="btn secondary" onClick={onBack}>
-            ← Back
-          </button>
+          <BackButton onClick={onBack} />
           <h2>Add Student</h2>
         </div>
       </div>
@@ -128,7 +127,7 @@ export default function AddStudentPanel({
               placeholder="Search student by name or registration number…"
               onSearch={setQuery}
             />
-            {options.isLoading && <LoadingSpinner size={20} padded={false} />}
+            {options.isLoading && <Spinner size={20} label="Loading students" />}
             {options.isError && (
               <div className="notice error" style={{ marginTop: 8 }}>
                 {getApiError(options.error, "Unable to load students.")}
@@ -182,7 +181,7 @@ export default function AddStudentPanel({
             <h3 style={{ margin: "20px 0 8px", fontSize: 14 }}>
               Enrollment summary
             </h3>
-            {context.isLoading && <LoadingSpinner size={20} padded={false} />}
+            {context.isLoading && <Spinner size={20} label="Loading context" />}
             {allocation && (
               <div className="profile-fields">
                 {[
@@ -287,7 +286,11 @@ export default function AddStudentPanel({
               onClick={enroll}
               disabled={create.isPending}
             >
-              {create.isPending ? "Enrolling…" : "Enroll Student"}
+              {create.isPending ? (
+                <ButtonLoader label="Enrolling student">Enrolling…</ButtonLoader>
+              ) : (
+                "Enroll Student"
+              )}
             </button>
           </DialogActions>
         </Dialog>

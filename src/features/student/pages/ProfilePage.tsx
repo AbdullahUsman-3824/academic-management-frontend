@@ -10,6 +10,7 @@ import {
   getErrorMessage,
   getInitials,
 } from "../utils";
+import { ProfileSkeleton } from "../../../components/loading";
 
 type FieldGroup = {
   heading: string;
@@ -25,11 +26,7 @@ function ProfilePage() {
   const { data: p, isLoading, isError, error } = useStudentProfile();
 
   if (isLoading) {
-    return (
-      <div className="topbar">
-        <div className="today">Loading profile…</div>
-      </div>
-    );
+    return <ProfileSkeleton label="Loading profile" fields={8} />;
   }
 
   if (isError || !p) {

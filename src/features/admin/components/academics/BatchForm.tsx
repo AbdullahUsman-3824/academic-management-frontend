@@ -1,6 +1,7 @@
 import type { FormEvent } from "react";
 import { inputStyle } from "../../helpers/academic.helpers";
 import type { BatchFormValues } from "../../helpers/academic.helpers";
+import { ButtonLoader } from "../../../../components/loading";
 
 interface Props {
   values: BatchFormValues;
@@ -91,7 +92,7 @@ export function BatchForm({
 
       <div className="inline-actions" style={{ marginTop: 16 }}>
         <button type="submit" className="btn" disabled={submitting}>
-          {submitting ? "Saving…" : submitLabel}
+          {submitting ? <ButtonLoader label="Saving batch">Saving…</ButtonLoader> : submitLabel}
         </button>
         <button
           type="button"

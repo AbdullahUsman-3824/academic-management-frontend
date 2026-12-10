@@ -5,6 +5,7 @@ import {
   DialogContentText,
   DialogTitle,
 } from "@mui/material";
+import { ButtonLoader } from "../loading";
 
 type Props = {
   open: boolean;
@@ -13,6 +14,8 @@ type Props = {
   confirmLabel: string;
   onConfirm: () => void;
   onCancel: () => void;
+  tone?: "danger" | "primary";
+  loading?: boolean;
 };
 
 export default function ConfirmationDialog({
@@ -22,6 +25,8 @@ export default function ConfirmationDialog({
   confirmLabel,
   onConfirm,
   onCancel,
+  tone = "danger",
+  loading = false,
 }: Props) {
   return (
     <Dialog
@@ -69,20 +74,25 @@ export default function ConfirmationDialog({
         </DialogContentText>
       </DialogContent>
       <DialogActions sx={{ px: 2.5, pb: 2 }}>
-        <button type="button" className="btn secondary" onClick={onCancel}>
+        <button type="button" className="btn secondary" onClick={onCancel} disabled={loading}>
           Cancel
         </button>
         <button
           type="button"
           className="btn"
           onClick={onConfirm}
-          style={{
-            backgroundColor: "var(--red)",
-            borderColor: "var(--red)",
-            color: "white",
-          }}
+          disabled={loading}
+          style={
+            tone === "danger"
+              ? {
+                  backgroundColor: "var(--red)",
+                  borderColor: "var(--red)",
+                  color: "white",
+                }
+              : { backgroundColor: "var(--green-900)", color: "white" }
+          }
         >
-          {confirmLabel}
+          {loading ? <ButtonLoader label={confirmLabel}>{confirmLabel}</ButtonLoader> : confirmLabel}
         </button>
       </DialogActions>
     </Dialog>

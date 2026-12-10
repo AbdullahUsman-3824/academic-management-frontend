@@ -12,6 +12,7 @@ import {
   useUpdateCourse,
 } from "../../hooks/useCourseQueries";
 import type { Course } from "../../types/course.types";
+import { ButtonLoader } from "../../../../components/loading";
 
 const inputStyle: React.CSSProperties = {
   padding: "8px 10px",
@@ -266,11 +267,13 @@ export default function CourseForm({ mode, courseId, onClose }: Props) {
                 Cancel
               </button>
               <button type="submit" className="btn" disabled={pending}>
-                {pending
-                  ? "Saving..."
-                  : formMode === "create"
-                    ? "Create Course"
-                    : "Save Changes"}
+                {pending ? (
+                  <ButtonLoader label="Saving course">Saving…</ButtonLoader>
+                ) : formMode === "create" ? (
+                  "Create Course"
+                ) : (
+                  "Save Changes"
+                )}
               </button>
             </div>
           </form>

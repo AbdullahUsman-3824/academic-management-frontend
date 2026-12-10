@@ -1,6 +1,7 @@
 import type { FormEvent } from "react";
 import { inputStyle } from "../../helpers/academic.helpers";
 import type { SessionFormValues } from "../../helpers/academic.helpers";
+import { ButtonLoader } from "../../../../components/loading";
 
 interface Props {
   values: SessionFormValues;
@@ -92,7 +93,7 @@ export function SessionForm({
 
       <div className="inline-actions" style={{ marginTop: 16 }}>
         <button type="submit" className="btn" disabled={submitting}>
-          {submitting ? "Saving…" : submitLabel}
+          {submitting ? <ButtonLoader label="Saving session">Saving…</ButtonLoader> : submitLabel}
         </button>
         <button
           type="button"

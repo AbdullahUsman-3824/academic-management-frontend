@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
+import AddRounded from "@mui/icons-material/AddRounded";
 import ConfirmationDialog from "../../../../components/modals/ConfirmationDialog";
+import { ButtonLoader, Skeleton } from "../../../../components/loading";
 import AddCurriculumCourseModal from "./AddCurriculumCourseModal";
 import CopyCurriculumModal from "./CopyCurriculumModal";
 import type {
@@ -377,7 +379,11 @@ export default function BatchCurriculumTab() {
               disabled={saveCurriculum.isPending || hasInvalidDraft}
               onClick={saveDraft}
             >
-              {saveCurriculum.isPending ? "Saving..." : "Save Curriculum"}
+              {saveCurriculum.isPending ? (
+                <ButtonLoader label="Saving curriculum">Saving…</ButtonLoader>
+              ) : (
+                "Save Curriculum"
+              )}
             </button>
           </div>
         )}
@@ -405,8 +411,13 @@ export default function BatchCurriculumTab() {
       )}
 
       {loadingCurriculum ? (
-        <div className="card-body" style={{ color: "var(--ink-faint)" }}>
-          Loading batch curriculum...
+        <div className="card-body" aria-busy="true" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          {Array.from({ length: 4 }).map((_, index) => (
+            <div key={index} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <Skeleton width="26%" height={10} />
+              <Skeleton height={34} />
+            </div>
+          ))}
         </div>
       ) : curriculumError ? (
         <div className="card-body">
@@ -484,11 +495,11 @@ export default function BatchCurriculumTab() {
                     </button>
                     <button
                       type="button"
-                      className="btn secondary"
-                      style={{ padding: "4px 10px", fontSize: 12 }}
+                      className="btn secondary small"
                       onClick={() => setPickerSemesterId(semester.semesterId)}
                     >
-                      + Add Course
+                      <AddRounded sx={{ fontSize: 16 }} />
+                      Add Course
                     </button>
                   </div>
                 )}

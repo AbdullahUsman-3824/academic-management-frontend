@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import AllocationFacultyModal from "./AllocationFacultyModal";
 import AllocationHistoryModal from "./AllocationHistoryModal";
+import { Skeleton } from "../../../../components/loading";
 import {
   useCurrentSectionAllocations,
   useCurrentSessionGroups,
@@ -134,7 +135,11 @@ function AllocationsView() {
       )}
 
       {allocationsQuery.isLoading && (
-        <div className="card-body meta">Loading section allocations...</div>
+        <div className="card-body" aria-busy="true" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          {Array.from({ length: 3 }).map((_, index) => (
+            <Skeleton key={index} height={12} width={index % 2 ? "56%" : "72%"} />
+          ))}
+        </div>
       )}
 
       {allocationsQuery.isError && (

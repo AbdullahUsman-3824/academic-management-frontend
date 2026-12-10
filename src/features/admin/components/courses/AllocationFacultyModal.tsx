@@ -1,5 +1,6 @@
 import { useState } from "react";
 import CloseRounded from "@mui/icons-material/CloseRounded";
+import { ButtonLoader } from "../../../../components/loading";
 import {
   Dialog,
   DialogContent,
@@ -286,11 +287,13 @@ export default function AllocationFacultyModal({
               isPending
             }
           >
-            {isPending
-              ? "Saving..."
-              : course.allocation
-                ? "Confirm Change"
-                : "Confirm Allocation"}
+            {isPending ? (
+              <ButtonLoader label="Saving allocation">Saving…</ButtonLoader>
+            ) : course.allocation ? (
+              "Confirm Change"
+            ) : (
+              "Confirm Allocation"
+            )}
           </button>
         </div>
       </DialogContent>

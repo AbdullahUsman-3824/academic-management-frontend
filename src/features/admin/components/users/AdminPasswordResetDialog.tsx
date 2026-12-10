@@ -1,5 +1,7 @@
 import { useState } from "react";
+import CloseRounded from "@mui/icons-material/CloseRounded";
 import { updatePassword } from "../../../../api/auth";
+import { ButtonLoader } from "../../../../components/loading";
 
 interface AdminPasswordResetDialogProps {
   open: boolean;
@@ -100,7 +102,7 @@ export default function AdminPasswordResetDialog({
             onClick={close}
             disabled={saving}
           >
-            ×
+            <CloseRounded sx={{ fontSize: 18 }} />
           </button>
         </div>
         <div className="card-body">
@@ -164,7 +166,7 @@ export default function AdminPasswordResetDialog({
             Cancel
           </button>
           <button type="submit" className="btn" disabled={saving}>
-            {saving ? "Resetting…" : "Reset password"}
+            {saving ? <ButtonLoader label="Resetting password">Resetting…</ButtonLoader> : "Reset password"}
           </button>
         </div>
       </form>

@@ -4,6 +4,7 @@ import {
   useImportResultWorkbook,
 } from "../../../hooks/useResultQueries";
 import { getResultErrorMessage } from "../../../helpers/result.helpers";
+import { ButtonLoader } from "../../../../../components/loading";
 import type { BulkImportSummary } from "../../../types/result.types";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -102,7 +103,11 @@ export default function BulkResultEntryPanel({
           disabled={download.isPending || !academicSessionId}
           aria-busy={download.isPending}
         >
-          {download.isPending ? "Downloading…" : "Download Excel"}
+          {download.isPending ? (
+            <ButtonLoader label="Downloading template">Downloading…</ButtonLoader>
+          ) : (
+            "Download Excel"
+          )}
         </button>
       </div>
 
@@ -128,7 +133,11 @@ export default function BulkResultEntryPanel({
               disabled={!file || upload.isPending || !academicSessionId}
               aria-busy={upload.isPending}
             >
-              {upload.isPending ? "Uploading…" : "Upload Results"}
+              {upload.isPending ? (
+                <ButtonLoader label="Uploading results">Uploading…</ButtonLoader>
+              ) : (
+                "Upload Results"
+              )}
             </button>
             {file && !upload.isPending && (
               <span className="meta">{file.name}</span>

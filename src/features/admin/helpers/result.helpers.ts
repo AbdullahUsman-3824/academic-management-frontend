@@ -1,3 +1,5 @@
+import { formatInstitutionDate } from "../../../shared/institution/InstitutionSettingsProvider";
+
 /** Pulls the most useful message out of an Axios / backend error. */
 export function getResultErrorMessage(error: unknown, fallback: string): string {
   const e = error as {
@@ -21,4 +23,4 @@ export function getResultErrorMessage(error: unknown, fallback: string): string 
 }
 
 export const formatDateTime = (iso: string | null | undefined) =>
-  iso ? new Date(iso).toLocaleString() : "—";
+  formatInstitutionDate(iso, undefined, true);

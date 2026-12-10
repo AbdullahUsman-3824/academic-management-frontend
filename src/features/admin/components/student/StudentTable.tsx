@@ -1,6 +1,7 @@
 import type { AdminStudentListItem } from "../../types/student.types";
 import { STATUS_CLASS } from "../../types/student.types";
 import { formatDate, toLabel } from "../../helpers/student.helpers";
+import { TableSkeleton } from "../../../../components/loading";
 
 interface StudentTableProps {
   students: AdminStudentListItem[];
@@ -43,6 +44,27 @@ export function StudentTable({
     </tr>
   );
 
+  if (loading) {
+    return (
+      <TableSkeleton
+        label="Loading students"
+        headers={[
+          ...(selectMode ? [""] : []),
+          "Reg. Number",
+          "Student",
+          "Batch",
+          "Semester-Section",
+          "Phone",
+          "Email",
+          "Status",
+          "Admission Date",
+          "",
+        ]}
+        rows={6}
+      />
+    );
+  }
+
   return (
     <div className="table-scroll">
       <table>
@@ -72,16 +94,11 @@ export function StudentTable({
           </tr>
         </thead>
         <tbody>
-          {loading && messageCell("Loading students…")}
-          {!loading &&
-            error &&
-            messageCell("Failed to load students. Please try again.")}
-          {!loading &&
-            !error &&
+          {error && messageCell("Failed to load students. Please try again.")}
+          {!error &&
             students.length === 0 &&
             messageCell("No students match the selected query.")}
-          {!loading &&
-            students.map((student, index) => (
+          {students.map((student, index) => (
               <tr key={student.id}>
                 {selectMode && (
                   <td>
@@ -143,16 +160,14 @@ export function StudentTable({
                   >
                     <button
                       type="button"
-                      className="btn secondary"
-                      style={{ padding: "4px 10px", fontSize: 12 }}
+                      className="btn secondary small"
                       onClick={() => onView(student.id)}
                     >
                       View Profile
                     </button>
                     <button
                       type="button"
-                      className="btn secondary"
-                      style={{ padding: "4px 10px", fontSize: 12 }}
+                      className="btn secondary small"
                       onClick={() => onAcademicHistory(student.id)}
                     >
                       Academic History

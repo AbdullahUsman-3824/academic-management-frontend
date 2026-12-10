@@ -4,6 +4,7 @@ import { financeNavItems, financePaths } from "../data/navData";
 import "../../../styles/admin-portal.css";
 import logo from "../../../assets/icons/law-college-logo.png";
 import { useAuth } from "../../../hooks/useAuth";
+import { useInstitutionSettings } from "../../../shared/institution/InstitutionSettingsProvider";
 
 import {
   DashboardRounded as DashboardIcon,
@@ -31,6 +32,7 @@ function FinanceLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const { logout, user } = useAuth();
+  const institution = useInstitutionSettings();
 
   // Close drawer on navigation
   useEffect(() => {
@@ -65,8 +67,8 @@ function FinanceLayout() {
       <div className="brand">
         <div className="mark">
           <img
-            src={logo}
-            alt="Muhammadan Law College logo"
+            src={institution.logo || logo}
+            alt={`${institution.name} logo`}
             width={48}
             height={48}
             decoding="async"
@@ -75,9 +77,7 @@ function FinanceLayout() {
         </div>
         <div>
           <div className="brand-text">
-            Muhammadan Law
-            <br />
-            College
+          {institution.name}
           </div>
           <div className="brand-sub">Finance Portal</div>
         </div>
@@ -130,7 +130,6 @@ function FinanceLayout() {
         className="nav-item logout-item"
         onClick={handleLogout}
         style={{
-          background: "none",
           border: "none",
           width: "100%",
           textAlign: "left",
@@ -150,8 +149,8 @@ function FinanceLayout() {
         <div className="mobile-brand">
           <div className="mark mark--sm">
             <img
-              src={logo}
-              alt="Muhammadan Law College logo"
+              src={institution.logo || logo}
+              alt={`${institution.name} logo`}
               width={32}
               height={32}
               decoding="async"

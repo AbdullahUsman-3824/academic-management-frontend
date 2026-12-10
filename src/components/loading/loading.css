@@ -1,0 +1,252 @@
+/* ---------- Shared loading system ---------- */
+/* Tokens come from :root (theme.css); self-contained so every portal can use it. */
+
+.ld-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Spinner */
+.ld-spinner {
+  display: inline-block;
+  width: var(--ld-size, 20px);
+  height: var(--ld-size, 20px);
+  border: var(--ld-thickness, 2px) solid rgba(15, 92, 62, 0.18);
+  border-top-color: var(--ld-color, var(--green-900));
+  border-radius: 50%;
+  animation: ld-spin 0.7s linear infinite;
+  flex: none;
+}
+.ld-spinner--muted {
+  border-color: rgba(138, 150, 142, 0.25);
+  border-top-color: var(--ink-soft);
+}
+.ld-spinner--inherit {
+  border-color: currentColor;
+  border-top-color: transparent;
+  opacity: 0.85;
+}
+
+/* Inline spinner for buttons; inherits the button's text colour */
+.ld-btn-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: ld-spin 0.7s linear infinite;
+  opacity: 0.85;
+  flex: none;
+}
+
+/* Skeleton primitive */
+.ld-skel {
+  position: relative;
+  display: block;
+  border-radius: 5px;
+  background: #e2e9e4;
+  overflow: hidden;
+}
+.ld-skel--circle {
+  border-radius: 50%;
+}
+.ld-skel--pill {
+  border-radius: 999px;
+}
+.ld-skel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+  animation: ld-shimmer 1.3s ease-in-out infinite;
+}
+
+/* Table skeleton */
+.ld-table {
+  width: 100%;
+  overflow-x: auto;
+}
+.ld-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.ld-table th {
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink-soft);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.ld-table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Card / stat skeleton */
+.ld-cards {
+  display: grid;
+  grid-template-columns: repeat(var(--ld-cols, 4), minmax(0, 1fr));
+  gap: 12px;
+}
+.ld-cards--auto {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+.ld-card {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Profile / detail skeleton */
+.ld-profile {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.ld-profile-card {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  padding: 18px;
+}
+.ld-profile-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.ld-profile-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+/* Page loader */
+.ld-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 240px;
+  padding: 40px 16px;
+  color: var(--ink-soft);
+}
+.ld-page--fullscreen {
+  min-height: 100vh;
+  width: 100%;
+  position: relative;
+  background: var(--paper);
+}
+.ld-page__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.ld-page__logo {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  border-radius: 50%;
+  background: #fff;
+  padding: 6px;
+  box-shadow: 0 6px 24px rgba(15, 92, 62, 0.18);
+}
+
+/* Overlay for refreshing existing content */
+.ld-overlay-host {
+  position: relative;
+}
+.ld-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.62);
+  backdrop-filter: blur(1px);
+  z-index: 5;
+  border-radius: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+/* Progress bar */
+.ld-progress {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: #e6ece8;
+  overflow: hidden;
+}
+.ld-progress__fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--green-900);
+  transition: width 0.25s ease;
+}
+.ld-progress--indeterminate .ld-progress__fill {
+  width: 35% !important;
+  animation: ld-progress-indeterminate 1.2s ease-in-out infinite;
+}
+
+@keyframes ld-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ld-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+@keyframes ld-progress-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(320%);
+  }
+}
+
+@media (max-width: 760px) {
+  .ld-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ld-profile,
+  .ld-profile-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ld-spinner,
+  .ld-btn-spinner {
+    animation-duration: 1.6s;
+  }
+  .ld-skel::after {
+    animation: none;
+  }
+  .ld-progress--indeterminate .ld-progress__fill {
+    animation-duration: 2.4s;
+  }
+}

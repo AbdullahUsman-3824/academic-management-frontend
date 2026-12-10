@@ -1,7 +1,9 @@
 import { useStudentResults } from "../hooks/useStudentQueries";
 import type { StudentSemesterResult } from "../types/student.types";
+import { formatInstitutionDate } from "../../../shared/institution/InstitutionSettingsProvider";
+import { TableSkeleton } from "../../../components/loading";
 
-const d10 = (v?: string | null) => (v ? String(v).slice(0, 10) : "—");
+const d10 = (v?: string | null) => formatInstitutionDate(v);
 
 function SemesterCard({ r }: { r: StudentSemesterResult }) {
   const allPassed = r.summary.failed === 0;
@@ -82,7 +84,13 @@ function ResultsPage() {
         </div>
       </div>
 
-      {isLoading && <div className="card"><div className="card-body">Loading results…</div></div>}
+      {isLoading && (
+        <div className="card" aria-busy="true">
+          <div className="card-body">
+            <TableSkeleton label="Loading results" columns={5} rows={4} />
+          </div>
+        </div>
+      )}
       {isError && (
         <div className="card">
           <div className="card-body">

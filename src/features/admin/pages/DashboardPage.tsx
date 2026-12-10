@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useAdminDashboard } from "../hooks/useAcademicQueries";
 import { adminPaths } from "../data/navData";
+import { CardSkeleton, Skeleton } from "../../../components/loading";
 
 const number = new Intl.NumberFormat();
 const shortDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
@@ -11,11 +12,19 @@ function DashboardPage() {
 
   if (query.isLoading) {
     return (
-      <section className="admin-state" role="status" aria-live="polite">
-        <span className="admin-state__eyebrow">Institute overview</span>
-        <h1>Loading institute data</h1>
-        <p>Current population, academic activity, and finalized results are being retrieved.</p>
-      </section>
+      <main className="admin-dashboard" aria-busy="true" role="status" aria-label="Loading institute data">
+        <header className="admin-header">
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <Skeleton width={140} height={10} />
+            <Skeleton width={260} height={26} />
+            <Skeleton width={340} height={12} />
+          </div>
+        </header>
+        <CardSkeleton count={4} label="Loading institutional indicators" />
+        <div style={{ marginTop: 24 }}>
+          <CardSkeleton count={3} label="Loading dashboard panels" />
+        </div>
+      </main>
     );
   }
 

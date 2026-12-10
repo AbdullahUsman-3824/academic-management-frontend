@@ -1,7 +1,8 @@
 import { useState } from "react";
+import { BackButton } from "../../BackButton";
 import { useAllocationStudents } from "../../../hooks/useCourseEnrollmentQueries";
 import type { CourseEnrollmentType } from "../../../../../api/courseEnrollments";
-import { LoadingSpinner } from "../../LoadingSpinner";
+import { TableSkeleton } from "../../../../../components/loading";
 import EnrollmentDetailsModal from "./EnrollmentDetailsModal";
 import SearchBar from "./SearchBar";
 import { TypeBadge, getApiError } from "./enrollmentUi";
@@ -38,16 +39,23 @@ export default function AllocationStudentsView({
     },
   );
 
-  if (isLoading) return <LoadingSpinner label="Loading students…" />;
+  if (isLoading)
+    return (
+      <div className="card-body">
+        <TableSkeleton
+          label="Loading students"
+          headers={["Student", "Reg No", "Type", "Status", ""]}
+          rows={6}
+        />
+      </div>
+    );
   if (isError || !data) {
     return (
       <div className="card-body">
         <div className="notice error">
           {getApiError(error, "Unable to load enrolled students.")}
         </div>
-        <button type="button" className="btn secondary" onClick={onBack}>
-          ← Back to courses
-        </button>
+        <BackButton label="Back to courses" onClick={onBack} />
       </div>
     );
   }
@@ -66,14 +74,7 @@ export default function AllocationStudentsView({
     <>
       {/* 3.1 Course details */}
       <div className="card-body" style={{ paddingBottom: 0 }}>
-        <button
-          type="button"
-          className="btn secondary"
-          style={{ padding: "4px 10px", fontSize: 12 }}
-          onClick={onBack}
-        >
-          ← Back
-        </button>
+        <BackButton onClick={onBack} />
       </div>
       <div className="card-head">
         <div>

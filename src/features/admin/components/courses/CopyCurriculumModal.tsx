@@ -7,6 +7,7 @@ import {
   IconButton,
 } from "@mui/material";
 import type { BatchCurriculumSemester } from "../../types/course.types";
+import { Skeleton } from "../../../../components/loading";
 import {
   useBatchCurriculum,
   useBatchCurriculumCopyPreview,
@@ -246,9 +247,10 @@ export default function CopyCurriculumModal({
           </p>
         )}
         {preview.isFetching && !preview.data && (
-          <p className="meta" style={{ margin: "14px 0 0" }}>
-            Loading curriculum preview...
-          </p>
+          <div style={{ margin: "14px 0 0", display: "flex", flexDirection: "column", gap: 8 }} aria-busy="true">
+            <Skeleton width="42%" height={10} />
+            <Skeleton width="64%" height={10} />
+          </div>
         )}
         {preview.data && !preview.isFetching && previewCourseCount > 0 && (
           <p className="meta" style={{ margin: "14px 0 0" }}>

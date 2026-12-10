@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ButtonLoader } from "../../../../../components/loading";
 import {
   Dialog,
   DialogActions,
@@ -97,7 +98,11 @@ export default function DropEnrollmentDialog({
           onClick={submit}
           disabled={!trimmed || drop.isPending}
         >
-          {drop.isPending ? "Dropping…" : "Drop Enrollment"}
+          {drop.isPending ? (
+            <ButtonLoader label="Dropping enrollment">Dropping…</ButtonLoader>
+          ) : (
+            "Drop Enrollment"
+          )}
         </button>
       </DialogActions>
     </Dialog>

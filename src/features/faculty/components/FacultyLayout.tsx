@@ -4,11 +4,15 @@ import { facultyNavItems, facultyPaths } from '../data/navData'
 import { useFacultyProfile } from '../hooks/useFacultyQueries'
 import { useAuth } from '../../../hooks/useAuth'
 import '../../../styles/student-portal.css'
+import '../../../styles/faculty-portal.css'
 import logo from '../../../assets/icons/law-college-logo.png'
+import { useInstitutionSettings } from '../../../shared/institution/InstitutionSettingsProvider'
+import { PageLoader } from '../../../components/loading'
 
 import {
   DashboardRounded as DashboardIcon,
   MenuBookRounded as MenuBookIcon,
+  AssignmentRounded as AssignmentIcon,
   PersonRounded as PersonIcon,
   LogoutRounded as LogoutIcon,
   MenuRounded as MenuIcon,
@@ -18,6 +22,7 @@ import {
 const navIcons: Record<string, ReactNode> = {
   [facultyPaths.dashboard]: <DashboardIcon fontSize="small" />,
   [facultyPaths.courses]: <MenuBookIcon fontSize="small" />,
+  [facultyPaths.assessments]: <AssignmentIcon fontSize="small" />,
   [facultyPaths.profile]: <PersonIcon fontSize="small" />,
 }
 
@@ -27,6 +32,7 @@ function FacultyLayout() {
   const navigate = useNavigate()
   const { data: faculty, isLoading } = useFacultyProfile()
   const { logout } = useAuth()
+  const institution = useInstitutionSettings()
 
   useEffect(() => {
     setDrawerOpen(false)
@@ -70,8 +76,8 @@ function FacultyLayout() {
       <div className="brand">
         <div className="mark">
           <img
-            src={logo}
-            alt="Muhammadan Law College logo"
+            src={institution.logo || logo}
+            alt={`${institution.name} logo`}
             width={48}
             height={48}
             decoding="async"
@@ -80,9 +86,7 @@ function FacultyLayout() {
         </div>
         <div>
           <div className="brand-text">
-            Muhammadan Law
-            <br />
-            College
+          {institution.name}
           </div>
           <div className="brand-sub">Faculty Portal</div>
         </div>
@@ -158,16 +162,14 @@ function FacultyLayout() {
               <MenuIcon />
             </button>
             <div className="mobile-brand">
-              <img src={logo} alt="Logo" width={32} height={32} />
+              <img src={institution.logo || logo} alt={`${institution.name} logo`} width={32} height={32} />
               <span>Faculty Portal</span>
             </div>
             <div style={{ width: 40 }} />
           </div>
 
           {isLoading ? (
-            <div style={{ padding: 40, textAlign: 'center', color: 'var(--ink-faint)' }}>
-              Loading...
-            </div>
+            <PageLoader label="Loading faculty portal…" />
           ) : (
             <Outlet />
           )}

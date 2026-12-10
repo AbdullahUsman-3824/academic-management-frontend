@@ -13,6 +13,8 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import logo from "../../assets/icons/law-college-logo.png";
 import background from "../../assets/images/lawcollegeimage1.webp";
+import { useInstitutionSettings } from "../../shared/institution/InstitutionSettingsProvider";
+import { ButtonLoader } from "../../components/loading";
 
 const LoginPage = () => {
   const [username, setUsername] = useState("");
@@ -21,6 +23,7 @@ const LoginPage = () => {
 
   const { login, isLoggingIn, loginError } = useAuth();
   const navigate = useNavigate();
+  const institution = useInstitutionSettings();
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -87,8 +90,8 @@ const LoginPage = () => {
           {/* Logo */}
           <Box
             component="img"
-            src={logo}
-            alt="College Logo"
+            src={institution.logo || logo}
+            alt={`${institution.name} logo`}
             sx={{
               width: 90,
               height: 90,
@@ -96,6 +99,7 @@ const LoginPage = () => {
               mb: 1,
             }}
           />
+          <Typography variant="h6" fontWeight={700} color="primary.main" textAlign="center">{institution.name}</Typography>
 
           {/* Username */}
           <TextField
@@ -178,7 +182,11 @@ const LoginPage = () => {
               height: 42,
             }}
           >
-            {isLoggingIn ? "Logging in..." : "Login"}
+            {isLoggingIn ? (
+              <ButtonLoader label="Signing in">Logging in…</ButtonLoader>
+            ) : (
+              "Login"
+            )}
           </Button>
         </Box>
       </Box>

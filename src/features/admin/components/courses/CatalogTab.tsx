@@ -1,4 +1,5 @@
 import type { CoursesListResult } from "../../types/course.types";
+import { Skeleton } from "../../../../components/loading";
 
 const inputStyle: React.CSSProperties = {
   padding: "6px 10px",
@@ -102,16 +103,14 @@ export default function CatalogTab({
               </tr>
             </thead>
             <tbody>
-              {isLoading && (
-                <tr>
-                  <td
-                    colSpan={5}
-                    style={{ textAlign: "center", color: "var(--ink-faint)" }}
-                  >
-                    Loading courses…
-                  </td>
-                </tr>
-              )}
+              {isLoading &&
+                Array.from({ length: 5 }).map((_, index) => (
+                  <tr key={`skeleton-${index}`}>
+                    <td colSpan={5} style={{ padding: "10px 12px" }}>
+                      <Skeleton height={11} width={index % 2 ? "58%" : "74%"} />
+                    </td>
+                  </tr>
+                ))}
               {!isLoading && rows.length === 0 && (
                 <tr>
                   <td

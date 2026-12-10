@@ -20,6 +20,7 @@ import AcademicsSetupPage from "./pages/academics/AcademicsSetupPage";
 import CoursesPage from "./pages/courses/CoursesPage";
 import FinanceManagementPage from "../finance/pages/FinanceManagementPage";
 import UserManagementPage from "./pages/users/UserManagementPage";
+import SystemSettingsPage from "./pages/SystemSettingsPage";
 
 export const adminRoutes = {
   layout: AdminLayout,
@@ -55,6 +56,7 @@ export const adminRoutes = {
     { path: "students/:id/edit", element: <EditStudentPage /> },
     { path: "faculty", element: <FacultyManagementPage /> },
     { path: "users", element: <UserManagementPage /> },
+    { path: "settings", element: <SystemSettingsPage /> },
 
     { path: "courses", element: <CoursesPage /> },
     { path: "batch-courses", element: <Navigate to="/courses" replace /> },

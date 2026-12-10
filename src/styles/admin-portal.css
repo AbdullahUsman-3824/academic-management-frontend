@@ -89,17 +89,6 @@
   .admin-portal .admin-bar-row { grid-template-columns: 80px minmax(20px, 1fr) 36px; gap: 8px; }
 }
 
-/*
- * MUI dialogs render into a portal at document.body, outside the .admin-portal
- * shell, so their tables/notices lose the scoped styling above. Wrapping a
- * dialog body in .admin-portal restores it; this neutralises the page-only
- * box properties (full-height background) so it sits correctly inside the sheet.
- */
-.admin-portal.dialog-scope {
-  min-height: 0;
-  background: transparent;
-}
-
 .admin-portal :focus-visible {
   outline: 2px solid var(--green-800);
   outline-offset: 2px;
@@ -214,16 +203,17 @@
 .admin-portal .spacer { flex: 1; }
 
 .admin-portal .logout-item {
-  border-top: 1px solid rgba(255,255,255,.2);
-  margin-top: 8px;
-  padding-top: 14px;
-  border-radius: 0;
-  color: #fff;
-  opacity: 0.8;
+  margin-top: 12px;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: rgba(255,255,255,.72);
+  transition: background 0.15s, color 0.15s;
 }
 .admin-portal .logout-item:hover {
   background: rgba(255,255,255,.1);
-  opacity: 1;
+  color: #fff;
 }
 
 /* ---------- Mobile top bar (hidden on desktop) ---------- */
@@ -536,23 +526,16 @@
 /* generic green = ok/active/paid/finalized */
 .admin-portal .status.ok,
 .admin-portal .status.active,
-.admin-portal .status.paid,
-.admin-portal .status.finalized  { background: var(--green-100); color: var(--green-800); }
+.admin-portal .status.paid { background: var(--green-100); color: var(--green-800); }
 /* gold = pending/partial/on-leave/submitted */
-.admin-portal .status.pending,
-.admin-portal .status.partial,
-.admin-portal .status.submitted,
-.admin-portal .status.on-leave   { background: var(--gold-100);  color: var(--gold-700);  }
+.admin-portal .status.pending { background: var(--gold-100);  color: var(--gold-700);  }
 /* red = overdue/suspended/inactive/withdrawn */
 .admin-portal .status.overdue,
-.admin-portal .status.suspended,
-.admin-portal .status.inactive,
-.admin-portal .status.withdrawn  { background: #fbe9e6;          color: var(--red);        }
+.admin-portal .status.inactive { background: #fbe9e6;          color: var(--red);        }
 /* neutral = graduated/deferred/closed/upcoming */
 .admin-portal .status.graduated,
-.admin-portal .status.deferred,
 .admin-portal .status.closed,
-.admin-portal .status.upcoming   { background: #f0f0ee;          color: var(--ink-soft);   }
+.admin-portal .status.upcoming { background: #f0f0ee;          color: var(--ink-soft);   }
 /* blue-ish = enrolled/current */
 .admin-portal .status.enrolled,
 .admin-portal .status.current    { background: #e6eeff;          color: #3058c4;            }
@@ -602,22 +585,6 @@
   color: var(--ink-soft);
   margin-top: 2px;
 }
-
-/* ---------- Activity list (dashboard) ---------- */
-.admin-portal .activity-list { list-style: none; margin: 0; padding: 0; }
-.admin-portal .activity-list li {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--line);
-  font-size: 13px;
-}
-.admin-portal .activity-list li:last-child { border-bottom: none; }
-.admin-portal .activity-action { font-weight: 700; }
-.admin-portal .activity-detail { font-size: 12px; color: var(--ink-soft); margin-top: 1px; }
-.admin-portal .activity-date   { font-size: 11.5px; color: var(--ink-faint); white-space: nowrap; flex-shrink: 0; }
 
 /* ---------- Buttons ---------- */
 .admin-portal .btn {
@@ -674,40 +641,6 @@
 .admin-portal .profile-field__value {
   font-weight: 500;
   word-break: break-word;
-}
-
-/* ---------- Placeholder (unstyled pages) ---------- */
-.admin-portal .page-placeholder h1 { margin: 0 0 6px; }
-.admin-portal .page-placeholder__description {
-  color: var(--ink-soft);
-  margin: 0 0 20px;
-}
-.admin-portal .page-placeholder__body {
-  border: 1px dashed var(--line);
-  border-radius: 6px;
-  padding: 2rem;
-  color: var(--ink-faint);
-  background: var(--card);
-}
-.admin-portal .page-placeholder__todo {
-  margin: 0;
-  font-style: italic;
-}
-
-/* ---------- Subject chip list ---------- */
-.admin-portal .chip-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.admin-portal .chip {
-  font-size: 11.5px;
-  padding: 3px 9px;
-  border-radius: 99px;
-  background: var(--green-100);
-  color: var(--green-800);
-  border: 1px solid #cfe4d9;
-  white-space: nowrap;
 }
 
 /* ---------- Form and toolbar helpers ---------- */
@@ -950,37 +883,6 @@
    ACADEMIC MANAGEMENT — nav tabs, filter bar, spinner, stepper
    ========================================================================== */
 
-/* ---------- Overview grid (AcademicsOverviewPage) ---------- */
-/*
- * Uses its own grid instead of .profile-grid + .card so the
- * `.card + .card { margin-top }` rule doesn't shift items in
- * the second column down.
- */
-.admin-portal .overview-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  padding: 16px;
-  align-items: stretch;
-}
-
-.admin-portal .overview-card {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-.admin-portal .overview-card .card-head {
-  border-bottom: 1px solid var(--line);
-}
-
-.admin-portal .overview-card .card-body {
-  flex: 1;
-}
-
 /* ---------- Card head: toolbar variant (CourseAllocationTab) ---------- */
 .admin-portal .card-head--toolbar {
   align-items: center;
@@ -1035,10 +937,6 @@
 }
 
 @media (max-width: 768px) {
-  .admin-portal .overview-grid {
-    grid-template-columns: 1fr;
-  }
-
     .admin-portal .card-head--toolbar {
     align-items: stretch;
     gap: 10px;
@@ -1098,108 +996,6 @@
   color: var(--green-900);
   font-weight: 700;
   border-bottom-color: var(--green-900);
-}
-
-/* Content area below the nav tabs */
-.admin-portal .acad-tab-content {
-  /* nothing special — children handle their own padding */
-}
-
-/* ---------- Filter bar (StatusFilterBar) ---------- */
-.admin-portal .filter-bar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 12px 18px;
-  border-bottom: 1px solid var(--line);
-  background: #fafaf9;
-}
-
-.admin-portal .filter-bar__meta {
-  font-size: 12px;
-  color: var(--ink-soft);
-  margin-right: auto; /* push filters to the right */
-}
-
-.admin-portal .filter-bar__controls {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-left: auto;
-}
-
-.admin-portal .filter-bar__filter {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--ink-soft);
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.admin-portal .filter-bar__filter-label {
-  /* label text sits inline with the select */
-}
-
-.admin-portal .filter-bar__select {
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  padding: 5px 28px 5px 10px;
-  font-size: 12.5px;
-  color: var(--ink);
-  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%235c6b60'/%3E%3C/svg%3E") no-repeat right 9px center;
-  appearance: none;
-  -webkit-appearance: none;
-  cursor: pointer;
-  transition: border-color 0.15s;
-  min-width: 120px;
-}
-
-.admin-portal .filter-bar__select:focus {
-  outline: none;
-  border-color: var(--green-800);
-}
-
-.admin-portal .filter-bar__refresh {
-  /* inherits .btn.secondary — just sits inline */
-  padding: 5px 12px;
-  font-size: 12.5px;
-}
-
-/* When meta is absent, let controls sit on the right naturally */
-.admin-portal .filter-bar:not(:has(.filter-bar__meta)) .filter-bar__controls {
-  margin-left: 0;
-}
-
-/* ---------- Loading spinner (LoadingSpinner) ---------- */
-.admin-portal .spinner-wrap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 12px 0;
-}
-
-.admin-portal .spinner {
-  display: inline-block;
-  border-radius: 50%;
-  border: 3px solid var(--line);
-  border-top-color: var(--green-900);
-  animation: ap-spin 0.7s linear infinite;
-  flex-shrink: 0;
-}
-
-@keyframes ap-spin {
-  to { transform: rotate(360deg); }
-}
-
-.admin-portal .spinner-label {
-  font-size: 12.5px;
-  color: var(--ink-soft);
 }
 
 /* ---------- Setup stepper (AcademicsSetupPage) ---------- */
@@ -1279,7 +1075,7 @@
   color: var(--ink-soft);
 }
 
-/* ---- Responsive: filter bar stacks on mobile ---- */
+/* ---- Responsive: nav tabs and stepper on mobile ---- */
 @media (max-width: 768px) {
   .admin-portal .acad-nav-tabs {
     flex-direction: row;
@@ -1293,27 +1089,6 @@
   .admin-portal .acad-nav-tab {
     padding: 11px 14px;
     font-size: 13px;
-  }
-
-  .admin-portal .filter-bar {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-    padding: 10px 14px;
-  }
-
-  .admin-portal .filter-bar__controls {
-    margin-left: 0;
-    width: 100%;
-  }
-
-  .admin-portal .filter-bar__select {
-    min-width: 0;
-    flex: 1;
-  }
-
-  .admin-portal .filter-bar__meta {
-    margin-right: 0;
   }
 
   .admin-portal .acad-stepper__label {
@@ -1338,7 +1113,6 @@
   color: var(--ink-soft);
 }
 .admin-portal .result-filter .select { min-width: 190px; }
-.admin-portal .result-filter--wide { flex: 1; min-width: 240px; }
 .admin-portal .result-search {
   border: 1px solid var(--line);
   border-radius: 5px;
@@ -1400,51 +1174,16 @@
 .admin-portal .result-notice--success { background: var(--green-100); color: var(--green-800); }
 .admin-portal .result-notice--error { background: #fbe9e6; color: var(--red); }
 .admin-portal .result-notice__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   background: none;
   border: 0;
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
   color: inherit;
-}
-
-/* Student search suggestions */
-.admin-portal .result-suggestions {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 5px;
-}
-.admin-portal .result-suggestions li + li { border-top: 1px solid var(--line); }
-.admin-portal .result-suggestions button {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  width: 100%;
-  padding: 8px 12px;
-  background: #fff;
-  border: 0;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.admin-portal .result-suggestions button:hover { background: var(--green-100); }
-
-/* Student-wise history: one block per semester */
-.admin-portal .result-semester { border-top: 1px solid var(--line); }
-.admin-portal .result-semester__head {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 12px 14px 4px;
-}
-.admin-portal .result-semester__head h3 {
-  margin: 0;
-  font-size: 15px;
-  color: var(--green-900);
 }
 
 @media (max-width: 768px) {
@@ -1564,29 +1303,6 @@
 /* ==========================================================================
    FINANCE MANAGEMENT — skeleton loaders, reports, fee-plan editor
    ========================================================================== */
-
-/* ---------- Skeleton loader ---------- */
-.admin-portal .skeleton {
-  display: block;
-  border-radius: 4px;
-  background: linear-gradient(
-    90deg,
-    #eef1ee 25%,
-    #f7f9f7 37%,
-    #eef1ee 63%
-  );
-  background-size: 400% 100%;
-  animation: ap-skeleton 1.4s ease infinite;
-}
-
-@keyframes ap-skeleton {
-  0%   { background-position: 100% 50%; }
-  100% { background-position: 0 50%; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .admin-portal .skeleton { animation: none; }
-}
 
 /* ---------- Small action button ---------- */
 .admin-portal .btn.sm {
@@ -1817,3 +1533,126 @@
 @media (max-width: 400px) {
   .admin-portal .result-kpis { grid-template-columns: 1fr; }
 }
+
+/* ==========================================================================
+   SMALL BUTTONS — parity with the faculty portal
+   ========================================================================== */
+.admin-portal .btn.small {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+/* ==========================================================================
+   GENERIC DIALOG CARD — dialogs that are forms, not just confirmation
+   ========================================================================== */
+.admin-portal .dialog-card {
+  width: min(460px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+}
+.admin-portal .dialog-card .card-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+}
+
+/* ==========================================================================
+   SYSTEM SETTINGS — flat sections inside a single card
+   ========================================================================== */
+.admin-portal .settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px 18px 22px;
+}
+.admin-portal .settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.admin-portal .settings-section:last-of-type {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+.admin-portal .settings-section__title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0;
+}
+.admin-portal .settings-section__hint {
+  font-size: 12px;
+  color: var(--ink-faint);
+  margin: 0;
+}
+.admin-portal .settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+.admin-portal .settings-grid .span-2 { grid-column: 1 / -1; }
+.admin-portal .field-hint {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--ink-faint);
+  line-height: 1.45;
+}
+.admin-portal .switch-field {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fbfcfb;
+}
+.admin-portal .switch-field__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.admin-portal .switch-field__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.admin-portal .switch-field input[type="checkbox"] {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+  accent-color: var(--green-900);
+}
+.admin-portal .settings-password {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.admin-portal .settings-password .field-control { flex: 1; min-width: 0; }
+
+@media (max-width: 760px) {
+  .admin-portal .settings-grid { grid-template-columns: 1fr; }
+}
+
+/* Rows-per-page selector inside the pager row */
+.admin-portal .page-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-soft);
+  font-weight: 600;
+  margin-left: auto;
+}
+.admin-portal .page-size .field-control {
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.admin-portal .bulk-result h3 { margin: 0 0 6px; font-size: 13px; font-weight: 700; color: var(--ink); }

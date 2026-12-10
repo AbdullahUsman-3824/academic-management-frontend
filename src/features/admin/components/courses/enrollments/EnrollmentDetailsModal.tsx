@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@mui/material";
 import { useEnrollmentDetails } from "../../../hooks/useCourseEnrollmentQueries";
-import { LoadingSpinner } from "../../LoadingSpinner";
+import { Spinner } from "../../../../../components/loading";
 import DropEnrollmentDialog from "./DropEnrollmentDialog";
 import {
   TypeBadge,
@@ -68,7 +68,7 @@ export default function EnrollmentDetailsModal({
           {data && <TypeBadge type={data.enrollmentType} />}
         </DialogTitle>
         <DialogContent sx={{ pt: 2.5 }}>
-          {isLoading && <LoadingSpinner label="Loading enrollment…" />}
+          {isLoading && <Spinner padded caption="Loading enrollment…" />}
           {isError && (
             <div className="notice error" style={{ marginTop: 16 }}>
               {getApiError(error, "Unable to load enrollment details.")}

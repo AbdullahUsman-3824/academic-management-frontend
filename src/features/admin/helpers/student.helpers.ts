@@ -1,6 +1,7 @@
 import type { AdminStudentDetail } from "../types/student.types";
 import type { StudentStatus } from "../hooks/useStudentQueries";
 import type { StudentFormValues } from "../types/student.types";
+import { formatInstitutionDate } from "../../../shared/institution/InstitutionSettingsProvider";
 
 // ── Display ──────────────────────────────────────────────────────────────────
 
@@ -17,29 +18,12 @@ export function capitalize(value: string | null | undefined): string {
 
 /** "2026-09-12T00:00:00.000Z" → "Sep 12, 2026". Null/invalid → "—". */
 export function formatDate(value: string | null | undefined): string {
-  if (!value) return "—";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "—";
-  return new Intl.DateTimeFormat("en-US", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC", // date-only values are stored as UTC midnight
-  }).format(d);
+  return formatInstitutionDate(value);
 }
 
 /** "2026-09-12T08:30:00.000Z" → "Sep 12, 2026, 1:30 PM" (viewer's local time). */
 export function formatDateTime(value: string | null | undefined): string {
-  if (!value) return "—";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "—";
-  return new Intl.DateTimeFormat("en-US", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(d);
+  return formatInstitutionDate(value, undefined, true);
 }
 
 // ── Form ─────────────────────────────────────────────────────────────────────

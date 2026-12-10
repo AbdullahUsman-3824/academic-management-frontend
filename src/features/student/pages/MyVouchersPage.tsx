@@ -1,14 +1,12 @@
+import { formatInstitutionCurrency, formatInstitutionDate } from "../../../shared/institution/InstitutionSettingsProvider";
 import { useState } from "react";
 import { useStudentVoucher, useStudentVouchers } from "../hooks/useStudentQueries";
 import { myVoucherPrintUrl } from "../api/student.api";
 import type { StudentVoucherListItem } from "../types/student.types";
+import { Skeleton, TableSkeleton } from "../../../components/loading";
 
-const money = (v: string | number | null | undefined) =>
-  Number(v ?? 0).toLocaleString("en-PK", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-const d10 = (v?: string | null) => (v ? String(v).slice(0, 10) : "—");
+const money = (v: string | number | null | undefined) => formatInstitutionCurrency(v);
+const d10 = (v?: string | null) => formatInstitutionDate(v);
 
 const STATUS_META: Record<
   StudentVoucherListItem["status"],
@@ -32,7 +30,15 @@ const openPrint = (id: string) =>
 function VoucherDetails({ id, onSelect }: { id: string; onSelect: (id: string) => void }) {
   const { data, isLoading, isError } = useStudentVoucher(id);
 
-  if (isLoading) return <div className="today">Loading voucher…</div>;
+  if (isLoading) {
+    return (
+      <div style={{ display: "flex", flexDirection: "column", gap: 10, paddingTop: 8 }} aria-busy="true">
+        {Array.from({ length: 6 }).map((_, index) => (
+          <Skeleton key={index} width={index % 2 ? "64%" : "78%"} height={11} />
+        ))}
+      </div>
+    );
+  }
   if (isError || !data) return <div className="today">Could not load this voucher.</div>;
 
   return (
@@ -128,7 +134,16 @@ function MyVouchersPage() {
         </div>
       )}
 
-      {isLoading && <div className="card"><div className="card-body">Loading vouchers…</div></div>}
+      {isLoading && (
+        <div className="card">
+          <TableSkeleton
+            label="Loading vouchers"
+            headers={["Voucher No", "Type", "Amount Due", "Fine", "Total", "Due Date", "Status", "Generated", "Actions"]}
+            rightAligned={[2, 3, 4]}
+            rows={5}
+          />
+        </div>
+      )}
       {isError && (
         <div className="card"><div className="card-body">Could not load your vouchers.</div></div>
       )}

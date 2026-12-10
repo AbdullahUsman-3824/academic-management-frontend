@@ -7,6 +7,8 @@ import {
 } from "../../../hooks/useAcademicQueries";
 import { BatchForm } from "../../../components/academics/BatchForm";
 import { adminPaths } from "../../../data/navData";
+import { BackButton } from "../../../components/BackButton";
+import { Skeleton } from "../../../../../components/loading";
 import {
   EMPTY_BATCH_FORM,
   validateBatchForm,
@@ -70,15 +72,21 @@ export default function BatchEdit() {
     <div className="card" style={{ margin: 16 }}>
       <div className="card-head">
         <h2>Edit Batch</h2>
-        <button type="button" className="btn secondary" onClick={goBack}>
-          ← Back
-        </button>
+        <BackButton onClick={goBack} />
       </div>
       <div className="card-body">
         {isError ? (
           <p style={{ color: "crimson" }}>Failed to load batch.</p>
         ) : isLoading || !batch ? (
-          <p style={{ color: "var(--ink-faint)" }}>Loading…</p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }} aria-busy="true">
+            <Skeleton width="28%" height={10} />
+            <Skeleton height={34} />
+            <Skeleton width="28%" height={10} />
+            <Skeleton height={34} />
+            <Skeleton width="28%" height={10} />
+            <Skeleton height={34} />
+            <Skeleton width={150} height={34} />
+          </div>
         ) : (
           <BatchForm
             values={values}

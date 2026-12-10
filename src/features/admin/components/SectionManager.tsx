@@ -1,6 +1,8 @@
 import { useState } from "react";
+import AddRounded from "@mui/icons-material/AddRounded";
 import { extractErrorMessage } from "../helpers/student.helpers";
 import ConfirmationDialog from "../../../components/modals/ConfirmationDialog";
+import { ButtonLoader } from "../../../components/loading";
 import {
   useSections,
   useCreateSection,
@@ -317,7 +319,14 @@ export function SectionManager({ batchId }: { batchId: string }) {
             ))}
         </select>
         <button type="submit" className="btn" disabled={createMutation.isPending}>
-          {createMutation.isPending ? "Adding…" : "+ Add Section"}
+          {createMutation.isPending ? (
+            <ButtonLoader label="Adding section">Adding…</ButtonLoader>
+          ) : (
+            <>
+              <AddRounded sx={{ fontSize: 18 }} />
+              Add Section
+            </>
+          )}
         </button>
       </form>
       <p style={{ fontSize: 11.5, color: "var(--ink-faint)", marginTop: 6 }}>

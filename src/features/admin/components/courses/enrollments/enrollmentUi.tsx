@@ -1,5 +1,6 @@
 import type { SxProps, Theme } from "@mui/material";
 import type { CourseEnrollmentType } from "../../../../../api/courseEnrollments";
+import { formatInstitutionDate } from "../../../../../shared/institution/InstitutionSettingsProvider";
 
 export const dialogPaperSx: SxProps<Theme> = {
   border: "1px solid var(--line)",
@@ -35,14 +36,7 @@ export function getApiError(error: unknown, fallback: string): string {
 export const isActiveStatus = (status?: string | null) =>
   String(status ?? "").toUpperCase() === "ACTIVE";
 
-export const formatDate = (iso?: string | null) =>
-  iso
-    ? new Date(iso).toLocaleDateString("en-GB", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      })
-    : "—";
+export const formatDate = (iso?: string | null) => formatInstitutionDate(iso);
 
 const TYPE_CLASS: Record<CourseEnrollmentType, string> = {
   regular: "active", // green
