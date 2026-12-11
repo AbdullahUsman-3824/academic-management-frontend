@@ -127,7 +127,7 @@ export interface CurrentSectionAllocationsResponse {
 
 export interface AllocationFacultyOption {
   id: string;
-  employeeNumber: string;
+  username: string;
   name: string;
   designation: string | null;
   workload: number;
@@ -199,7 +199,7 @@ export interface SectionAllocationHistoryResponse {
         faculty: {
           id: string;
           name: string;
-          employeeNumber: string;
+          username: string;
         };
       }[];
     }[];
@@ -209,7 +209,7 @@ export interface SectionAllocationHistoryResponse {
 export interface FacultyOption {
   id: string;
   name: string;
-  employeeNumber: string;
+  username: string;
   status: "active" | "inactive";
   workload: number;
 }

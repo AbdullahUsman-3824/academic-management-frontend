@@ -78,7 +78,7 @@ export interface AllocationStudentsResponse {
     allocationType: string;
     allocationStatus: string;
     course: { id: string; name: string; code: string; creditHours: number };
-    faculty: { id: string; employeeNumber: string; name: string };
+    faculty: { id: string; username: string; name: string };
     section: {
       id: string;
       name: string;

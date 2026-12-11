@@ -4,7 +4,7 @@ export type FacultyStatus = "active" | "inactive";
 
 export interface Faculty {
   id: string;
-  employeeNumber: string;
+  username: string;
   firstName: string;
   middleName?: string | null;
   lastName?: string | null;
@@ -23,7 +23,7 @@ export interface Faculty {
   updatedAt?: string;
 }
 
-export interface FacultyWithUser extends Faculty {
+export interface FacultyWithUser extends Omit<Faculty, "username"> {
   user?: {
     id: string;
     username: string;
@@ -41,7 +41,6 @@ export interface FacultyListResult {
 }
 
 export interface CreateFacultyPayload {
-  employeeNumber?: string;
   firstName: string;
   middleName?: string;
   lastName?: string;
@@ -126,6 +125,18 @@ export async function createFaculty(
 ): Promise<FacultyWithUser> {
   const { data } = await apiClient.post<ApiOne>("/faculty", payload);
   return data.data;
+}
+
+export async function previewFacultyUsername(params: {
+  firstName: string;
+  lastName?: string;
+  username?: string;
+}): Promise<string> {
+  const { data } = await apiClient.get<{ success: boolean; data: { username: string } }>(
+    "/faculty/username-preview",
+    { params },
+  );
+  return data.data.username;
 }
 
 export async function updateFaculty(

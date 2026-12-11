@@ -46,7 +46,6 @@ function ProfilePage() {
       heading: 'Personal Information',
       fields: [
         { label: 'Full Name', value: getFullName() },
-        { label: 'Employee Number', value: faculty.employeeNumber || 'N/A' },
         { label: 'Email', value: faculty.email || 'N/A' },
         { label: 'Phone', value: faculty.phone || 'N/A' },
       ],
@@ -92,7 +91,7 @@ function ProfilePage() {
           </div>
         }
         title={getFullName()}
-        subtitle={`${faculty.employeeNumber} · ${faculty.designation || 'Faculty'}`}
+        subtitle={`${faculty.user.username} · ${faculty.designation || 'Faculty'}`}
       />
 
       <div className="profile-grid">

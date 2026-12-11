@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import {
   useFaculty,
+  useCreateFaculty,
   useUpdateFacultyStatus,
   useFacultyById,
 } from "../hooks/useFacultyQueries";
-import type { FacultyStatus } from "../api/faculty";
+import { previewFacultyUsername } from "../api/faculty";
+import type { CreateFacultyPayload, FacultyStatus } from "../api/faculty";
 import AdminPasswordResetDialog from "../components/users/AdminPasswordResetDialog";
 import { BackButton } from "../components/BackButton";
 import { PageHeader } from "../components/PageHeader";
@@ -21,6 +24,7 @@ function FacultyManagementPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [createOpen, setCreateOpen] = useState(false);
 
   const status = filterStatus === "all" ? undefined : filterStatus;
 
@@ -59,7 +63,12 @@ function FacultyManagementPage() {
             Manage faculty profiles, account status, and teaching assignments.
           </div>
         </div>
+        <button type="button" className="btn" onClick={() => setCreateOpen(true)}>
+          Add faculty
+        </button>
       </div>
+
+      {createOpen && <CreateFacultyDialog onClose={() => setCreateOpen(false)} />}
 
       <div className="card">
         <div className="card-body">
@@ -69,7 +78,7 @@ function FacultyManagementPage() {
               <input
                 className="field-control"
                 type="search"
-                placeholder="Name, email, or employee #…"
+                placeholder="Name, username, email, or CNIC…"
                 value={search}
                 onChange={(event) => {
                   setSearch(event.target.value);
@@ -129,7 +138,7 @@ function FacultyManagementPage() {
             {isLoading ? (
               <TableSkeleton
                 label="Loading faculty members"
-                headers={["Employee #", "Name", "Designation", "Email", "Phone", "Status", ""]}
+                headers={["Username", "Name", "Designation", "Email", "Phone", "Status", ""]}
                 rows={6}
               />
             ) : (
@@ -137,7 +146,7 @@ function FacultyManagementPage() {
               <table>
                 <thead>
                   <tr>
-                    <th>Employee #</th>
+                    <th>Username</th>
                     <th>Name</th>
                     <th className="col-hide-sm">Designation</th>
                     <th className="col-hide-sm">Email</th>
@@ -166,7 +175,7 @@ function FacultyManagementPage() {
                   {faculty.map((member) => (
                       <tr key={member.id}>
                         <td>
-                          <div className="subj-title">{member.employeeNumber}</div>
+                          <div className="subj-title">{member.username}</div>
                         </td>
                         <td>
                           <div className="subj-title">
@@ -255,6 +264,156 @@ function FacultyManagementPage() {
   );
 }
 
+function CreateFacultyDialog({ onClose }: { onClose: () => void }) {
+  const createFaculty = useCreateFaculty();
+  const [values, setValues] = useState({
+    firstName: "",
+    middleName: "",
+    lastName: "",
+    email: "",
+    phone: "",
+    designation: "",
+    qualification: "",
+    cnic: "",
+    dateOfBirth: "",
+    gender: "",
+    address: "",
+    city: "",
+    joiningDate: "",
+    username: "",
+  });
+  const [usernameEdited, setUsernameEdited] = useState(false);
+  const [createdUsername, setCreatedUsername] = useState("");
+  const [formError, setFormError] = useState("");
+
+  useEffect(() => {
+    if (usernameEdited) return;
+    if (!values.firstName.trim()) {
+      setValues((current) => current.username ? { ...current, username: "" } : current);
+      return;
+    }
+    let active = true;
+    const timer = window.setTimeout(() => {
+      previewFacultyUsername({
+        firstName: values.firstName.trim(),
+        lastName: values.lastName.trim() || undefined,
+      }).then((username) => {
+        if (active) setValues((current) => ({ ...current, username }));
+      }).catch(() => {
+        if (active) setValues((current) => current.username ? { ...current, username: "" } : current);
+      });
+    }, 250);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [values.firstName, values.lastName, usernameEdited]);
+
+  const update = (field: keyof typeof values, value: string) =>
+    setValues((current) => ({ ...current, [field]: value }));
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setFormError("");
+    const payload: CreateFacultyPayload = {
+      firstName: values.firstName.trim(),
+      middleName: values.middleName.trim() || undefined,
+      lastName: values.lastName.trim() || undefined,
+      email: values.email.trim() || undefined,
+      phone: values.phone.trim() || undefined,
+      designation: values.designation.trim() || undefined,
+      qualification: values.qualification.trim() || undefined,
+      cnic: values.cnic.trim() || undefined,
+      dateOfBirth: values.dateOfBirth || undefined,
+      gender: values.gender || undefined,
+      address: values.address.trim() || undefined,
+      city: values.city.trim() || undefined,
+      joiningDate: values.joiningDate || undefined,
+      username: values.username.trim() || undefined,
+    };
+    try {
+      const created = await createFaculty.mutateAsync(payload);
+      setCreatedUsername(created.user?.username ?? values.username.trim());
+    } catch (error) {
+      setFormError((error as Error).message || "Could not create faculty account.");
+    }
+  };
+
+  const input = (field: keyof typeof values, label: string, required = false) => (
+    <label className="field-label">
+      {label}{required ? " *" : ""}
+      <input
+        className="field-control"
+        type={field === "email" ? "email" : field === "dateOfBirth" || field === "joiningDate" ? "date" : "text"}
+        value={values[field]}
+        required={required}
+        onChange={(event) => update(field, event.target.value)}
+      />
+    </label>
+  );
+
+  return (
+    <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && !createFaculty.isPending && onClose()} style={{ position: "fixed", inset: 0, zIndex: 1000, display: "grid", placeItems: "center", padding: 16, background: "rgba(0, 0, 0, .45)" }}>
+      <form className="card" onSubmit={submit} style={{ width: "min(680px, calc(100vw - 32px))", maxHeight: "90vh", overflow: "auto", padding: 24 }}>
+        <div className="card-head"><h2>Add faculty member</h2></div>
+        <div className="toolbar-grid" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 14 }}>
+          {input("firstName", "First name", true)}
+          {input("lastName", "Last name")}
+          {input("middleName", "Middle name")}
+          {input("email", "Email")}
+          {input("phone", "Phone")}
+          {input("cnic", "CNIC")}
+          {input("designation", "Designation")}
+          {input("qualification", "Qualification")}
+          {input("dateOfBirth", "Date of birth")}
+          {input("joiningDate", "Joining date")}
+          {input("address", "Address")}
+          {input("city", "City")}
+          <label className="field-label">
+            Gender
+            <select className="field-control" value={values.gender} onChange={(event) => update("gender", event.target.value)}>
+              <option value="">Select gender</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+              <option value="other">Other</option>
+            </select>
+          </label>
+          <label className="field-label">
+            Username (auto-generated)
+            <input
+              className="field-control"
+              value={values.username}
+              onChange={(event) => {
+                setUsernameEdited(Boolean(event.target.value));
+                update("username", event.target.value);
+              }}
+            />
+            <span className="meta">Generated from the faculty name. You can edit it before creating the account.</span>
+          </label>
+        </div>
+        {createdUsername ? (
+          <div className="notice success" role="status" style={{ marginTop: 14 }}>
+            Faculty account created. Username: <strong>{createdUsername}</strong>
+          </div>
+        ) : null}
+        {formError && <p className="notice error" role="alert">{formError}</p>}
+        <div className="inline-actions" style={{ justifyContent: "flex-end", marginTop: 18 }}>
+          {createdUsername ? (
+            <button type="button" className="btn" onClick={onClose}>Done</button>
+          ) : (
+            <>
+              <button type="button" className="btn secondary" disabled={createFaculty.isPending} onClick={onClose}>Cancel</button>
+              <button type="submit" className="btn" disabled={createFaculty.isPending || !values.firstName.trim()}>
+                {createFaculty.isPending ? <ButtonLoader label="Creating faculty" /> : "Create faculty"}
+              </button>
+            </>
+          )}
+        </div>
+      </form>
+    </div>
+  );
+}
+
 function FacultyDetail({ id, onBack }: { id: string; onBack: () => void }) {
   const { data: faculty, isLoading } = useFacultyById(id);
   const [passwordResetOpen, setPasswordResetOpen] = useState(false);
@@ -314,7 +473,6 @@ function FacultyDetail({ id, onBack }: { id: string; onBack: () => void }) {
           </div>
           <div className="profile-fields">
             {[
-              { label: "Employee Number", value: faculty.employeeNumber },
               { label: "Email", value: faculty.email || "—" },
               { label: "Phone", value: faculty.phone || "—" },
               { label: "CNIC", value: faculty.cnic || "—" },

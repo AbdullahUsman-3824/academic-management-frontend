@@ -2,7 +2,7 @@ import apiClient from '../../../api/client'
 
 export interface FacultyProfile {
   id: string
-  employeeNumber: string
+  username?: string
   firstName: string
   middleName?: string
   lastName?: string

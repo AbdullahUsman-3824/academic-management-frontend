@@ -132,7 +132,7 @@ function FacultyLayout() {
         </div>
         <div style={{ minWidth: 0, flex: 1 }}>
           <div className="profile-name">{getFullName()}</div>
-          <div className="profile-role">{faculty?.employeeNumber || ''}</div>
+          <div className="profile-role">{faculty?.user.username || ''}</div>
         </div>
       </NavLink>
 

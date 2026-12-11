@@ -53,7 +53,7 @@ export default function AllocationFacultyModal({
       ? {
           id: currentFacultyId,
           name: course.allocation?.facultyName ?? "Currently assigned faculty",
-          employeeNumber: "",
+          username: "",
           designation: null,
           workload: 0,
           maxWorkload: 0,
@@ -303,7 +303,7 @@ export default function AllocationFacultyModal({
 
 function facultyLabel(faculty: AllocationFacultyOption) {
   const designation = faculty.designation ? ` - ${faculty.designation}` : "";
-  return `${faculty.name} (${faculty.employeeNumber})${designation} · ${faculty.workload}/${faculty.maxWorkload}`;
+  return `${faculty.name} (${faculty.username})${designation} · ${faculty.workload}/${faculty.maxWorkload}`;
 }
 
 const selectStyle: React.CSSProperties = {

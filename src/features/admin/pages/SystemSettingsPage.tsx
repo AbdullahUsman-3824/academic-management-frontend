@@ -77,8 +77,6 @@ const TABS: TabDef[] = [
         keys: [
           "student.defaultPassword",
           "faculty.defaultPassword",
-          "faculty.autoGenerateEmployeeNumber",
-          "faculty.employeeNumberPrefix",
         ],
       },
       {
@@ -106,8 +104,6 @@ const TABS: TabDef[] = [
 const LABELS: Record<string, string> = {
   "student.defaultPassword": "Default student password",
   "faculty.defaultPassword": "Default faculty password",
-  "faculty.autoGenerateEmployeeNumber": "Auto-generate employee numbers",
-  "faculty.employeeNumberPrefix": "Employee number prefix",
   "academic.defaultProgramDuration": "Program duration (years)",
   "academic.defaultSectionCapacity": "Default section capacity",
   "allocation.maxPerFacultyPerSession": "Max allocations per faculty / session",

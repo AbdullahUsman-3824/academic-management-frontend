@@ -268,7 +268,7 @@ function HistoryCourseRow({ course }: { course: HistoryCourse }) {
               <div key={allocation.id}>
                 <strong>{allocation.session.name}</strong>
                 {" - "}
-                {allocation.faculty.name} ({allocation.faculty.employeeNumber})
+                {allocation.faculty.name} ({allocation.faculty.username})
                 {" - "}
                 {allocation.status}
               </div>

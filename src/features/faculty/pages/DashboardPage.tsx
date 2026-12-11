@@ -31,7 +31,7 @@ function DashboardPage() {
 
   const firstName = faculty?.firstName || ''
   const subtitle = faculty
-    ? [faculty.designation, faculty.employeeNumber].filter(Boolean).join(' · ')
+    ? [faculty.designation, faculty.user.username].filter(Boolean).join(' · ')
     : 'Faculty portal'
 
   return (
