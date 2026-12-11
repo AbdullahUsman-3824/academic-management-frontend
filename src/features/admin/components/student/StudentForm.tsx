@@ -111,7 +111,7 @@ export function StudentForm({
               required
               label="Registration Number"
               value={values.stdRegNumber}
-              onChange={(e) => onChange("stdRegNumber", e.target.value)}
+              onChange={(e) => onChange("stdRegNumber", e.target.value.toLowerCase())}
               disabled={regReadOnly}
               sx={requiredAsteriskSx}
               slotProps={{

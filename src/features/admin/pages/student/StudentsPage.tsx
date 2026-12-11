@@ -6,6 +6,7 @@ import {
   useBatches,
   useEnrollmentSections,
   useMoveStudentsSection,
+  useSessions,
 } from "../../hooks/useAcademicQueries";
 import {
   useBulkEnrollStudents,
@@ -13,6 +14,7 @@ import {
   useStudents,
 } from "../../hooks/useStudentQueries";
 import type { StudentStatus } from "../../hooks/useStudentQueries";
+import { BatchStatus, AcademicSessionStatus } from "../../types/academics.types";
 import { StudentTable } from "../../components/student/StudentTable";
 import { extractErrorMessage } from "../../helpers/student.helpers";
 import { STATUS_FILTERS } from "../../types/student.types";
@@ -62,6 +64,13 @@ function StudentsPage() {
 
   const { data: batchesData, isLoading: batchesLoading } = useBatches();
   const batches = batchesData ?? [];
+  // Same pick as the backend: newest ACTIVE batch (list is createdAt desc).
+  const currentBatch = batches.find((b) => b.status === BatchStatus.ACTIVE);
+  const { data: sessionsData } = useSessions();
+  // Same pick as the backend: newest ACTIVE session.
+  const currentSession = (sessionsData ?? []).find(
+    (s) => s.status === AcademicSessionStatus.ACTIVE,
+  );
 
   // Sections for the CURRENT BATCH FILTER — used by the Move-to-Section modal.
   // moveStudents is batch-scoped on the backend, so bulk moves only make
@@ -423,7 +432,8 @@ function StudentsPage() {
               <div>
                 <h2>Bulk enrollment</h2>
                 <div className="meta">
-                  Validate an .xlsx file with a dry run before creating students.
+                  Enrolls into {currentBatch?.name ?? "current batch"} ·
+                  Semester 1 · Session {currentSession?.name ?? "current"}
                 </div>
               </div>
               <button
