@@ -25,6 +25,7 @@ export const adminPaths = {
   // Finance management (fee plans + fee records + scholarships in one page)
   finance: "/finance",
   settings: "/settings",
+  initialization: "/initialization",
 };
 
 export type AdminNavItem = {
@@ -59,7 +60,10 @@ export const adminNavSections: AdminNavSection[] = [
   },
   {
     label: "System",
-    items: [{ label: "System Settings", path: adminPaths.settings }],
+    items: [
+      { label: "Data Initialization", path: adminPaths.initialization },
+      { label: "System Settings", path: adminPaths.settings },
+    ],
   },
 ];
 

@@ -21,6 +21,7 @@ import CoursesPage from "./pages/courses/CoursesPage";
 import FinanceManagementPage from "../finance/pages/FinanceManagementPage";
 import UserManagementPage from "./pages/users/UserManagementPage";
 import SystemSettingsPage from "./pages/SystemSettingsPage";
+import InitializationPage from "./pages/initialization/InitializationPage";
 
 export const adminRoutes = {
   layout: AdminLayout,
@@ -57,6 +58,7 @@ export const adminRoutes = {
     { path: "faculty", element: <FacultyManagementPage /> },
     { path: "users", element: <UserManagementPage /> },
     { path: "settings", element: <SystemSettingsPage /> },
+    { path: "initialization", element: <InitializationPage /> },
 
     { path: "courses", element: <CoursesPage /> },
     { path: "batch-courses", element: <Navigate to="/courses" replace /> },

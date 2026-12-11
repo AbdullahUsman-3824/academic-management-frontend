@@ -19,6 +19,7 @@ import {
   AccountBalanceRounded as FinanceIcon,
   ManageAccountsRounded as UsersIcon,
   SettingsRounded as SettingsIcon,
+  CloudUploadRounded as InitializationIcon,
 } from "@mui/icons-material";
 
 const navIcons: Record<string, ReactNode> = {
@@ -31,6 +32,7 @@ const navIcons: Record<string, ReactNode> = {
   [adminPaths.batchCourses]: <BatchCoursesIcon fontSize="small" />,
   [adminPaths.finance]: <FinanceIcon fontSize="small" />,
   [adminPaths.settings]: <SettingsIcon fontSize="small" />,
+  [adminPaths.initialization]: <InitializationIcon fontSize="small" />,
 };
 
 function AdminLayout() {

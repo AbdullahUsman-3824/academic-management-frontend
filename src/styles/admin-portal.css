@@ -1752,3 +1752,417 @@
   font-size: 12px;
   cursor: pointer;
 }
+
+/* ==========================================================================
+   DATA INITIALIZATION WIZARD
+   ========================================================================== */
+.admin-portal .init-intro { margin: 0 0 12px; font-size: 13px; color: var(--ink-soft); line-height: 1.55; }
+.admin-portal .init-intro-list { margin: 0 0 16px; padding-left: 20px; font-size: 12.5px; color: var(--ink-soft); line-height: 1.7; }
+.admin-portal .init-start { margin-top: 6px; }
+
+.admin-portal .init-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.admin-portal .init-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: #fff;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.admin-portal .init-step:hover { border-color: #9dc8b1; }
+.admin-portal .init-step__index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 99px;
+  background: #eef1ee;
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 700;
+}
+.admin-portal .init-step.is-active {
+  border-color: var(--green-900);
+  background: var(--green-100);
+  color: var(--green-900);
+}
+.admin-portal .init-step.is-active .init-step__index { background: var(--green-900); color: #fff; }
+.admin-portal .init-step.is-done .init-step__index { background: #d7ecdf; color: var(--green-800); }
+
+.admin-portal .init-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+@media (max-width: 980px) {
+  .admin-portal .init-grid { grid-template-columns: 1fr; }
+}
+
+.admin-portal .init-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  min-width: 0;
+}
+.admin-portal .init-card--note { background: #fbfbfa; }
+.admin-portal .init-card__head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+.admin-portal .init-card__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.admin-portal .init-card__meta { font-size: 12px; color: var(--ink-soft); }
+.admin-portal .init-card__purpose { margin: 0; font-size: 12.5px; color: var(--ink-soft); line-height: 1.55; }
+.admin-portal .init-card__actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.admin-portal .init-card__locked { font-size: 11.5px; color: var(--gold-700); }
+
+.admin-portal .init-required {
+  font-size: 10.5px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--green-100);
+  color: var(--green-800);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.admin-portal .init-required.is-optional { background: #f0f0ee; color: var(--ink-soft); }
+
+.admin-portal .init-chip {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: #fbfbfa;
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.admin-portal .init-preview { border-top: 1px solid var(--line); padding-top: 10px; min-width: 0; }
+.admin-portal .init-preview__meta { font-size: 12px; color: var(--ink-soft); margin-bottom: 8px; }
+.admin-portal .init-preview table { min-width: 860px; }
+.admin-portal .init-cell { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-portal tr.init-row-invalid td { background: #fdf6f4; }
+.admin-portal .init-issues { display: flex; flex-direction: column; gap: 2px; min-width: 180px; }
+.admin-portal .init-row-error { color: #9f3526; font-size: 11.5px; line-height: 1.4; }
+.admin-portal .init-row-warning { color: var(--gold-700); font-size: 11.5px; line-height: 1.4; }
+.admin-portal .init-ok { color: var(--green-800); font-size: 11.5px; font-weight: 600; }
+.admin-portal .init-bad { color: #9f3526; font-weight: 700; }
+.admin-portal .init-warn { color: var(--gold-700); font-weight: 700; }
+
+.admin-portal .init-validation { display: flex; flex-direction: column; gap: 14px; }
+.admin-portal .init-validation__actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.admin-portal .init-validation__actions h2 { margin: 0 0 4px; font-size: 14.5px; }
+.admin-portal .init-totals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 760px) {
+  .admin-portal .init-totals { grid-template-columns: repeat(2, 1fr); }
+}
+.admin-portal .init-total {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 10px 12px;
+  background: #fbfbfa;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.admin-portal .init-total b { display: block; font-size: 19px; color: var(--ink); margin-top: 2px; }
+.admin-portal .init-total b.is-bad { color: #9f3526; }
+.admin-portal .init-total b.is-warn { color: var(--gold-700); }
+
+.admin-portal .init-blockers h3 { margin: 0 0 6px; font-size: 13px; color: #9f3526; }
+.admin-portal .init-blockers ul { margin: 0; padding-left: 20px; color: #9f3526; font-size: 12.5px; line-height: 1.6; }
+.admin-portal .init-notices { display: flex; flex-direction: column; gap: 0; }
+.admin-portal .init-details summary { cursor: pointer; font-size: 12px; color: var(--ink-soft); font-weight: 600; }
+.admin-portal .init-issue-row { margin-top: 6px; font-size: 12px; }
+
+.admin-portal .init-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.admin-portal .init-footer-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 6px;
+}
+.admin-portal .init-progress-list { display: flex; flex-direction: column; gap: 12px; }
+.admin-portal .init-progress-row__head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--ink-soft);
+  margin-bottom: 4px;
+}
+.admin-portal .init-progress {
+  height: 8px;
+  border-radius: 99px;
+  background: #eef1ee;
+  overflow: hidden;
+}
+.admin-portal .init-progress span {
+  display: block;
+  height: 100%;
+  background: var(--green-900);
+  transition: width 0.3s ease;
+}
+.admin-portal .init-report-errors { margin-top: 12px; }
+.admin-portal .init-skip { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+
+.admin-portal .init-dialog-note { margin: 0 0 12px; font-size: 12.5px; color: var(--ink-soft); }
+.admin-portal .init-manual-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 640px) {
+  .admin-portal .init-manual-grid { grid-template-columns: 1fr; }
+  .admin-portal .init-manual-grid .span-2 { grid-column: span 1; }
+}
+.admin-portal .init-field-hint { font-size: 11px; color: var(--ink-soft); font-weight: 500; }
+
+/* Academic structure step */
+.admin-portal .init-grid--single { grid-template-columns: minmax(0, 1fr); }
+.admin-portal .init-card--wide { gap: 12px; }
+.admin-portal .init-academic-table { min-width: 860px; }
+.admin-portal .init-year-row td { background: #fff; }
+.admin-portal .init-session-row td { background: #fcfcfb; }
+.admin-portal .init-session-row td:first-child { padding-left: 36px; box-shadow: inset 3px 0 0 #e3ebe5; }
+.admin-portal .init-session-name { font-weight: 600; margin-right: 8px; }
+.admin-portal .init-row-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: #f0f2f0;
+  color: var(--ink-soft);
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  vertical-align: middle;
+}
+.admin-portal .init-row-sub { margin-top: 2px; font-size: 11px; color: var(--ink-soft); }
+.admin-portal .init-muted { color: var(--ink-soft); }
+.admin-portal .init-row-actions { display: flex; gap: 6px; justify-content: flex-end; }
+.admin-portal .init-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: #f0f0ee;
+  color: var(--ink-soft);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.admin-portal .init-year-row td:nth-child(5) .init-status { margin-left: 6px; }
+.admin-portal .init-status.is-active { background: var(--green-100); color: var(--green-800); }
+.admin-portal .init-status.is-upcoming { background: #fff4dd; color: var(--gold-700); }
+.admin-portal .init-status.is-completed { background: #e3ede7; color: var(--green-800); }
+.admin-portal .init-status.is-inactive { background: #f0f0ee; color: var(--ink-soft); }
+
+/* Academic year dialog */
+.admin-portal .ay-dialog { display: flex; flex-direction: column; gap: 14px; }
+.admin-portal .ay-dialog .notice { margin: 0; }
+
+.admin-portal .ay-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--green-100);
+  color: var(--green-800);
+}
+.admin-portal .ay-note svg { flex: none; margin-top: 1px; }
+.admin-portal .ay-note p { margin: 0; font-size: 12.5px; line-height: 1.5; }
+
+.admin-portal .ay-panel {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(16, 45, 34, 0.04);
+}
+.admin-portal .ay-panel__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #edf0ee;
+}
+.admin-portal .ay-panel__head > div { flex: 1; min-width: 0; }
+.admin-portal .ay-panel__head h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.admin-portal .ay-panel__head p { margin: 2px 0 0; font-size: 11.5px; color: var(--ink-soft); }
+.admin-portal .ay-panel__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--green-100);
+  color: var(--green-900);
+}
+.admin-portal .ay-req { font-style: normal; color: var(--red); margin-left: 1px; }
+.admin-portal .ay-count {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: #f0f2f0;
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.admin-portal .ay-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+.admin-portal .ay-grid--year { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.admin-portal .ay-span-full { grid-column: 1 / -1; }
+.admin-portal .ay-dialog .field-control { height: 38px; width: 100%; box-sizing: border-box; }
+.admin-portal .ay-dialog .field-control:hover:not(:disabled):not(:focus) { border-color: #c5cfc8; }
+.admin-portal .ay-dialog .field-control:focus {
+  outline: none;
+  border-color: var(--green-800);
+  box-shadow: 0 0 0 3px rgba(20, 100, 73, 0.14);
+}
+
+.admin-portal .ay-sessions { display: flex; flex-direction: column; gap: 8px; }
+.admin-portal .ay-session {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 34px;
+  gap: 8px;
+  align-items: center;
+  padding: 8px;
+  border: 1px solid #edf0ee;
+  border-radius: 8px;
+  background: #fbfcfb;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.admin-portal .ay-session:hover { border-color: var(--line); background: #fff; }
+.admin-portal .ay-session .field-control { font-size: 12.5px; padding: 6px 10px; height: 34px; }
+.admin-portal .ay-session--header,
+.admin-portal .ay-session--header:hover {
+  padding-top: 0;
+  padding-bottom: 0;
+  border-color: transparent;
+  background: none;
+}
+.admin-portal .ay-session--header span {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-faint);
+}
+.admin-portal .ay-session__index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--green-100);
+  color: var(--green-900);
+  font-size: 11px;
+  font-weight: 700;
+}
+.admin-portal .ay-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.admin-portal .ay-icon-btn:hover:not(:disabled) {
+  background: #fbeceb;
+  border-color: #f0cfca;
+  color: var(--red);
+}
+.admin-portal .ay-icon-btn:focus-visible { outline: 2px solid var(--green-800); outline-offset: 1px; }
+.admin-portal .ay-icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.admin-portal .ay-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 9px 12px;
+  border: 1px dashed #b9c9be;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--green-800);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.admin-portal .ay-add:hover:not(:disabled) { background: var(--green-100); border-color: var(--green-800); }
+.admin-portal .ay-add:focus-visible { outline: 2px solid var(--green-800); outline-offset: 1px; }
+.admin-portal .ay-add:disabled { opacity: 0.5; cursor: not-allowed; }
+
+@media (max-width: 720px) {
+  .admin-portal .ay-grid,
+  .admin-portal .ay-grid--year { grid-template-columns: 1fr; }
+  .admin-portal .ay-session { grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr) 34px; }
+  .admin-portal .ay-session--header { display: none; }
+  .admin-portal .ay-session__name { grid-column: 2 / 4; }
+  .admin-portal .ay-session > input[type="date"]:nth-of-type(2) { grid-column: 2 / 3; }
+  .admin-portal .ay-session > input[type="date"]:nth-of-type(3) { grid-column: 3 / 4; }
+  .admin-portal .ay-session > select { grid-column: 2 / 4; }
+}
