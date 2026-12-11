@@ -1,8 +1,3 @@
-// import { subjects } from '../data/mockStudent'
-
-// const totalCredits = subjects
-//   .reduce((sum, subject) => sum + parseFloat(subject.credits), 0)
-//   .toFixed(1)
 
 // function SubjectsPage() {
 //   return (

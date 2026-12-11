@@ -15,17 +15,58 @@ export const adminPaths = {
   students: "/students",
   studentNew: "/students/new",
   studentView: (id: string) => `/students/${id}`,
+  studentAcademicHistory: (id: string) =>
+    `/students/${id}/academic-history`,
   studentEdit: (id: string) => `/students/${id}/edit`,
   faculty: "/faculty",
+  users: "/users",
   courses: "/courses",
-   batchCourses:  "/batch-courses",
+  batchCourses: "/batch-courses",
+  // Finance management (fee plans + fee records + scholarships in one page)
+  finance: "/finance",
+  settings: "/settings",
+  initialization: "/initialization",
 };
 
-export const adminNavItems = [
-  { label: "Dashboard", path: adminPaths.dashboard },
-  { label: "Academic Management", path: adminPaths.academics },
-  { label: "Student Management", path: adminPaths.students },
-  { label: "Faculty Management", path: adminPaths.faculty },
-  { label: "Course Management", path: adminPaths.courses },
-    { label: "Batch Courses", path: adminPaths.batchCourses },
+export type AdminNavItem = {
+  label: string;
+  path: string;
+};
+
+export type AdminNavSection = {
+  label?: string;
+  items: AdminNavItem[];
+};
+
+export const adminNavSections: AdminNavSection[] = [
+  {
+    items: [{ label: "Dashboard", path: adminPaths.dashboard }],
+  },
+  {
+    label: "Management",
+    items: [
+      { label: "Academic", path: adminPaths.academics },
+      { label: "Course", path: adminPaths.courses },
+      { label: "Finance", path: adminPaths.finance },
+    ],
+  },
+  {
+    label: "People",
+    items: [
+      { label: "Student", path: adminPaths.students },
+      { label: "Faculty", path: adminPaths.faculty },
+      { label: "Finance Users", path: adminPaths.users },
+    ],
+  },
+  {
+    label: "System",
+    items: [
+      { label: "Data Initialization", path: adminPaths.initialization },
+      { label: "System Settings", path: adminPaths.settings },
+    ],
+  },
 ];
+
+export const adminNavItems = adminNavSections.flatMap(
+  (section) => section.items,
+);

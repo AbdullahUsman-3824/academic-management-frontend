@@ -12,6 +12,8 @@ import { EMPTY_FORM } from "../../types/student.types";
 import type { StudentFormValues } from "../../types/student.types";
 import type { Gender } from "../../../../types/student.types";
 import { adminPaths } from "../../data/navData";
+import { PageHeader } from "../../components/PageHeader";
+import { ProfileSkeleton } from "../../../../components/loading";
 
 function EditStudentPage() {
   const navigate = useNavigate();
@@ -87,13 +89,7 @@ function EditStudentPage() {
   };
 
   if (isLoading || batchesLoading) {
-    return (
-      <div className="card">
-        <div className="card-body">
-          <p className="meta">Loading student…</p>
-        </div>
-      </div>
-    );
+    return <ProfileSkeleton label="Loading student" fields={8} />;
   }
 
   if (!student) {
@@ -115,14 +111,11 @@ function EditStudentPage() {
 
   return (
     <>
-      <div className="topbar">
-        <div>
-          <h1>Update Student Profile</h1>
-          <div className="today">
-            {student.stdRegNumber} · {student.batchName ?? "No batch"}
-          </div>
-        </div>
-      </div>
+      <PageHeader
+        onBack={() => navigate(adminPaths.studentView(id ?? ""))}
+        title="Update Student Profile"
+        subtitle={`${student.stdRegNumber} · ${student.batchName ?? "No batch"}`}
+      />
 
       {feedback && (
         <div

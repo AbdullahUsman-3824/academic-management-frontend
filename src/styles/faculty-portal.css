@@ -1,0 +1,286 @@
+/* Faculty portal layout additions, scoped under the shared portal shell. */
+
+.student-portal .page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.student-portal .page-head__main { min-width: 0; }
+.student-portal .page-head__sub {
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  margin-top: 4px;
+}
+.student-portal .page-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.student-portal .page-crumbs { margin-bottom: 10px; }
+.student-portal .page-crumbs .MuiBreadcrumbs-separator {
+  margin: 0 6px;
+  color: var(--ink-faint);
+  font-size: 12px;
+}
+.student-portal .page-crumbs a {
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  text-decoration: none;
+}
+.student-portal .page-crumbs a:hover { color: var(--green-800); }
+.student-portal .page-crumbs .crumb-current {
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.student-portal .kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.student-portal .kpi {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.student-portal .kpi__icon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--green-100);
+  color: var(--green-900);
+}
+.student-portal .kpi__icon svg { font-size: 21px; }
+.student-portal .kpi__value {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--green-900);
+}
+.student-portal .kpi__label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin-top: 2px;
+}
+
+.student-portal .quick-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.student-portal .quick-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s, border-color 0.15s;
+}
+.student-portal .quick-action:hover {
+  background: var(--green-100);
+  border-color: #cfe4d9;
+}
+.student-portal .quick-action svg {
+  font-size: 18px;
+  color: var(--green-800);
+}
+.student-portal .quick-action__meta {
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.student-portal .card-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.student-portal .search-input {
+  width: 100%;
+  max-width: 360px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 13px;
+  font-family: inherit;
+  background: #fff;
+  color: var(--ink);
+}
+.student-portal .search-input:focus {
+  outline: 2px solid var(--green-800);
+  outline-offset: 1px;
+}
+
+.student-portal .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.student-portal .btn svg { font-size: 16px; flex: none; }
+.student-portal .btn.small {
+  padding: 5px 10px;
+  font-size: 12px;
+  border-radius: 4px;
+}
+.student-portal .btn.small svg { font-size: 15px; }
+.student-portal .btn.success { background: var(--green-800); }
+.student-portal .btn.success:hover { background: var(--green-900); }
+.student-portal .btn.danger {
+  background: #fff;
+  color: var(--red);
+  border: 1px solid #e6c7c1;
+}
+.student-portal .btn.danger:hover { background: #fbe9e6; }
+.student-portal .btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.student-portal .badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #eef1ef;
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+.student-portal .badge.success {
+  background: var(--green-100);
+  color: var(--green-800);
+}
+
+.student-portal .row-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.student-portal a.subj-title {
+  color: var(--green-800);
+  text-decoration: none;
+}
+.student-portal a.subj-title:hover { text-decoration: underline; }
+
+.student-portal .notice.error {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border: 1px solid #e6c7c1;
+  border-radius: 7px;
+  background: #fdf3f1;
+  color: var(--red);
+  font-size: 13px;
+}
+
+.student-portal .detail-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 4px 24px;
+  padding: 14px 18px;
+}
+.student-portal .detail-item { padding: 8px 0; min-width: 0; }
+.student-portal .detail-item__label {
+  font-size: 11.5px;
+  color: var(--ink-soft);
+  margin-bottom: 2px;
+}
+.student-portal .detail-item__value {
+  font-size: 13.5px;
+  font-weight: 600;
+  overflow-wrap: break-word;
+}
+
+.student-portal .empty-state {
+  padding: 44px 20px;
+  text-align: center;
+  color: var(--ink-soft);
+}
+.student-portal .empty-state svg {
+  display: block;
+  margin: 0 auto 10px;
+  font-size: 40px;
+  color: #d7ded9;
+}
+.student-portal .empty-state p { margin: 0 0 14px; font-size: 13.5px; }
+
+.student-portal .marks-action-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+  padding: 12px 18px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 -6px 20px rgba(20, 48, 36, 0.07);
+}
+.student-portal .marks-action-bar__status {
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+.student-portal .marks-action-bar__buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.student-portal .fac-dialog .MuiDialog-paper {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  background-image: none;
+}
+
+@media (max-width: 1024px) {
+  .student-portal .profile-grid {
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .student-portal .page-head { align-items: flex-start; }
+  .student-portal .page-actions { width: 100%; }
+  .student-portal .kpi-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .student-portal .marks-action-bar { flex-direction: column; align-items: stretch; }
+  .student-portal .marks-action-bar__buttons { justify-content: flex-end; }
+}

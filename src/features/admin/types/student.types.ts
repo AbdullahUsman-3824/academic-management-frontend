@@ -3,6 +3,7 @@ import type {
   Gender,
   StudentListMeta,
 } from "../../../types/student.types";
+import type { ScholarshipType } from "../../../api/finance";
 
 // ── List ──────────────────────────────────────────────────
 export interface AdminStudentListItem {
@@ -24,6 +25,60 @@ export interface AdminStudentListResponse {
   meta: StudentListMeta;
 }
 
+// ── Academic history (admin) ──────────────────────────────
+export type EnrollmentStatus =
+  | "ENROLLED"
+  | "DROPPED"
+  | "COMPLETED"
+  | "FAILED"
+  | "REAPPEAR";
+
+export type AcademicRecordStatus =
+  | "ENROLLED"
+  | "PROMOTED"
+  | "REPEATED"
+  | "ON_PROBATION"
+  | "SUSPENDED"
+  | "GRADUATED"
+  | "DROPPED_OUT";
+
+export interface AcademicHistoryCourse {
+  enrollmentId: string;
+  courseCode: string;
+  courseName: string;
+  attemptNumber: number;
+  enrollmentStatus: EnrollmentStatus;
+  result: "PASS" | "FAIL" | null;
+  resultStatus: "DRAFT" | "FINALIZED" | null;
+}
+
+export interface AcademicHistorySemester {
+  academicRecordId: string;
+  academicSession: string;
+  semesterNumber: number;
+  section: string;
+  recordStatus: AcademicRecordStatus;
+  courses: AcademicHistoryCourse[];
+  summary: {
+    totalCourses: number;
+    completed: number;
+    failed: number;
+    reappeared: number;
+    dropped: number;
+    inProgress: number;
+  };
+}
+
+export interface AdminStudentAcademicHistory {
+  student: {
+    id: string;
+    stdRegNumber: string;
+    fullName: string;
+    batchName: string | null;
+  };
+  semesters: AcademicHistorySemester[];
+}
+
 // ── Detail (full) ─────────────────────────────────────────
 export interface AdminStudentDetail extends AdminStudentListItem {
   gender: Gender | null;
@@ -36,6 +91,7 @@ export interface AdminStudentDetail extends AdminStudentListItem {
   guardianRelation: string | null;
   guardianPhone: string | null;
   guardianCnic: string | null;
+  userId: string;
   username: string;
   accountStatus: string;
   lastLoginAt: string | null;
@@ -67,6 +123,11 @@ export interface CreateStudentDto {
   guardianPhone?: string | null;
   guardianCnic?: string | null;
   admissionDate?: string | null;
+  /** Optional concession granted at registration (recurring). */
+  scholarshipType?: ScholarshipType | null;
+  scholarshipValue?: number | null;
+  scholarshipTitle?: string | null;
+  scholarshipReason?: string | null;
 }
 
 /** Backend UpdateStudentDto ke saath sync — sectionId / semesterNumber nahi */
@@ -136,6 +197,10 @@ export interface StudentFormValues {
   guardianPhone: string;
   guardianCnic: string;
   admissionDate: string;
+  scholarshipType: "" | ScholarshipType;
+  scholarshipValue: string;
+  scholarshipTitle: string;
+  scholarshipReason: string;
 }
 
 export interface StudentFormProps {
@@ -191,4 +256,8 @@ export const EMPTY_FORM: StudentFormValues = {
   guardianPhone: "",
   guardianCnic: "",
   admissionDate: "",
+  scholarshipType: "",
+  scholarshipValue: "",
+  scholarshipTitle: "",
+  scholarshipReason: "",
 };

@@ -9,6 +9,9 @@ import { StudentDetails } from "../../components/student/StudentDetails";
 import { extractErrorMessage, toLabel } from "../../helpers/student.helpers";
 import { STATUS_CLASS } from "../../types/student.types";
 import { adminPaths } from "../../data/navData";
+import AdminPasswordResetDialog from "../../components/users/AdminPasswordResetDialog";
+import { PageHeader } from "../../components/PageHeader";
+import { ButtonLoader, ProfileSkeleton } from "../../../../components/loading";
 
 function ViewStudentPage() {
   const navigate = useNavigate();
@@ -16,6 +19,7 @@ function ViewStudentPage() {
 
   const { data: student, isLoading } = useStudent(id ?? null);
   const statusMutation = useUpdateStudentStatus();
+  const [passwordResetOpen, setPasswordResetOpen] = useState(false);
 
   const [statusDraft, setStatusDraft] = useState<StudentStatus>("active");
   const [feedback, setFeedback] = useState<{
@@ -47,13 +51,7 @@ function ViewStudentPage() {
   };
 
   if (isLoading) {
-    return (
-      <div className="card">
-        <div className="card-body">
-          <p className="meta">Loading student…</p>
-        </div>
-      </div>
-    );
+    return <ProfileSkeleton label="Loading student" fields={8} />;
   }
 
   if (!student) {
@@ -75,35 +73,34 @@ function ViewStudentPage() {
 
   return (
     <>
-      <div className="topbar" style={{ marginBottom: 16 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <button
-            type="button"
-            className="btn secondary"
-            onClick={() => navigate(adminPaths.students)}
-          >
-            ← Back
-          </button>
-          <div>
-            <h1 style={{ marginBottom: 2 }}>{student.fullName}</h1>
-            <div className="today">
-              {student.stdRegNumber} · {student.batchName ?? "No batch"}
-            </div>
-          </div>
-        </div>
-        <div className="inline-actions">
-          <button
-            type="button"
-            className="btn secondary"
-            onClick={() => navigate(adminPaths.studentEdit(student.id))}
-          >
-            Edit Profile
-          </button>
+      <PageHeader
+        onBack={() => navigate(adminPaths.students)}
+        title={student.fullName}
+        badge={
           <span className={`status ${STATUS_CLASS[student.status]}`}>
             {toLabel(student.status)}
           </span>
-        </div>
-      </div>
+        }
+        subtitle={`${student.stdRegNumber} · ${student.batchName ?? "No batch"}`}
+        actions={
+          <>
+            <button
+              type="button"
+              className="btn secondary"
+              onClick={() => setPasswordResetOpen(true)}
+            >
+              Reset Password
+            </button>
+            <button
+              type="button"
+              className="btn secondary"
+              onClick={() => navigate(adminPaths.studentEdit(student.id))}
+            >
+              Edit Profile
+            </button>
+          </>
+        }
+      />
 
       {feedback && (
         <div
@@ -116,7 +113,20 @@ function ViewStudentPage() {
 
       <StudentDetails student={student} />
 
-      <div className="card" style={{ marginTop: 16 }}>
+      <AdminPasswordResetDialog
+        open={passwordResetOpen}
+        userId={student.userId}
+        username={student.username}
+        onClose={() => setPasswordResetOpen(false)}
+        onSuccess={() =>
+          setFeedback({
+            type: "success",
+            message: "Password reset. The student must change it at next sign-in.",
+          })
+        }
+      />
+
+      <div className="card">
         <div className="card-head">
           <h2>Update Status</h2>
         </div>
@@ -147,7 +157,11 @@ function ViewStudentPage() {
                 statusMutation.isPending || statusDraft === student.status
               }
             >
-              {statusMutation.isPending ? "Applying…" : "Apply Status"}
+              {statusMutation.isPending ? (
+                <ButtonLoader label="Updating status">Applying…</ButtonLoader>
+              ) : (
+                "Apply Status"
+              )}
             </button>
           </div>
         </div>

@@ -12,6 +12,7 @@ import { extractErrorMessage, toNullable } from "../../helpers/student.helpers";
 import { EMPTY_FORM } from "../../types/student.types";
 import type { StudentFormValues } from "../../types/student.types";
 import { adminPaths } from "../../data/navData";
+import { PageHeader } from "../../components/PageHeader";
 
 function CreateStudentPage() {
   const navigate = useNavigate();
@@ -70,6 +71,19 @@ function CreateStudentPage() {
       return { ok: false, message: "First name is required." };
     if (!draft.stdRegNumber.trim())
       return { ok: false, message: "Registration number is required." };
+    if (draft.scholarshipType) {
+      const value = Number(draft.scholarshipValue);
+      if (!draft.scholarshipValue.trim() || !Number.isFinite(value) || value <= 0)
+        return {
+          ok: false,
+          message: "Enter the scholarship value, or set it to None.",
+        };
+      if (draft.scholarshipType === "PERCENTAGE" && value > 100)
+        return {
+          ok: false,
+          message: "A percentage concession cannot exceed 100%.",
+        };
+    }
     return { ok: true };
   };
 
@@ -91,6 +105,13 @@ function CreateStudentPage() {
     guardianPhone: toNullable(draft.guardianPhone),
     guardianCnic: toNullable(draft.guardianCnic),
     admissionDate: toNullable(draft.admissionDate),
+    scholarshipType: draft.scholarshipType || undefined,
+    scholarshipValue:
+      draft.scholarshipType && draft.scholarshipValue.trim()
+        ? Number(draft.scholarshipValue)
+        : undefined,
+    scholarshipTitle: toNullable(draft.scholarshipTitle),
+    scholarshipReason: toNullable(draft.scholarshipReason),
   });
 
   const enrollmentExtrasToDto = () => {
@@ -135,12 +156,11 @@ function CreateStudentPage() {
 
   return (
     <>
-      <div className="topbar">
-        <div>
-          <h1>Register Student</h1>
-          <div className="today">Enroll a new student.</div>
-        </div>
-      </div>
+      <PageHeader
+        onBack={() => navigate(adminPaths.students)}
+        title="Register Student"
+        subtitle="Add a student profile and place them in a batch and session."
+      />
 
       {feedback && (
         <div

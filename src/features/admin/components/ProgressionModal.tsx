@@ -1,8 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   useProgressionPreview,
   useImplementProgression,
 } from "../hooks/useAcademicQueries";
+import type {
+  ImplementProgressionResponse,
+  ProgressionOutcome,
+} from "../types/academics.types";
 
 interface Props {
   academicSessionId: string;
@@ -11,6 +15,34 @@ interface Props {
 
 const groupKey = (batchId: string, from: number, to: number) =>
   `${batchId}:${from}:${to}`;
+
+const OUTCOME_STYLE: Record<
+  ProgressionOutcome,
+  { label: string; background: string; color: string }
+> = {
+  PROMOTE: { label: "Promote", background: "#E8F5E9", color: "#2E7D32" },
+  REPEAT: { label: "Repeat", background: "#FBF3DF", color: "#8A6A1F" },
+  GRADUATE: { label: "Pass out", background: "#E3F2FD", color: "#1565C0" },
+  INELIGIBLE: { label: "Ineligible", background: "#FBE9E7", color: "#A63A28" },
+};
+
+function OutcomeBadge({ outcome }: { outcome: ProgressionOutcome }) {
+  const style = OUTCOME_STYLE[outcome];
+  return (
+    <span
+      style={{
+        fontSize: 11,
+        background: style.background,
+        color: style.color,
+        padding: "2px 6px",
+        borderRadius: 4,
+        whiteSpace: "nowrap",
+      }}
+    >
+      {style.label}
+    </span>
+  );
+}
 
 export function ProgressionModal({ academicSessionId, onClose }: Props) {
   const { data, isLoading, isError, error } =
@@ -29,51 +61,75 @@ export function ProgressionModal({ academicSessionId, onClose }: Props) {
 
   // studentId -> overridden targetSemester (only entries that differ from default)
   const [overrides, setOverrides] = useState<Record<string, number>>({});
-  const [done, setDone] = useState<{
-    createdCount: number;
-    skippedCount: number;
-  } | null>(null);
+  // studentId -> target section override
+  const [sectionOverrides, setSectionOverrides] = useState<
+    Record<string, string>
+  >({});
+  // batchId -> default target section for the batch
+  const [batchSectionDefaults, setBatchSectionDefaults] = useState<
+    Record<string, string>
+  >({});
+  const [done, setDone] = useState<ImplementProgressionResponse | null>(null);
 
   const batches = data?.batches ?? [];
 
-  // Final-semester groups start excluded (admin can include them manually)
-  const initialized = useRef(false);
-  useEffect(() => {
-    if (!data || initialized.current) return;
-    initialized.current = true;
-    const keys = new Set<string>();
-    for (const b of data.batches) {
-      for (const t of b.transitions) {
-        if (t.isFinal)
-          keys.add(groupKey(b.batchId, t.fromSemester, t.toSemester));
-      }
-    }
-    setExcludedGroups(keys);
-  }, [data]);
-
   // ── Summary numbers ───────────────────────────────────────────────────────
   const summary = useMemo(() => {
-    let willProgress = 0;
+    let promote = 0;
+    let repeat = 0;
+    let graduate = 0;
+    let ineligible = 0;
     let excluded = 0;
     let blocked = false;
+    let missingSections = false;
 
     for (const b of batches) {
       for (const t of b.transitions) {
         const key = groupKey(b.batchId, t.fromSemester, t.toSemester);
-        if (excludedGroups.has(key)) {
-          excluded += t.count;
-          continue;
+        const groupExcluded = excludedGroups.has(key);
+
+        for (const s of t.students) {
+          if (groupExcluded || excludedStudents.has(s.studentId)) {
+            excluded++;
+            continue;
+          }
+          if (s.outcome === "INELIGIBLE") {
+            ineligible++;
+            continue;
+          }
+          if (b.sections.length === 0) missingSections = true;
+          if (s.outcome === "GRADUATE") graduate++;
+          else if (s.outcome === "REPEAT") repeat++;
+          else {
+            promote++;
+            if (t.missingTargetSemester) blocked = true;
+          }
         }
-        const ex = t.students.filter((s) =>
-          excludedStudents.has(s.studentId),
-        ).length;
-        excluded += ex;
-        willProgress += t.count - ex;
-        if (t.missingTargetSemester && t.count - ex > 0) blocked = true;
       }
     }
-    return { willProgress, excluded, blocked };
+
+    return {
+      promote,
+      repeat,
+      graduate,
+      ineligible,
+      excluded,
+      processed: promote + repeat + graduate,
+      blocked,
+      missingSections,
+    };
   }, [batches, excludedGroups, excludedStudents]);
+
+  const effectiveSection = (
+    batch: (typeof batches)[number],
+    studentId: string,
+    defaultTargetSectionId: string | null,
+  ) =>
+    sectionOverrides[studentId] ??
+    batchSectionDefaults[batch.batchId] ??
+    defaultTargetSectionId ??
+    batch.sections[0]?.id ??
+    "";
 
   // ── Toggles ───────────────────────────────────────────────────────────────
   const toggleGroup = (
@@ -160,24 +216,38 @@ export function ProgressionModal({ academicSessionId, onClose }: Props) {
       toSemester: number;
     }[] = [];
     const excludedStudentIds: string[] = [];
+    const sectionAssignments: {
+      studentId: string;
+      targetSectionId: string;
+    }[] = [];
     const fullyExcludedIds = new Set<string>();
 
     for (const b of batches) {
       for (const t of b.transitions) {
         const key = groupKey(b.batchId, t.fromSemester, t.toSemester);
-        if (excludedGroups.has(key)) {
+        const groupExcluded = excludedGroups.has(key);
+        if (groupExcluded) {
           excludedGroupsPayload.push({
             batchId: b.batchId,
             fromSemester: t.fromSemester,
             toSemester: t.toSemester,
           });
-          t.students.forEach((s) => fullyExcludedIds.add(s.studentId));
-        } else {
-          for (const s of t.students) {
-            if (excludedStudents.has(s.studentId)) {
-              excludedStudentIds.push(s.studentId);
-              fullyExcludedIds.add(s.studentId);
-            }
+        }
+
+        for (const s of t.students) {
+          if (groupExcluded || excludedStudents.has(s.studentId)) {
+            if (!groupExcluded) excludedStudentIds.push(s.studentId);
+            fullyExcludedIds.add(s.studentId);
+            continue;
+          }
+          if (s.outcome === "INELIGIBLE") continue;
+
+          const sectionId = effectiveSection(b, s.studentId, s.targetSectionId);
+          if (sectionId && sectionId !== s.targetSectionId) {
+            sectionAssignments.push({
+              studentId: s.studentId,
+              targetSectionId: sectionId,
+            });
           }
         }
       }
@@ -198,14 +268,14 @@ export function ProgressionModal({ academicSessionId, onClose }: Props) {
         excludedStudentIds: excludedStudentIds.length
           ? excludedStudentIds
           : undefined,
+        sectionAssignments: sectionAssignments.length
+          ? sectionAssignments
+          : undefined,
       },
       {
         onSuccess: (res) => {
           setConfirmOpen(false);
-          setDone({
-            createdCount: res.createdCount,
-            skippedCount: res.skippedCount ?? 0,
-          });
+          setDone(res);
         },
       },
     );
@@ -227,8 +297,8 @@ export function ProgressionModal({ academicSessionId, onClose }: Props) {
       <div
         className="card"
         style={{
-          width: "min(900px, 100%)",
-          maxHeight: "85vh",
+          width: "min(1000px, 100%)",
+          maxHeight: "87vh",
           display: "flex",
           flexDirection: "column",
         }}
@@ -257,19 +327,80 @@ export function ProgressionModal({ academicSessionId, onClose }: Props) {
           )}
 
           {done && (
-            <div style={{ textAlign: "center", padding: "32px 0" }}>
+            <div style={{ textAlign: "center", padding: "24px 0" }}>
               <div style={{ fontSize: 32, marginBottom: 8 }}>✓</div>
               <h3 style={{ margin: "0 0 6px" }}>Progression complete</h3>
-              <p style={{ color: "var(--ink-faint)" }}>
+              <p style={{ color: "var(--ink-faint)", marginBottom: 16 }}>
                 {done.createdCount} student record
                 {done.createdCount === 1 ? "" : "s"} created for{" "}
                 {data?.academicSessionName}
                 {done.skippedCount > 0 && `, ${done.skippedCount} skipped`}.
               </p>
+
+              <div
+                style={{
+                  textAlign: "left",
+                  maxWidth: 640,
+                  margin: "0 auto 16px",
+                  border: "1px solid var(--line)",
+                  borderRadius: 6,
+                  padding: "12px 16px",
+                  fontSize: 13,
+                  lineHeight: 1.7,
+                }}
+              >
+                <div>
+                  Passed out: <strong>{done.graduatedCount}</strong>
+                </div>
+                <div>
+                  Repeated semester: <strong>{done.repeatedCount}</strong>
+                </div>
+                <div>
+                  Course enrollments created:{" "}
+                  <strong>{done.enrollmentsCreated}</strong>
+                  {done.retakeEnrollmentsCreated > 0 &&
+                    ` (${done.retakeEnrollmentsCreated} reappear)`}
+                </div>
+                {done.batchCompleted.length > 0 && (
+                  <div>
+                    Batches completed:{" "}
+                    <strong>
+                      {done.batchCompleted.map((b) => b.name).join(", ")}
+                    </strong>
+                  </div>
+                )}
+                {done.ineligible.length > 0 && (
+                  <div style={{ marginTop: 8 }}>
+                    <div style={{ color: "#A63A28", fontWeight: 600 }}>
+                      Ineligible (not progressed): {done.ineligible.length}
+                    </div>
+                    <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+                      {done.ineligible.map((s) => (
+                        <li key={s.studentId}>
+                          {s.regNumber} — {s.reason}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {done.warnings.length > 0 && (
+                  <div style={{ marginTop: 8 }}>
+                    <div style={{ color: "#8A6A1F", fontWeight: 600 }}>
+                      Warnings
+                    </div>
+                    <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+                      {done.warnings.map((warning, index) => (
+                        <li key={index}>{warning}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+
               <button
                 type="button"
                 className="btn"
-                style={{ marginTop: 16 }}
+                style={{ marginTop: 8 }}
                 onClick={onClose}
               >
                 Done
@@ -286,11 +417,13 @@ export function ProgressionModal({ academicSessionId, onClose }: Props) {
                   fontSize: 13,
                 }}
               >
-                Progressing students into{" "}
-                <strong>{data.academicSessionName}</strong>. Section stays
-                unchanged. Untick a batch or a semester group to skip it, or
-                expand a group to skip individual students or change a student's
-                target semester.
+                Progressing eligible students into{" "}
+                <strong>{data.academicSessionName}</strong>. Final-semester
+                students who completed all requirements are passed out; students
+                with unfinalized results are left untouched. Promoted and
+                repeating students are auto-enrolled in the active allocations
+                of their target section. Untick a group to skip it, expand it to
+                skip students, change target semester or assign a section.
               </p>
 
               {/* Summary */}
@@ -310,7 +443,16 @@ export function ProgressionModal({ academicSessionId, onClose }: Props) {
                   Total: <strong>{data.totalStudents}</strong>
                 </span>
                 <span>
-                  Will progress: <strong>{summary.willProgress}</strong>
+                  Will progress: <strong>{summary.processed}</strong>
+                </span>
+                <span>
+                  Pass out: <strong>{summary.graduate}</strong>
+                </span>
+                <span>
+                  Repeat: <strong>{summary.repeat}</strong>
+                </span>
+                <span>
+                  Ineligible: <strong>{summary.ineligible}</strong>
                 </span>
                 <span>
                   Excluded: <strong>{summary.excluded}</strong>
@@ -331,6 +473,23 @@ export function ProgressionModal({ academicSessionId, onClose }: Props) {
                 >
                   Some included groups have a target semester that does not
                   exist in the database. Exclude them or add the semester first.
+                </div>
+              )}
+
+              {summary.missingSections && (
+                <div
+                  style={{
+                    background: "#FBE9E7",
+                    border: "1px solid #F3C2BA",
+                    borderRadius: 6,
+                    padding: "8px 12px",
+                    fontSize: 12,
+                    color: "#A63A28",
+                    marginBottom: 16,
+                  }}
+                >
+                  A batch has no active sections left. Create a section for it
+                  before running progression.
                 </div>
               )}
 
@@ -356,26 +515,85 @@ export function ProgressionModal({ academicSessionId, onClose }: Props) {
                     }}
                   >
                     {/* Batch header */}
-                    <label
+                    <div
                       style={{
                         display: "flex",
                         alignItems: "center",
                         gap: 8,
                         padding: "10px 12px",
-                        cursor: "pointer",
                         borderBottom: "1px solid var(--line)",
+                        flexWrap: "wrap",
                       }}
                     >
-                      <input
-                        type="checkbox"
-                        checked={!allExcluded}
-                        onChange={() => toggleBatch(b)}
-                      />
-                      <strong style={{ fontSize: 14 }}>{b.batchName}</strong>
+                      <label
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 8,
+                          cursor: "pointer",
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={!allExcluded}
+                          onChange={() => toggleBatch(b)}
+                        />
+                        <strong style={{ fontSize: 14 }}>{b.batchName}</strong>
+                      </label>
                       <span style={{ color: "var(--ink-faint)", fontSize: 12 }}>
                         {b.totalStudents} students
                       </span>
-                    </label>
+                      {b.sections.length > 0 && (
+                        <label
+                          style={{
+                            marginLeft: "auto",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 6,
+                            fontSize: 12,
+                            color: "var(--ink-faint)",
+                          }}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          Section for this batch
+                          <select
+                            value={batchSectionDefaults[b.batchId] ?? ""}
+                            onChange={(e) => {
+                              const value = e.target.value;
+                              setBatchSectionDefaults((prev) => {
+                                const next = { ...prev };
+                                if (value) next[b.batchId] = value;
+                                else delete next[b.batchId];
+                                return next;
+                              });
+                              setSectionOverrides((prev) => {
+                                const students = new Set(
+                                  b.transitions.flatMap((t) =>
+                                    t.students.map((s) => s.studentId),
+                                  ),
+                                );
+                                const next = { ...prev };
+                                for (const id of students) delete next[id];
+                                return next;
+                              });
+                            }}
+                            style={{
+                              padding: "3px 6px",
+                              border: "1px solid var(--line)",
+                              borderRadius: 4,
+                              fontSize: 12.5,
+                            }}
+                          >
+                            <option value="">Keep each student&apos;s</option>
+                            {b.sections.map((section) => (
+                              <option key={section.id} value={section.id}>
+                                {section.name}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
+                    </div>
 
                     {/* Transitions */}
                     {b.transitions.map((t) => {
@@ -433,7 +651,7 @@ export function ProgressionModal({ academicSessionId, onClose }: Props) {
                                   borderRadius: 4,
                                 }}
                               >
-                                Final semester, stays same
+                                Final semester
                               </span>
                             )}
                             {t.missingTargetSemester && (
@@ -471,8 +689,9 @@ export function ProgressionModal({ academicSessionId, onClose }: Props) {
                                     <th></th>
                                     <th>Reg. No</th>
                                     <th>Name</th>
+                                    <th>Outcome</th>
                                     <th>Target Sem</th>
-                                    <th>Section (kept as-is)</th>
+                                    <th>Section</th>
                                   </tr>
                                 </thead>
                                 <tbody>
@@ -480,6 +699,10 @@ export function ProgressionModal({ academicSessionId, onClose }: Props) {
                                     const studentExcluded =
                                       groupExcluded ||
                                       excludedStudents.has(s.studentId);
+                                    const editable =
+                                      !studentExcluded &&
+                                      s.outcome !== "INELIGIBLE" &&
+                                      s.outcome !== "GRADUATE";
                                     return (
                                       <tr
                                         key={s.studentId}
@@ -491,7 +714,10 @@ export function ProgressionModal({ academicSessionId, onClose }: Props) {
                                           <input
                                             type="checkbox"
                                             checked={!studentExcluded}
-                                            disabled={groupExcluded}
+                                            disabled={
+                                              groupExcluded ||
+                                              s.outcome === "INELIGIBLE"
+                                            }
                                             onChange={() =>
                                               toggleStudent(s.studentId)
                                             }
@@ -500,13 +726,43 @@ export function ProgressionModal({ academicSessionId, onClose }: Props) {
                                         <td className="subj-title">
                                           {s.regNumber}
                                         </td>
-                                        <td>{s.fullName}</td>
+                                        <td>
+                                          <div>{s.fullName}</div>
+                                          {s.outcome === "INELIGIBLE" &&
+                                            s.reason && (
+                                              <div
+                                                style={{
+                                                  fontSize: 11,
+                                                  color: "#A63A28",
+                                                }}
+                                              >
+                                                {s.reason}
+                                              </div>
+                                            )}
+                                          {s.outcome !== "INELIGIBLE" &&
+                                            s.failedCourses.length > 0 && (
+                                              <div
+                                                style={{
+                                                  fontSize: 11,
+                                                  color: "var(--ink-faint)",
+                                                }}
+                                              >
+                                                Reappear:{" "}
+                                                {s.failedCourses
+                                                  .map((c) => c.code)
+                                                  .join(", ")}
+                                              </div>
+                                            )}
+                                        </td>
+                                        <td>
+                                          <OutcomeBadge outcome={s.outcome} />
+                                        </td>
                                         <td>
                                           <input
                                             type="number"
                                             min={1}
                                             max={12}
-                                            disabled={studentExcluded}
+                                            disabled={!editable}
                                             value={
                                               overrides[s.studentId] ??
                                               t.toSemester
@@ -528,7 +784,40 @@ export function ProgressionModal({ academicSessionId, onClose }: Props) {
                                           />
                                         </td>
                                         <td className="subj-sub">
-                                          {s.currentSectionName ?? "-"}
+                                          {editable && b.sections.length > 0 ? (
+                                            <select
+                                              value={effectiveSection(
+                                                b,
+                                                s.studentId,
+                                                s.targetSectionId,
+                                              )}
+                                              onChange={(e) =>
+                                                setSectionOverrides(
+                                                  (prev) => ({
+                                                    ...prev,
+                                                    [s.studentId]: e.target.value,
+                                                  }),
+                                                )
+                                              }
+                                              style={{
+                                                padding: "3px 6px",
+                                                border: "1px solid var(--line)",
+                                                borderRadius: 4,
+                                                fontSize: 12.5,
+                                              }}
+                                            >
+                                              {b.sections.map((section) => (
+                                                <option
+                                                  key={section.id}
+                                                  value={section.id}
+                                                >
+                                                  {section.name}
+                                                </option>
+                                              ))}
+                                            </select>
+                                          ) : (
+                                            s.currentSectionName ?? "-"
+                                          )}
                                         </td>
                                       </tr>
                                     );
@@ -556,14 +845,15 @@ export function ProgressionModal({ academicSessionId, onClose }: Props) {
                 className="btn"
                 disabled={
                   implement.isPending ||
-                  summary.willProgress === 0 ||
-                  summary.blocked
+                  summary.processed === 0 ||
+                  summary.blocked ||
+                  summary.missingSections
                 }
                 onClick={() => setConfirmOpen(true)}
               >
                 {implement.isPending
                   ? "Implementing…"
-                  : `Implement for ${summary.willProgress} students`}
+                  : `Implement for ${summary.processed} students`}
               </button>
             </>
           )}
@@ -589,7 +879,7 @@ export function ProgressionModal({ academicSessionId, onClose }: Props) {
         >
           <div
             className="card"
-            style={{ width: "min(440px, 100%)" }}
+            style={{ width: "min(460px, 100%)" }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="card-head">
@@ -607,17 +897,23 @@ export function ProgressionModal({ academicSessionId, onClose }: Props) {
               >
                 This will create{" "}
                 <strong style={{ color: "var(--ink)" }}>
-                  {summary.willProgress}
+                  {summary.promote + summary.repeat}
                 </strong>{" "}
-                permanent academic record
-                {summary.willProgress === 1 ? "" : "s"}
+                academic record
+                {summary.promote + summary.repeat === 1 ? "" : "s"}, pass out{" "}
+                <strong style={{ color: "var(--ink)" }}>
+                  {summary.graduate}
+                </strong>{" "}
+                student{summary.graduate === 1 ? "" : "s"}, auto-enroll everyone
+                in existing course allocations and mark this session as
+                progressed.
                 {summary.excluded > 0 && (
                   <>
                     {" "}
-                    (<strong>{summary.excluded}</strong> excluded)
+                    <strong>{summary.excluded}</strong> excluded.
                   </>
                 )}{" "}
-                and lock this session for progression. Continue?
+                Continue?
               </p>
 
               <div

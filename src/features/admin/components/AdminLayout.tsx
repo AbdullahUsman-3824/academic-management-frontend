@@ -1,9 +1,10 @@
 import { useState, useEffect, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { adminNavItems, adminPaths } from "../data/navData";
+import { adminNavSections, adminPaths } from "../data/navData";
 import "../../../styles/admin-portal.css";
 import logo from "../../../assets/icons/law-college-logo.png";
 import { useAuth } from "../../../hooks/useAuth";
+import { useInstitutionSettings } from "../../../shared/institution/InstitutionSettingsProvider";
 
 import {
   DashboardRounded as DashboardIcon,
@@ -15,6 +16,10 @@ import {
   MenuRounded as MenuIcon,
   CloseRounded as CloseIcon,
   BookmarksRounded as BatchCoursesIcon,
+  AccountBalanceRounded as FinanceIcon,
+  ManageAccountsRounded as UsersIcon,
+  SettingsRounded as SettingsIcon,
+  CloudUploadRounded as InitializationIcon,
 } from "@mui/icons-material";
 
 const navIcons: Record<string, ReactNode> = {
@@ -22,8 +27,12 @@ const navIcons: Record<string, ReactNode> = {
   [adminPaths.academics]: <SchoolIcon fontSize="small" />,
   [adminPaths.students]: <PeopleIcon fontSize="small" />,
   [adminPaths.faculty]: <BadgeIcon fontSize="small" />,
+  [adminPaths.users]: <UsersIcon fontSize="small" />,
   [adminPaths.courses]: <CoursesIcon fontSize="small" />,
   [adminPaths.batchCourses]: <BatchCoursesIcon fontSize="small" />,
+  [adminPaths.finance]: <FinanceIcon fontSize="small" />,
+  [adminPaths.settings]: <SettingsIcon fontSize="small" />,
+  [adminPaths.initialization]: <InitializationIcon fontSize="small" />,
 };
 
 function AdminLayout() {
@@ -31,6 +40,7 @@ function AdminLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const { logout, user } = useAuth();
+  const institution = useInstitutionSettings();
 
   // Close drawer on navigation
   useEffect(() => {
@@ -65,8 +75,8 @@ function AdminLayout() {
       <div className="brand">
         <div className="mark">
           <img
-            src={logo}
-            alt="Muhammadan Law College logo"
+            src={institution.logo || logo}
+            alt={`${institution.name} logo`}
             width={48}
             height={48}
             decoding="async"
@@ -75,32 +85,46 @@ function AdminLayout() {
         </div>
         <div>
           <div className="brand-text">
-            Muhammadan Law
-            <br />
-            College
+          {institution.name}
           </div>
           <div className="brand-sub">Admin Portal</div>
         </div>
       </div>
 
-      <nav aria-label="Admin portal navigation">
-        {adminNavItems.map((item) => (
-          <NavLink
-            key={item.path}
-            to={item.path}
-            end={item.path === adminPaths.dashboard}
-            className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}
+      <nav aria-label="Admin portal navigation" className="nav-sections">
+        {adminNavSections.map((section, index) => (
+          <div
+            className="nav-section"
+            key={section.label ?? `section-${index}`}
           >
-            {navIcons[item.path]}
-            {item.label}
-          </NavLink>
+            {section.label ? (
+              <div className="nav-section-title">{section.label}</div>
+            ) : null}
+            {section.items.map((item) => (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                end={
+                  item.path === adminPaths.dashboard ||
+                  item.path === adminPaths.finance ||
+                  item.path === adminPaths.users
+                }
+                className={({ isActive }) =>
+                  `nav-item${isActive ? " active" : ""}`
+                }
+              >
+                {navIcons[item.path]}
+                {item.label}
+              </NavLink>
+            ))}
+          </div>
         ))}
       </nav>
 
       <div className="spacer" />
 
       {/* Admin identity chip */}
-      {user && (
+      {/* {user && (
         <div
           style={{
             padding: "10px",
@@ -123,14 +147,13 @@ function AdminLayout() {
             Administrator
           </div>
         </div>
-      )}
+      )} */}
 
       <button
         type="button"
         className="nav-item logout-item"
         onClick={handleLogout}
         style={{
-          background: "none",
           border: "none",
           width: "100%",
           textAlign: "left",
@@ -150,15 +173,15 @@ function AdminLayout() {
         <div className="mobile-brand">
           <div className="mark mark--sm">
             <img
-              src={logo}
-              alt="Muhammadan Law College logo"
+              src={institution.logo || logo}
+              alt={`${institution.name} logo`}
               width={32}
               height={32}
               decoding="async"
               style={{ objectFit: "contain", display: "block" }}
             />
           </div>
-          <span className="mobile-brand-text">MLC Admin Portal</span>
+          <span className="mobile-brand-text">{institution.name} Admin Portal</span>
         </div>
         <button
           className="hamburger"

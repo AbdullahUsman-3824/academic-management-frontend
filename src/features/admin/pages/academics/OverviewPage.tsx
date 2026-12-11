@@ -1,18 +1,19 @@
-import { useNavigate } from "react-router-dom";
-import { LoadingSpinner } from "../../components/LoadingSpinner";
+import { CardSkeleton } from "../../../../components/loading";
 import {
   useAcademicOverview,
   // useProgressionCheck,
 } from "../../hooks/useAcademicQueries";
-import { adminPaths } from "../../data/navData";
 
 export default function OverviewPage() {
-  const navigate = useNavigate();
   const overview = useAcademicOverview();
   // const progression = useProgressionCheck()
 
   if (overview.isLoading) {
-    return <LoadingSpinner label="Loading academic overview…" />;
+    return (
+      <div className="card-body" aria-busy="true">
+        <CardSkeleton count={4} label="Loading academic overview" />
+      </div>
+    );
   }
 
   if (overview.isError) {
@@ -37,71 +38,34 @@ export default function OverviewPage() {
 
   return (
     <div className="card-body">
-      {/* Header with Setup button */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: 20,
-        }}
-      >
-        <div>
-          <h3 style={{ margin: 0, fontSize: 16 }}>Academic Overview</h3>
-          <p
-            style={{
-              margin: "4px 0 0",
-              color: "var(--ink-faint)",
-              fontSize: 13,
-            }}
-          >
-            Current status and quick actions
-          </p>
-        </div>
-        <button
-          type="button"
-          className="btn"
-          onClick={() => navigate(`${adminPaths.academics}/setup`)}
-        >
-          + Setup New Academic Year
-        </button>
-      </div>
-
       {/* Stats */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-          gap: 16,
-          marginBottom: 24,
-        }}
-      >
-        <div className="stat-card">
-          <div className="stat-label">Current Year</div>
-          <div className="stat-value">{data?.currentYear?.name ?? "—"}</div>
+      <div className="kpi-grid kpi-grid--4" style={{ marginBottom: 0 }}>
+        <div className="kpi-card">
+          <div className="kpi-label">Current Year</div>
+          <div className="kpi-value">{data?.currentYear?.name ?? "—"}</div>
           {data?.currentYear && (
-            <div className="stat-sub">{data.currentYear.status}</div>
+            <div className="kpi-sub">{data.currentYear.status}</div>
           )}
         </div>
 
-        <div className="stat-card">
-          <div className="stat-label">Active Session</div>
-          <div className="stat-value">{data?.currentSession?.name ?? "—"}</div>
+        <div className="kpi-card">
+          <div className="kpi-label">Active Session</div>
+          <div className="kpi-value">{data?.currentSession?.name ?? "—"}</div>
           {data?.currentSession && (
-            <div className="stat-sub">{data.currentSession.status}</div>
+            <div className="kpi-sub">{data.currentSession.status}</div>
           )}
         </div>
 
-        <div className="stat-card">
-          <div className="stat-label">Academic Years</div>
-          <div className="stat-value">
+        <div className="kpi-card">
+          <div className="kpi-label">Academic Years</div>
+          <div className="kpi-value">
             {data?.statistics?.academicYears ?? 0}
           </div>
         </div>
 
-        <div className="stat-card">
-          <div className="stat-label">Active Batches</div>
-          <div className="stat-value">
+        <div className="kpi-card">
+          <div className="kpi-label">Active Batches</div>
+          <div className="kpi-value">
             {data?.statistics?.activeBatches ?? 0}
           </div>
         </div>

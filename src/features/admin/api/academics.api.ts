@@ -1,4 +1,5 @@
 import apiClient from "../../../api/client";
+import type { AdminDashboardOverview } from "../types/admin-dashboard.types";
 import {
   AcademicYearStatus,
   AcademicSessionStatus,
@@ -30,6 +31,13 @@ export const academicsApi = {
 
   setup: (payload: AcademicSetupPayload) =>
     apiClient.post("/academics/setup", payload).then((r) => r.data),
+};
+
+export const adminDashboardApi = {
+  overview: () =>
+    apiClient
+      .get<AdminDashboardOverview>("/dashboard/admin")
+      .then((response) => response.data),
 };
 
 // ── Years ───────────────────────────────────────────────────────────────────
@@ -133,11 +141,46 @@ export const sectionsApi = {
       }>(`/academics/batches/${batchId}/sections/${sectionId}`)
       .then((r) => r.data),
 
+  deactivate: (batchId: string, sectionId: string) =>
+    apiClient
+      .patch<SectionItem>(
+        `/academics/batches/${batchId}/sections/${sectionId}/deactivate`,
+      )
+      .then((r) => r.data),
+
+  reactivate: (batchId: string, sectionId: string) =>
+    apiClient
+      .patch<SectionItem>(
+        `/academics/batches/${batchId}/sections/${sectionId}/reactivate`,
+      )
+      .then((r) => r.data),
+
+  transfers: (batchId: string, sectionId: string) =>
+    apiClient
+      .get<
+        Array<{
+          id: string;
+          transferredAt: string;
+          reason: string | null;
+          previousSection: { id: string; name: string };
+          newSection: { id: string; name: string };
+          transferredBy: { id: string; username: string } | null;
+          academicSession: { id: string; name: string };
+          student: {
+            id: string;
+            registrationNumber: string;
+            name: string;
+          };
+        }>
+      >(`/academics/batches/${batchId}/sections/${sectionId}/transfers`)
+      .then((r) => r.data),
+
   moveStudents: (batchId: string, dto: MoveStudentsSectionDto) =>
     apiClient
       .post<{
         message: string;
         movedCount: number;
+        skippedCount?: number;
         targetSection: { id: string; name: string };
       }>(`/academics/batches/${batchId}/sections/move-students`, dto)
       .then((r) => r.data),

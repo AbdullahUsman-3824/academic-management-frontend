@@ -15,3 +15,18 @@
   --font-sans: 'Inter', Arial, Helvetica, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
 }
+
+/* Subtle edge cues show when a horizontal scroller has more content offscreen. */
+.has-horizontal-scroll-right {
+  box-shadow: inset -14px 0 12px -12px rgba(20, 48, 36, 0.42);
+  transition: box-shadow 160ms ease;
+}
+.has-horizontal-scroll-left {
+  box-shadow: inset 14px 0 12px -12px rgba(20, 48, 36, 0.42);
+  transition: box-shadow 160ms ease;
+}
+.has-horizontal-scroll-left.has-horizontal-scroll-right {
+  box-shadow:
+    inset 14px 0 12px -12px rgba(20, 48, 36, 0.42),
+    inset -14px 0 12px -12px rgba(20, 48, 36, 0.42);
+}

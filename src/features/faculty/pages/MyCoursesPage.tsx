@@ -1,64 +1,78 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useMemo, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import AssignmentRounded from '@mui/icons-material/AssignmentRounded'
+import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded'
+import MenuBookRounded from '@mui/icons-material/MenuBookRounded'
+import PageHeader from '../components/PageHeader'
 import { useFacultyTeachingLoad } from '../hooks/useFacultyQueries'
+import { TableSkeleton } from '../../../components/loading'
 
 export default function MyCoursesPage() {
   const navigate = useNavigate()
-  const { data: teachingLoad, isLoading } = useFacultyTeachingLoad()
+  const { data: teachingLoad, isLoading, isError, refetch } = useFacultyTeachingLoad()
   const [search, setSearch] = useState('')
 
-  if (isLoading) {
-    return (
-      <div style={{ padding: 40, textAlign: 'center', color: 'var(--ink-faint)' }}>
-        Loading courses...
-      </div>
-    )
-  }
+  const allocations = teachingLoad?.allocations ?? []
 
-  const filtered = teachingLoad?.allocations.filter((allocation) => {
-    const searchLower = search.toLowerCase()
-    return (
-      allocation.course.code.toLowerCase().includes(searchLower) ||
-      allocation.course.name.toLowerCase().includes(searchLower) ||
-      allocation.section.name.toLowerCase().includes(searchLower) ||
-      allocation.section.batch.name.toLowerCase().includes(searchLower)
+  const filtered = useMemo(() => {
+    const query = search.trim().toLowerCase()
+    if (!query) return allocations
+    return allocations.filter(
+      (allocation) =>
+        allocation.course.code.toLowerCase().includes(query) ||
+        allocation.course.name.toLowerCase().includes(query) ||
+        allocation.section.name.toLowerCase().includes(query) ||
+        allocation.section.batch.name.toLowerCase().includes(query),
     )
-  })
+  }, [allocations, search])
 
   return (
     <>
-      <div className="topbar">
-        <div>
-          <h1>My Courses</h1>
-          <div className="today">
-            {filtered?.length || 0} course{(filtered?.length || 0) !== 1 ? 's' : ''} assigned
-          </div>
-        </div>
-      </div>
+      <PageHeader
+        title="My Courses"
+        subtitle={
+          isLoading
+            ? 'Loading your courses…'
+            : `${allocations.length} course${allocations.length === 1 ? '' : 's'} · ${teachingLoad?.totalCreditHours ?? 0} credit hours this session`
+        }
+        actions={
+          <Link className="btn secondary" to="/assessments">
+            <AssignmentRounded />
+            All assessments
+          </Link>
+        }
+      />
 
-      {/* Search */}
       <div className="card">
-        <div className="card-head">
+        <div className="card-toolbar">
           <input
             type="search"
-            placeholder="Search courses by code or name..."
+            className="search-input"
+            placeholder="Search by code, course, section or batch…"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            style={{
-              width: '100%',
-              maxWidth: 400,
-              padding: '8px 12px',
-              border: '1px solid var(--line)',
-              borderRadius: 5,
-              fontSize: 14,
-            }}
+            onChange={(event) => setSearch(event.target.value)}
           />
+          <span style={{ fontSize: 12.5, color: 'var(--ink-soft)' }}>
+            {filtered.length} of {allocations.length} courses
+          </span>
         </div>
 
-        {!filtered || filtered.length === 0 ? (
-          <div className="card-body">
-            <p style={{ color: 'var(--ink-faint)', margin: 0, textAlign: 'center', padding: 20 }}>
-              {search ? 'No courses match your search.' : 'No courses assigned for this semester.'}
+        {isLoading ? (
+          <TableSkeleton label="Loading courses" columns={5} rows={4} />
+        ) : isError ? (
+          <div className="empty-state">
+            <p>Could not load your courses.</p>
+            <button type="button" className="btn secondary" onClick={refetch}>
+              Try again
+            </button>
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="empty-state">
+            <MenuBookRounded />
+            <p>
+              {search
+                ? 'No courses match your search.'
+                : 'No courses are assigned to you for this session.'}
             </p>
           </div>
         ) : (
@@ -66,21 +80,23 @@ export default function MyCoursesPage() {
             <table>
               <thead>
                 <tr>
-                  <th>Course Code</th>
-                  <th>Course Name</th>
+                  <th>Course code</th>
+                  <th>Course name</th>
                   <th className="col-hide-sm">Section</th>
                   <th className="col-hide-sm">Batch</th>
                   <th>Credits</th>
                   <th className="col-hide-sm">Semester</th>
-                  <th></th>
+                  <th style={{ textAlign: 'right' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.map((allocation) => (
-                  <tr key={allocation.id}>
-                    <td>
-                      <div className="subj-title">{allocation.course.code}</div>
-                    </td>
+                  <tr
+                    key={allocation.id}
+                    style={{ cursor: 'pointer' }}
+                    onClick={() => navigate(`/courses/${allocation.id}`)}
+                  >
+                    <td><div className="subj-title">{allocation.course.code}</div></td>
                     <td>
                       <div className="subj-title">{allocation.course.name}</div>
                       <div className="subj-sub col-show-sm">
@@ -101,14 +117,27 @@ export default function MyCoursesPage() {
                       <span className="subj-sub">Semester {allocation.semesterNumber}</span>
                     </td>
                     <td>
-                      <button
-                        type="button"
-                        className="btn secondary"
-                        style={{ padding: '4px 10px', fontSize: 12 }}
-                        onClick={() => navigate(`/courses/${allocation.id}`)}
-                      >
-                        View
-                      </button>
+                      <div className="row-actions">
+                        <Link
+                          className="btn small secondary"
+                          to={`/assessments?allocation=${allocation.id}`}
+                          onClick={(event) => event.stopPropagation()}
+                        >
+                          <AssignmentRounded />
+                          Assessments
+                        </Link>
+                        <button
+                          type="button"
+                          className="btn small secondary"
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            navigate(`/courses/${allocation.id}`)
+                          }}
+                        >
+                          Open
+                          <ChevronRightRounded />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}

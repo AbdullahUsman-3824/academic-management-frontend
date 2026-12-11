@@ -1,4 +1,4 @@
-import { Outlet } from "react-router-dom";
+import { Outlet, useNavigate } from "react-router-dom";
 import { AcademicNavTabs } from "../../components/academics/AcademicNavTabs";
 import { adminPaths } from "../../data/navData";
 
@@ -10,6 +10,8 @@ const academicTabs = [
 ];
 
 export default function AcademicsLayout() {
+  const navigate = useNavigate();
+
   return (
     <>
       <div className="topbar">
@@ -20,6 +22,13 @@ export default function AcademicsLayout() {
             batch; progression runs from an active session.
           </div>
         </div>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => navigate(`${adminPaths.academics}/setup`)}
+        >
+          + Setup New Academic Year
+        </button>
       </div>
 
       <div className="card">

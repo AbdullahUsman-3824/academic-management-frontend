@@ -3,6 +3,7 @@ import apiClient from "../../../api/client";
 import type {
   AdminStudentDetail,
   AdminStudentListResponse,
+  AdminStudentAcademicHistory,
   CreateStudentDto,
   UpdateStudentDto,
   UpdateStudentStatusDto,
@@ -29,6 +30,17 @@ export async function getStudent(id: string): Promise<AdminStudentDetail> {
 
   // supports both flat response and { data: {...} } wrapper
   return "data" in data && data.data ? data.data : (data as AdminStudentDetail);
+}
+
+// ── Academic History ──────────────────────────────────────
+export async function getStudentAcademicHistory(
+  id: string,
+): Promise<AdminStudentAcademicHistory> {
+  const { data } = await apiClient.get<{
+    success: boolean;
+    data: AdminStudentAcademicHistory;
+  }>(`/students/${id}/academic-history`);
+  return data.data;
 }
 
 // ── Create ────────────────────────────────────────────────

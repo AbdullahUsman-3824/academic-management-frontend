@@ -4,6 +4,7 @@ import DashboardPage from "./pages/DashboardPage";
 import StudentsPage from "./pages/student/StudentsPage";
 import CreateStudentPage from "./pages/student/CreateStudentPage";
 import ViewStudentPage from "./pages/student/ViewStudentPage";
+import StudentAcademicHistoryPage from "./pages/student/StudentAcademicHistoryPage";
 import EditStudentPage from "./pages/student/EditStudentPage";
 import FacultyManagementPage from "./pages/FacultyManagementPage";
 import AcademicsLayout from "./pages/academics/AcademicsLayout";
@@ -17,7 +18,10 @@ import BatchDetail from "./pages/academics/batches/BatchDetail";
 import BatchEdit from "./pages/academics/batches/BatchEdit";
 import AcademicsSetupPage from "./pages/academics/AcademicsSetupPage";
 import CoursesPage from "./pages/courses/CoursesPage";
-import BatchCourseManagementPage from "./pages/BatchCourseManagementPage";
+import FinanceManagementPage from "../finance/pages/FinanceManagementPage";
+import UserManagementPage from "./pages/users/UserManagementPage";
+import SystemSettingsPage from "./pages/SystemSettingsPage";
+import InitializationPage from "./pages/initialization/InitializationPage";
 
 export const adminRoutes = {
   layout: AdminLayout,
@@ -46,11 +50,38 @@ export const adminRoutes = {
     { path: "students", element: <StudentsPage /> },
     { path: "students/new", element: <CreateStudentPage /> },
     { path: "students/:id", element: <ViewStudentPage /> },
+    {
+      path: "students/:id/academic-history",
+      element: <StudentAcademicHistoryPage />,
+    },
     { path: "students/:id/edit", element: <EditStudentPage /> },
     { path: "faculty", element: <FacultyManagementPage /> },
+    { path: "users", element: <UserManagementPage /> },
+    { path: "settings", element: <SystemSettingsPage /> },
+    { path: "initialization", element: <InitializationPage /> },
 
     { path: "courses", element: <CoursesPage /> },
-    { path: "batch-courses", element: <BatchCourseManagementPage /> },
+    { path: "batch-courses", element: <Navigate to="/courses" replace /> },
 
+    {
+      path: "finance",
+      element: <FinanceManagementPage />,
+    },
+    {
+      path: "finance/fee-plans",
+      element: <Navigate to="/finance?tab=structure" replace />,
+    },
+    {
+      path: "finance/fee-records",
+      element: <Navigate to="/finance" replace />,
+    },
+    {
+      path: "finance/scholarships",
+      element: <Navigate to="/finance?tab=scholarships" replace />,
+    },
+    {
+      path: "finance/reports",
+      element: <Navigate to="/finance?tab=reports" replace />,
+    },
   ],
 };

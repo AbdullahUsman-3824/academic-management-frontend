@@ -4,20 +4,12 @@ import {
   AcademicSessionStatus,
   BatchStatus,
 } from "../types/academics.types";
+import { formatInstitutionDate } from "../../../shared/institution/InstitutionSettingsProvider";
 
 // ── Formatting ───────────────────────────────────────────────────────────────
 
 export function formatDate(iso?: string | null) {
-  if (!iso) return "—";
-  try {
-    return new Date(iso).toLocaleDateString(undefined, {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
-  } catch {
-    return iso;
-  }
+  return formatInstitutionDate(iso);
 }
 
 export function toInputDate(value?: string | null) {

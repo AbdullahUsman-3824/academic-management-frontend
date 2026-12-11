@@ -9,7 +9,7 @@ import {
   useYears,
 } from "../../../hooks/useAcademicQueries";
 import { StatusFilterBar } from "../../../components/StatusFilterBar";
-import { LoadingSpinner } from "../../../components/LoadingSpinner";
+import { TableSkeleton } from "../../../../../components/loading";
 import { ProgressionModal } from "../../../components/ProgressionModal";
 import { adminPaths } from "../../../data/navData";
 import {
@@ -180,7 +180,13 @@ export default function AcademicsSessionsPage() {
       )}
 
       {/* ── Loading state ───────────────────────────────────── */}
-      {isLoading && <LoadingSpinner label="Loading sessions…" />}
+      {isLoading && (
+        <TableSkeleton
+          label="Loading sessions"
+          headers={["Name", "Year", "Start", "End", "Status", ""]}
+          rows={5}
+        />
+      )}
 
       {/* ── Table ───────────────────────────────────────────── */}
       {!isLoading && !isError && (
@@ -230,8 +236,9 @@ export default function AcademicsSessionsPage() {
                 // Complete only when active
                 const showComplete = s.status === AcademicSessionStatus.ACTIVE;
 
-                // Progression only for active sessions that haven't run it yet
-                const showProgress = showComplete && !s.progressed;
+                // Progression targets the active session and may be re-run
+                // after late result finalization.
+                const showProgress = showComplete;
 
                 return (
                   <tr key={s.id}>

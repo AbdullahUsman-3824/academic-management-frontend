@@ -14,6 +14,8 @@ export const studentKeys = {
   list: (params?: StudentListParams) =>
     [...studentKeys.all, "list", params ?? {}] as const,
   detail: (id: string) => [...studentKeys.all, "detail", id] as const,
+  academicHistory: (id: string) =>
+    [...studentKeys.all, "academic-history", id] as const,
 };
 
 // ── Query Hooks ──────────────────────────────────────────────────────────────
@@ -31,6 +33,15 @@ export function useStudent(id: string | null) {
   return useQuery({
     queryKey: studentKeys.detail(id ?? ""),
     queryFn: () => api.getStudent(id!),
+    enabled: !!id,
+    staleTime: 30_000,
+  });
+}
+
+export function useStudentAcademicHistory(id: string | null) {
+  return useQuery({
+    queryKey: studentKeys.academicHistory(id ?? ""),
+    queryFn: () => api.getStudentAcademicHistory(id!),
     enabled: !!id,
     staleTime: 30_000,
   });

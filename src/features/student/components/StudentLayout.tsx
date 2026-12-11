@@ -1,10 +1,12 @@
 import { useState, useEffect, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { studentNavItems, studentRoutes } from "../data/navData";
-import { student } from "../data/mockStudent";
+import { useStudentMe } from "../hooks/useStudentQueries";
+import { getInitials } from "../utils";
 import { useAuth } from "../../../hooks/useAuth";
 import "../../../styles/student-portal.css";
 import logo from "../../../assets/icons/law-college-logo.png";
+import { useInstitutionSettings } from "../../../shared/institution/InstitutionSettingsProvider";
 
 import {
   DashboardRounded as DashboardIcon,
@@ -12,6 +14,7 @@ import {
   AssignmentRounded as AssignmentIcon,
   BarChartRounded as BarChartIcon,
   ReceiptLongRounded as ReceiptLongIcon,
+  DescriptionRounded as DescriptionIcon,
   CampaignRounded as CampaignIcon,
   PersonRounded as PersonIcon,
   LogoutRounded as LogoutIcon,
@@ -25,7 +28,8 @@ const navIcons: Record<string, ReactNode> = {
   [studentRoutes.marks]: <AssignmentIcon fontSize="small" />,
   [studentRoutes.results]: <BarChartIcon fontSize="small" />,
   [studentRoutes.fees]: <ReceiptLongIcon fontSize="small" />,
-  [studentRoutes.announcements]: <CampaignIcon fontSize="small" />,
+  [studentRoutes.feeVouchers]: <DescriptionIcon fontSize="small" />,
+  // [studentRoutes.announcements]: <CampaignIcon fontSize="small" />,
   [studentRoutes.profile]: <PersonIcon fontSize="small" />,
 };
 
@@ -34,6 +38,8 @@ function StudentLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const { logoutAsync, isLoggingOut } = useAuth();
+  const { data: student } = useStudentMe();
+  const institution = useInstitutionSettings();
 
   const handleLogout = async () => {
     try {
@@ -71,8 +77,8 @@ function StudentLayout() {
       <div className="brand">
         <div className="mark">
           <img
-            src={logo}
-            alt="Muhammadan Law College logo"
+            src={institution.logo || logo}
+            alt={`${institution.name} logo`}
             width={48}
             height={48}
             decoding="async"
@@ -81,9 +87,7 @@ function StudentLayout() {
         </div>
         <div>
           <div className="brand-text">
-            Muhammadan Law
-            <br />
-            College
+          {institution.name}
           </div>
           <div className="brand-sub">Student Portal</div>
         </div>
@@ -112,10 +116,20 @@ function StudentLayout() {
             `sidebar-profile${isActive ? " active" : ""}`
           }
         >
-          <div className="sidebar-profile__avatar">{student.initials}</div>
+          <div className="sidebar-profile__avatar">
+            {student?.profileImageUrl ? (
+              <img src={student.profileImageUrl} alt="" />
+            ) : (
+              getInitials(student?.fullName)
+            )}
+          </div>
           <div className="sidebar-profile__info">
-            <div className="sidebar-profile__name">{student.name}</div>
-            <div className="sidebar-profile__reg">{student.regNo}</div>
+            <div className="sidebar-profile__name">
+              {student?.fullName ?? "—"}
+            </div>
+            <div className="sidebar-profile__reg">
+              {student?.stdRegNumber ?? ""}
+            </div>
           </div>
         </NavLink>
       )}
@@ -138,8 +152,8 @@ function StudentLayout() {
         <div className="mobile-brand">
           <div className="mark mark--sm">
             <img
-              src={logo}
-              alt="Muhammadan Law College logo"
+              src={institution.logo || logo}
+              alt={`${institution.name} logo`}
               width={32}
               height={32}
               decoding="async"

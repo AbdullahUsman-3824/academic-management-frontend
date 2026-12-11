@@ -7,6 +7,8 @@ import {
 import { BatchStatus } from "../../../types/academics.types";
 import { SectionManager } from "../../../components/SectionManager";
 import { adminPaths } from "../../../data/navData";
+import { BackButton } from "../../../components/BackButton";
+import { ProfileSkeleton } from "../../../../../components/loading";
 import { formatDate } from "../../../helpers/academic.helpers";
 
 export default function BatchDetail() {
@@ -23,13 +25,10 @@ export default function BatchDetail() {
       <div className="card-head">
         <h2>Batch Details</h2>
         <div className="inline-actions">
-          <button
-            type="button"
-            className="btn secondary"
+          <BackButton
+            label="Back to Batches"
             onClick={() => navigate(adminPaths.academicsBatches)}
-          >
-            ← Back to Batches
-          </button>
+          />
           {id && (
             <button
               type="button"
@@ -48,7 +47,7 @@ export default function BatchDetail() {
             {(error as Error)?.message ?? "Failed to load batch"}
           </p>
         ) : isLoading || !batch ? (
-          <p style={{ color: "var(--ink-faint)" }}>Loading…</p>
+          <ProfileSkeleton label="Loading batch" fields={6} />
         ) : (
           <>
             <div className="profile-fields">

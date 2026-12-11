@@ -1,6 +1,7 @@
 import type { AdminStudentListItem } from "../../types/student.types";
 import { STATUS_CLASS } from "../../types/student.types";
 import { formatDate, toLabel } from "../../helpers/student.helpers";
+import { TableSkeleton } from "../../../../components/loading";
 
 interface StudentTableProps {
   students: AdminStudentListItem[];
@@ -11,6 +12,7 @@ interface StudentTableProps {
   onToggleOne: (id: string, index: number, shiftKey: boolean) => void;
   onToggleAll: () => void;
   onView: (id: string) => void;
+  onAcademicHistory: (id: string) => void;
 }
 
 const EMPTY = "—";
@@ -24,6 +26,7 @@ export function StudentTable({
   onToggleOne,
   onToggleAll,
   onView,
+  onAcademicHistory,
 }: StudentTableProps) {
   const colSpan = selectMode ? 11 : 10;
   const messageCell = (text: string) => (
@@ -40,6 +43,27 @@ export function StudentTable({
       </td>
     </tr>
   );
+
+  if (loading) {
+    return (
+      <TableSkeleton
+        label="Loading students"
+        headers={[
+          ...(selectMode ? [""] : []),
+          "Reg. Number",
+          "Student",
+          "Batch",
+          "Semester-Section",
+          "Phone",
+          "Email",
+          "Status",
+          "Admission Date",
+          "",
+        ]}
+        rows={6}
+      />
+    );
+  }
 
   return (
     <div className="table-scroll">
@@ -70,16 +94,11 @@ export function StudentTable({
           </tr>
         </thead>
         <tbody>
-          {loading && messageCell("Loading students…")}
-          {!loading &&
-            error &&
-            messageCell("Failed to load students. Please try again.")}
-          {!loading &&
-            !error &&
+          {error && messageCell("Failed to load students. Please try again.")}
+          {!error &&
             students.length === 0 &&
             messageCell("No students match the selected query.")}
-          {!loading &&
-            students.map((student, index) => (
+          {students.map((student, index) => (
               <tr key={student.id}>
                 {selectMode && (
                   <td>
@@ -135,14 +154,25 @@ export function StudentTable({
                   {formatDate(student.admissionDate)}
                 </td>
                 <td>
-                  <button
-                    type="button"
-                    className="btn secondary"
-                    style={{ padding: "4px 10px", fontSize: 12 }}
-                    onClick={() => onView(student.id)}
+                  <div
+                    className="inline-actions"
+                    style={{ flexWrap: "nowrap" }}
                   >
-                    View
-                  </button>
+                    <button
+                      type="button"
+                      className="btn secondary small"
+                      onClick={() => onView(student.id)}
+                    >
+                      View Profile
+                    </button>
+                    <button
+                      type="button"
+                      className="btn secondary small"
+                      onClick={() => onAcademicHistory(student.id)}
+                    >
+                      Academic History
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}

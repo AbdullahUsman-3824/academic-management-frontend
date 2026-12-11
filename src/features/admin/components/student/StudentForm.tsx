@@ -1,5 +1,7 @@
-import type { StudentFormProps } from "../../types/student.types";
+import type { StudentFormProps, StudentFormValues } from "../../types/student.types";
 import { useState } from "react";
+import { useInstitutionSettings } from "../../../../shared/institution/InstitutionSettingsProvider";
+import { ButtonLoader } from "../../../../components/loading";
 import {
   Card,
   CardHeader,
@@ -9,7 +11,6 @@ import {
   Button,
   Grid,
   Stack,
-  CircularProgress,
   Typography,
   Divider,
   Box,
@@ -17,6 +18,12 @@ import {
 } from "@mui/material";
 
 const MAX_IMAGE_SIZE_MB = 2;
+
+function getStudentInitials(values: StudentFormValues) {
+  const first = values.firstName.trim()[0] ?? "";
+  const last = values.lastName.trim()[0] ?? "";
+  return (first + last).toUpperCase() || "S";
+}
 
 // Colors the required-field "*" red instead of MUI's default muted grey.
 const requiredAsteriskSx = {
@@ -38,6 +45,7 @@ export function StudentForm({
   submitting,
 }: StudentFormProps) {
   const regReadOnly = mode === "edit";
+  const institution = useInstitutionSettings();
   const [imageError, setImageError] = useState("");
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -85,18 +93,12 @@ export function StudentForm({
 
   return (
     <Card variant="outlined">
-      <CardHeader
-        title={
-          mode === "create" ? "Register Student" : "Update Student Profile"
-        }
-        sx={{ borderBottom: 1, borderColor: "divider", py: 1.5 }}
-      />
 
       <CardContent sx={{ pt: 2 }}>
         {/* ─────────────────────────────────────────────── */}
         {/* SECTION 1: Registration Information              */}
         {/* ─────────────────────────────────────────────── */}
-        <Typography variant="subtitle1" gutterBottom sx={{ fontWeight: 600 }}>
+        <Typography variant="subtitle1" gutterBottom sx={{ fontWeight: 600, mb:2 }}>
           Registration Information
         </Typography>
 
@@ -109,7 +111,7 @@ export function StudentForm({
               required
               label="Registration Number"
               value={values.stdRegNumber}
-              onChange={(e) => onChange("stdRegNumber", e.target.value)}
+              onChange={(e) => onChange("stdRegNumber", e.target.value.toLowerCase())}
               disabled={regReadOnly}
               sx={requiredAsteriskSx}
               slotProps={{
@@ -246,12 +248,111 @@ export function StudentForm({
           </Grid>
         </Grid>
 
-        <Divider sx={{ mb: 3 }} />
+        <Divider sx={{ mb: 2 }} />
+
+        {/* ─────────────────────────────────────────────── */}
+        {/* Fee Concession (registration only)               */}
+        {/* ─────────────────────────────────────────────── */}
+        {mode === "create" && (
+          <>
+            <Typography
+              variant="subtitle1"
+              gutterBottom
+              sx={{ fontWeight: 600 }}
+            >
+              Fee Concession (optional)
+            </Typography>
+
+            <Grid container spacing={1.5} sx={{ mb: 3 }}>
+              <Grid size={{ xs: 12, sm: 4 }}>
+                <TextField
+                  select
+                  fullWidth
+                  size="small"
+                  label="Scholarship / concession"
+                  value={values.scholarshipType}
+                  onChange={(e) => onChange("scholarshipType", e.target.value)}
+                  slotProps={{
+                    select: { displayEmpty: true },
+                    inputLabel: { shrink: true },
+                  }}
+                >
+                  <MenuItem value="">
+                    <em>None</em>
+                  </MenuItem>
+                  <MenuItem value="PERCENTAGE">Percentage (%)</MenuItem>
+                  <MenuItem value="FIXED">Fixed amount ({institution.currency})</MenuItem>
+                </TextField>
+              </Grid>
+
+              {values.scholarshipType && (
+                <>
+                  <Grid size={{ xs: 12, sm: 4 }}>
+                    <TextField
+                      fullWidth
+                      size="small"
+                      type="number"
+                      label={
+                        values.scholarshipType === "PERCENTAGE"
+                          ? "Percentage"
+                          : `Amount (${institution.currency})`
+                      }
+                      value={values.scholarshipValue}
+                      onChange={(e) =>
+                        onChange("scholarshipValue", e.target.value)
+                      }
+                      slotProps={{
+                        htmlInput:
+                          values.scholarshipType === "PERCENTAGE"
+                            ? { min: 0, max: 100 }
+                            : { min: 0 },
+                      }}
+                    />
+                  </Grid>
+
+                  <Grid size={{ xs: 12, sm: 4 }}>
+                    <TextField
+                      fullWidth
+                      size="small"
+                      label="Title (optional)"
+                      value={values.scholarshipTitle}
+                      onChange={(e) =>
+                        onChange("scholarshipTitle", e.target.value)
+                      }
+                    />
+                  </Grid>
+
+                  <Grid size={{ xs: 12 }}>
+                    <TextField
+                      fullWidth
+                      size="small"
+                      label="Reason (optional)"
+                      value={values.scholarshipReason}
+                      onChange={(e) =>
+                        onChange("scholarshipReason", e.target.value)
+                      }
+                    />
+                  </Grid>
+
+                  <Grid size={{ xs: 12 }}>
+                    <Typography variant="caption" color="text.secondary">
+                      This concession is applied automatically to every fee
+                      assigned to the student. It can be revoked later from the
+                      Scholarships screen.
+                    </Typography>
+                  </Grid>
+                </>
+              )}
+            </Grid>
+
+            <Divider sx={{ mb: 2 }} />
+          </>
+        )}
 
         {/* ─────────────────────────────────────────────── */}
         {/* SECTION 2: Student Details                       */}
         {/* ─────────────────────────────────────────────── */}
-        <Typography variant="subtitle1" gutterBottom sx={{ fontWeight: 600 }}>
+        <Typography variant="subtitle1" gutterBottom sx={{ fontWeight: 600, mb:2 }}>
           Student Details
         </Typography>
 
@@ -386,12 +487,31 @@ export function StudentForm({
 
           {/* Profile Picture: upload + preview (stored as base64) */}
           <Grid size={{ xs: 12 }}>
+            <Typography
+              variant="caption"
+              sx={{
+                display: "block",
+                mb: 0.5,
+                fontWeight: 600,
+                color: "text.secondary",
+              }}
+            >
+              Profile Picture
+            </Typography>
             <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
               <Avatar
                 src={values.profileImageUrl || undefined}
                 alt="Profile preview"
-                sx={{ width: 64, height: 64 }}
-              />
+                sx={{
+                  width: 64,
+                  height: 64,
+                  bgcolor: "var(--green-900)",
+                  fontSize: 20,
+                  fontWeight: 700,
+                }}
+              >
+                {getStudentInitials(values)}
+              </Avatar>
 
               <Box>
                 <Stack direction="row" spacing={1}>
@@ -503,7 +623,7 @@ export function StudentForm({
             onClick={onSubmit}
             disabled={submitting}
             startIcon={
-              submitting ? <CircularProgress size={14} color="inherit" /> : null
+              submitting ? <ButtonLoader label="Saving student" /> : null
             }
             className="btn"
           >

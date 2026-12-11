@@ -4,6 +4,8 @@ import {
   login,
   getMe,
   logout as logoutApi,
+  updatePassword as updatePasswordApi,
+  updateAccount as updateAccountApi,
   LoginRequest,
   User,
 } from "../api/auth";
@@ -21,6 +23,8 @@ export const useAuth = () => {
   const loginMutation = useMutation({
     mutationFn: (data: LoginRequest) => login(data),
     onSuccess: (data) => {
+      // Prevent cached data from a previous account appearing after account switch.
+      queryClient.clear();
       // Save user in Redux
       dispatch(setUser(data.user));
 
@@ -51,13 +55,29 @@ export const useAuth = () => {
     mutationFn: logoutApi,
     onSuccess: () => {
       dispatch(clearUser());
-      queryClient.removeQueries({ queryKey: ["auth", "me"] });
+      queryClient.clear();
     },
     onError: () => {
       // Even if the network call fails, clear client-side state
       // so the user isn't stuck looking "logged in" in the UI.
       dispatch(clearUser());
-      queryClient.removeQueries({ queryKey: ["auth", "me"] });
+      queryClient.clear();
+    },
+  });
+
+  const updatePasswordMutation = useMutation({
+    mutationFn: updatePasswordApi,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+      if (user) dispatch(setUser({ ...user, mustChangePassword: false }));
+    },
+  });
+
+  const updateAccountMutation = useMutation({
+    mutationFn: updateAccountApi,
+    onSuccess: (data) => {
+      dispatch(setUser(data.user));
+      queryClient.setQueryData(["auth", "me"], data.user);
     },
   });
 
@@ -79,5 +99,13 @@ export const useAuth = () => {
     logout: logoutMutation.mutate,
     logoutAsync: logoutMutation.mutateAsync,
     isLoggingOut: logoutMutation.isPending,
+    updatePassword: updatePasswordMutation.mutate,
+    updatePasswordAsync: updatePasswordMutation.mutateAsync,
+    isUpdatingPassword: updatePasswordMutation.isPending,
+    updatePasswordError: updatePasswordMutation.error,
+
+    // Admin account (own username / password)
+    updateAccountAsync: updateAccountMutation.mutateAsync,
+    isUpdatingAccount: updateAccountMutation.isPending,
   };
 };

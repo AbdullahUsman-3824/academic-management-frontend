@@ -1,4 +1,11 @@
+import { useState } from 'react'
 import { useFacultyProfile } from '../hooks/useFacultyQueries'
+import LockOutlined from '@mui/icons-material/LockOutlined'
+import { Alert } from '@mui/material'
+import PageHeader from '../components/PageHeader'
+import PasswordChangeDialog from '../../common/PasswordChangeDialog'
+import { formatInstitutionDate } from '../../../shared/institution/InstitutionSettingsProvider'
+import { ProfileSkeleton } from '../../../components/loading'
 
 type FieldGroup = {
   heading: string
@@ -6,14 +13,12 @@ type FieldGroup = {
 }
 
 function ProfilePage() {
+  const [passwordDialogOpen, setPasswordDialogOpen] = useState(false)
+  const [passwordUpdated, setPasswordUpdated] = useState(false)
   const { data: faculty, isLoading } = useFacultyProfile()
 
   if (isLoading) {
-    return (
-      <div style={{ padding: 40, textAlign: 'center', color: 'var(--ink-faint)' }}>
-        Loading profile...
-      </div>
-    )
+    return <ProfileSkeleton label="Loading profile" fields={8} />
   }
 
   if (!faculty) {
@@ -34,21 +39,13 @@ function ProfilePage() {
     return (first + last).toUpperCase() || 'F'
   }
 
-  const formatDate = (dateString?: string) => {
-    if (!dateString) return 'N/A'
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    })
-  }
+  const formatDate = (dateString?: string) => dateString ? formatInstitutionDate(dateString) : 'N/A'
 
   const fieldGroups: FieldGroup[] = [
     {
       heading: 'Personal Information',
       fields: [
         { label: 'Full Name', value: getFullName() },
-        { label: 'Employee Number', value: faculty.employeeNumber || 'N/A' },
         { label: 'Email', value: faculty.email || 'N/A' },
         { label: 'Phone', value: faculty.phone || 'N/A' },
       ],
@@ -72,8 +69,8 @@ function ProfilePage() {
 
   return (
     <>
-      <div className="topbar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+      <PageHeader
+        leading={
           <div
             className="avatar"
             style={{
@@ -92,14 +89,10 @@ function ProfilePage() {
           >
             {getInitials()}
           </div>
-          <div>
-            <h1 style={{ marginBottom: 2 }}>{getFullName()}</h1>
-            <div className="today">
-              {faculty.employeeNumber} · {faculty.designation || 'Faculty'}
-            </div>
-          </div>
-        </div>
-      </div>
+        }
+        title={getFullName()}
+        subtitle={`${faculty.user.username} · ${faculty.designation || 'Faculty'}`}
+      />
 
       <div className="profile-grid">
         {fieldGroups.map((group) => (
@@ -118,6 +111,33 @@ function ProfilePage() {
           </div>
         ))}
       </div>
+
+      {passwordUpdated && (
+        <Alert severity="success" sx={{ mt: 2 }}>
+          Your password has been updated.
+        </Alert>
+      )}
+      <section className="profile-security-card">
+        <div className="profile-security-icon" aria-hidden="true">
+          <LockOutlined />
+        </div>
+        <div className="profile-security-copy">
+          <h2>Password &amp; security</h2>
+          <p>Update your sign-in password to keep your account secure.</p>
+        </div>
+        <button
+          type="button"
+          className="btn profile-security-action"
+          onClick={() => setPasswordDialogOpen(true)}
+        >
+          Change password
+        </button>
+      </section>
+      <PasswordChangeDialog
+        open={passwordDialogOpen}
+        onClose={() => setPasswordDialogOpen(false)}
+        onSuccess={() => setPasswordUpdated(true)}
+      />
 
       <p className="profile-note">
         To update your information, please contact the Administrator's Office.

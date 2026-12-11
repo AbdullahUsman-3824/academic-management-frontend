@@ -2,7 +2,7 @@ import apiClient from '../../../api/client'
 
 export interface FacultyProfile {
   id: string
-  employeeNumber: string
+  username?: string
   firstName: string
   middleName?: string
   lastName?: string
@@ -47,6 +47,36 @@ export interface TeachingLoad {
   totalCreditHours: number
 }
 
+type AllocationApiShape = Partial<CourseAllocation> & {
+  batchCourseAssignment?: {
+    course?: CourseAllocation["course"]
+    semester?: { number?: number }
+  }
+  section?: Partial<CourseAllocation["section"]> & {
+    batch?: Partial<CourseAllocation["section"]["batch"]>
+  }
+  academicSession?: Partial<CourseAllocation["academicSession"]>
+}
+
+function normalizeAllocation(raw: AllocationApiShape): CourseAllocation {
+  const course = raw.course ?? raw.batchCourseAssignment?.course
+  const batch = raw.section?.batch
+  return {
+    id: raw.id ?? "",
+    course: course ?? { id: "", code: "—", name: "Course details unavailable", creditHours: 0 },
+    section: {
+      id: raw.section?.id ?? "",
+      name: raw.section?.name ?? "—",
+      batch: { id: batch?.id ?? "", name: batch?.name ?? "—" },
+    },
+    semesterNumber: raw.semesterNumber ?? raw.batchCourseAssignment?.semester?.number ?? 0,
+    academicSession: {
+      id: raw.academicSession?.id ?? "",
+      name: raw.academicSession?.name ?? "—",
+    },
+  }
+}
+
 export interface AllocationDetails extends CourseAllocation {
   studentCount: number
 }
@@ -82,7 +112,13 @@ export const getMyTeachingLoad = async (academicSessionId?: string): Promise<Tea
   const response = await apiClient.get<ApiResponse<TeachingLoad>>('/faculty/me/teaching-load', {
     params,
   })
-  return response.data.data
+  const result = response.data.data
+  return {
+    ...result,
+    allocations: (result?.allocations ?? []).map((allocation) =>
+      normalizeAllocation(allocation as AllocationApiShape),
+    ),
+  }
 }
 
 // Get allocation details
@@ -90,7 +126,10 @@ export const getAllocationDetails = async (allocationId: string): Promise<Alloca
   const response = await apiClient.get<ApiResponse<AllocationDetails>>(
     `/faculty/me/allocations/${allocationId}`
   )
-  return response.data.data
+  return {
+    ...normalizeAllocation(response.data.data as AllocationApiShape),
+    studentCount: response.data.data.studentCount ?? 0,
+  }
 }
 
 // Get students enrolled in allocation
@@ -144,10 +183,12 @@ export interface StudentWithMark {
 export interface AssessmentDetails {
   assessment: Assessment & {
     courseAllocation: {
-      course: { code: string; name: string }
-      section: { name: string }
-      semester: { number: number; name: string }
-      academicSession: { name: string }
+      id: string
+      section?: { name?: string }
+      batchCourseAssignment?: {
+        course?: { code?: string; name?: string }
+        semester?: { number?: number }
+      }
     }
   }
   students: StudentWithMark[]

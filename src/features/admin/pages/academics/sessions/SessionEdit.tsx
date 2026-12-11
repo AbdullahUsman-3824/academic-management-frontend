@@ -8,6 +8,8 @@ import {
 import { SessionForm } from "../../../components/academics/SessionForm";
 import { AcademicSessionStatus } from "../../../types/academics.types";
 import { adminPaths } from "../../../data/navData";
+import { BackButton } from "../../../components/BackButton";
+import { Skeleton } from "../../../../../components/loading";
 import {
   EMPTY_SESSION_FORM,
   toInputDate,
@@ -73,15 +75,19 @@ export default function SessionEdit() {
     <div className="card" style={{ margin: 16 }}>
       <div className="card-head">
         <h2>Edit Session</h2>
-        <button type="button" className="btn secondary" onClick={goBack}>
-          ← Back
-        </button>
+        <BackButton onClick={goBack} />
       </div>
       <div className="card-body">
         {isError ? (
           <p style={{ color: "crimson" }}>Failed to load session.</p>
         ) : isLoading || !session ? (
-          <p style={{ color: "var(--ink-faint)" }}>Loading…</p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }} aria-busy="true">
+            <Skeleton width="28%" height={10} />
+            <Skeleton height={34} />
+            <Skeleton width="28%" height={10} />
+            <Skeleton height={34} />
+            <Skeleton width={150} height={34} />
+          </div>
         ) : (
           <SessionForm
             values={values}

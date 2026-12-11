@@ -1,13 +1,18 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import {
   useFaculty,
+  useCreateFaculty,
   useUpdateFacultyStatus,
   useFacultyById,
 } from "../hooks/useFacultyQueries";
-import type { FacultyStatus } from "../api/faculty";
-
-// Faculty Management with search-on-demand and pagination
-const ALL_STATUSES: (FacultyStatus | "all")[] = ["all", "active", "inactive"];
+import { previewFacultyUsername } from "../api/faculty";
+import type { CreateFacultyPayload, FacultyStatus } from "../api/faculty";
+import AdminPasswordResetDialog from "../components/users/AdminPasswordResetDialog";
+import { BackButton } from "../components/BackButton";
+import { PageHeader } from "../components/PageHeader";
+import { toLabel } from "../helpers/student.helpers";
+import { ButtonLoader, ProfileSkeleton, TableSkeleton } from "../../../components/loading";
 
 const statusClass: Record<FacultyStatus, string> = {
   active: "active",
@@ -15,74 +20,31 @@ const statusClass: Record<FacultyStatus, string> = {
 };
 
 function FacultyManagementPage() {
-  const [filterStatus, setFilterStatus] = useState<FacultyStatus | "all">(
-    "all",
-  );
+  const [filterStatus, setFilterStatus] = useState<FacultyStatus | "all">("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [searchInput, setSearchInput] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [hasSearched, setHasSearched] = useState(false);
+  const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-
-  // Debounce search input
-  useEffect(() => {
-    if (!searchInput.trim()) {
-      // If search is cleared, don't trigger auto-search
-      return;
-    }
-
-    const timer = setTimeout(() => {
-      setDebouncedSearch(searchInput);
-      setHasSearched(true);
-      setPage(1); // Reset to first page on new search
-    }, 500); // 500ms debounce
-
-    return () => clearTimeout(timer);
-  }, [searchInput]);
+  const [createOpen, setCreateOpen] = useState(false);
 
   const status = filterStatus === "all" ? undefined : filterStatus;
 
-  // Only fetch when user has explicitly searched or clicked "Show All"
   const {
     data: facultyData,
     isLoading,
     isError,
     error,
     refetch,
-  } = useFaculty(
-    {
-      page,
-      limit: 20,
-      search: debouncedSearch || undefined,
-      status,
-    },
-    hasSearched,
-  ); // Only enabled when hasSearched is true
+  } = useFaculty({
+    page,
+    limit: 20,
+    search: search.trim() || undefined,
+    status,
+  });
 
   const updateStatusMutation = useUpdateFacultyStatus();
 
   const faculty = facultyData?.data ?? [];
   const meta = facultyData?.meta;
-
-  const handleSearch = () => {
-    setHasSearched(true);
-    setPage(1);
-    setDebouncedSearch(searchInput);
-  };
-
-  const handleShowAll = () => {
-    setSearchInput("");
-    setDebouncedSearch("");
-    setHasSearched(true);
-    setPage(1);
-  };
-
-  const handleClearSearch = () => {
-    setSearchInput("");
-    setDebouncedSearch("");
-    setHasSearched(false);
-    setPage(1);
-  };
 
   const handleStatusChange = async (id: string, newStatus: FacultyStatus) => {
     await updateStatusMutation.mutateAsync({ id, status: newStatus });
@@ -98,247 +60,181 @@ function FacultyManagementPage() {
         <div>
           <h1>Faculty Management</h1>
           <div className="today">
-            Manage faculty members and teaching assignments.
+            Manage faculty profiles, account status, and teaching assignments.
           </div>
         </div>
-        <button type="button" className="btn">
-          + New Faculty
+        <button type="button" className="btn" onClick={() => setCreateOpen(true)}>
+          Add faculty
         </button>
       </div>
 
+      {createOpen && <CreateFacultyDialog onClose={() => setCreateOpen(false)} />}
+
       <div className="card">
-        {/* Status filter tabs */}
-        <div className="tabs-row">
-          {ALL_STATUSES.map((s) => (
-            <button
-              key={s}
-              type="button"
-              className={`tab-btn${filterStatus === s ? " active" : ""}`}
-              onClick={() => {
-                setFilterStatus(s);
-                setPage(1);
-              }}
-            >
-              {s.charAt(0).toUpperCase() + s.slice(1)}
-            </button>
-          ))}
-        </div>
-
-        <div
-          className="card-head"
-          style={{ borderTop: "none", borderBottom: "1px solid var(--line)" }}
-        >
-          <span className="meta">
-            {!hasSearched
-              ? 'Use search or click "Show All" to view faculty'
-              : isLoading
-                ? "Loading..."
-                : `${meta?.total ?? 0} member${(meta?.total ?? 0) !== 1 ? "s" : ""}`}
-            {filterStatus !== "all" ? ` · ${filterStatus}` : ""}
-          </span>
-
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <input
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-              placeholder="Search name, email, or employee #..."
-              style={{
-                padding: "6px 10px",
-                borderRadius: 5,
-                border: "1px solid var(--line)",
-                fontSize: 13,
-                width: 260,
-              }}
-            />
-            <button
-              type="button"
-              className="btn secondary"
-              onClick={handleSearch}
-              disabled={!searchInput.trim()}
-            >
+        <div className="card-body">
+          <div className="toolbar-grid filters-row">
+            <label className="field-label">
               Search
-            </button>
-            <button
-              type="button"
-              className="btn secondary"
-              onClick={handleShowAll}
+              <input
+                className="field-control"
+                type="search"
+                placeholder="Name, username, email, or CNIC…"
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
+                aria-label="Search faculty"
+              />
+            </label>
+
+            <label className="field-label">
+              Status
+              <select
+                className="field-control"
+                value={filterStatus}
+                onChange={(event) => {
+                  setFilterStatus(event.target.value as FacultyStatus | "all");
+                  setPage(1);
+                }}
+              >
+                <option value="all">All statuses</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </label>
+
+            <div
+              className="inline-actions"
+              style={{ height: 38, alignItems: "center", justifyContent: "flex-end" }}
             >
-              Show All
-            </button>
-            {hasSearched && (
-              <>
-                <button
-                  type="button"
-                  className="btn secondary"
-                  onClick={handleClearSearch}
-                >
-                  Clear
-                </button>
-                <button
-                  type="button"
-                  className="btn secondary"
-                  onClick={() => refetch()}
-                >
-                  Refresh
-                </button>
-              </>
-            )}
+              <span className="meta">
+                {isLoading
+                  ? "Loading…"
+                  : `${meta?.total ?? 0} member${(meta?.total ?? 0) !== 1 ? "s" : ""}`}
+              </span>
+            </div>
           </div>
         </div>
 
-        {!hasSearched && (
+        <div style={{ borderTop: "1px solid var(--line)" }} />
+
+        {isError ? (
           <div className="card-body">
-            <p
-              style={{
-                textAlign: "center",
-                color: "var(--ink-faint)",
-                margin: "40px 0",
-              }}
-            >
-              <strong>Search for faculty members</strong> by name, email, or
-              employee number,
-              <br />
-              or click <strong>"Show All"</strong> to view all faculty members.
+            <p className="notice error" style={{ margin: 0 }}>
+              {(error as Error)?.message ?? "Failed to load faculty."}
             </p>
+            <button
+              type="button"
+              className="btn secondary"
+              style={{ marginTop: 12 }}
+              onClick={() => refetch()}
+            >
+              Try again
+            </button>
           </div>
-        )}
-
-        {hasSearched && (
+        ) : (
           <>
-            {isError && (
-              <div className="card-body">
-                <p style={{ color: "var(--red)", marginBottom: 12 }}>
-                  {(error as Error)?.message ?? "Failed to load faculty"}
-                </p>
-                <button
-                  type="button"
-                  className="btn secondary"
-                  onClick={() => refetch()}
-                >
-                  Retry
-                </button>
-              </div>
-            )}
-
-            {!isError && (
-              <div className="table-scroll">
-                <table>
-                  <thead>
+            {isLoading ? (
+              <TableSkeleton
+                label="Loading faculty members"
+                headers={["Username", "Name", "Designation", "Email", "Phone", "Status", ""]}
+                rows={6}
+              />
+            ) : (
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Username</th>
+                    <th>Name</th>
+                    <th className="col-hide-sm">Designation</th>
+                    <th className="col-hide-sm">Email</th>
+                    <th className="col-hide-sm">Phone</th>
+                    <th>Status</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {faculty.length === 0 && (
                     <tr>
-                      <th>Employee #</th>
-                      <th>Name</th>
-                      <th className="col-hide-sm">Designation</th>
-                      <th className="col-hide-sm">Email</th>
-                      <th className="col-hide-sm">Phone</th>
-                      <th>Status</th>
-                      <th></th>
+                      <td
+                        colSpan={7}
+                        style={{
+                          textAlign: "center",
+                          color: "var(--ink-faint)",
+                          fontStyle: "italic",
+                        }}
+                      >
+                        {search.trim()
+                          ? "No faculty members match your search."
+                          : "No faculty members found."}
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {isLoading && (
-                      <tr>
-                        <td
-                          colSpan={7}
-                          style={{
-                            textAlign: "center",
-                            color: "var(--ink-faint)",
-                          }}
-                        >
-                          Loading faculty members...
+                  )}
+                  {faculty.map((member) => (
+                      <tr key={member.id}>
+                        <td>
+                          <div className="subj-title">{member.username}</div>
                         </td>
-                      </tr>
-                    )}
-                    {!isLoading && faculty.length === 0 && (
-                      <tr>
-                        <td
-                          colSpan={7}
-                          style={{
-                            textAlign: "center",
-                            color: "var(--ink-faint)",
-                            fontStyle: "italic",
-                          }}
-                        >
-                          No faculty members found
+                        <td>
+                          <div className="subj-title">
+                            {member.firstName} {member.middleName} {member.lastName}
+                          </div>
+                          <div className="subj-sub col-show-sm">
+                            {member.designation || "No designation"}
+                          </div>
                         </td>
-                      </tr>
-                    )}
-                    {!isLoading &&
-                      faculty.map((f) => (
-                        <tr key={f.id}>
-                          <td>
-                            <div className="subj-title">{f.employeeNumber}</div>
-                          </td>
-                          <td>
-                            <div className="subj-title">
-                              {f.firstName} {f.middleName} {f.lastName}
-                            </div>
-                            <div className="subj-sub col-show-sm">
-                              {f.designation || "No designation"}
-                            </div>
-                          </td>
-                          <td className="subj-sub col-hide-sm">
-                            {f.designation || "—"}
-                          </td>
-                          <td className="subj-sub col-hide-sm">
-                            {f.email || "—"}
-                          </td>
-                          <td className="subj-sub col-hide-sm">
-                            {f.phone || "—"}
-                          </td>
-                          <td>
-                            <span className={`status ${statusClass[f.status]}`}>
-                              {f.status}
-                            </span>
-                          </td>
-                          <td>
+                        <td className="subj-sub col-hide-sm">
+                          {member.designation || "—"}
+                        </td>
+                        <td className="subj-sub col-hide-sm">{member.email || "—"}</td>
+                        <td className="subj-sub col-hide-sm">{member.phone || "—"}</td>
+                        <td>
+                          <span className={`status ${statusClass[member.status]}`}>
+                            {toLabel(member.status)}
+                          </span>
+                        </td>
+                        <td>
+                          <div className="inline-actions" style={{ flexWrap: "nowrap" }}>
                             <button
                               type="button"
-                              className="btn secondary"
-                              style={{
-                                padding: "4px 10px",
-                                fontSize: 12,
-                                marginRight: 4,
-                              }}
-                              onClick={() => setSelectedId(f.id)}
+                              className="btn secondary small"
+                              onClick={() => setSelectedId(member.id)}
                             >
                               View
                             </button>
                             <button
                               type="button"
-                              className="btn secondary"
-                              style={{ padding: "4px 10px", fontSize: 12 }}
+                              className="btn secondary small"
                               disabled={updateStatusMutation.isPending}
                               onClick={() =>
                                 handleStatusChange(
-                                  f.id,
-                                  f.status === "active" ? "inactive" : "active",
+                                  member.id,
+                                  member.status === "active" ? "inactive" : "active",
                                 )
                               }
                             >
-                              {f.status === "active"
-                                ? "Deactivate"
-                                : "Activate"}
+                              {updateStatusMutation.isPending ? (
+                                <ButtonLoader label="Updating status" />
+                              ) : member.status === "active" ? (
+                                "Deactivate"
+                              ) : (
+                                "Activate"
+                              )}
                             </button>
-                          </td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
-              </div>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
             )}
 
             {meta && meta.totalPages > 1 && (
-              <div
-                className="card-body"
-                style={{
-                  display: "flex",
-                  gap: 8,
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                }}
-              >
-                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <div className="card-body" style={{ borderTop: "1px solid var(--line)" }}>
+                <div className="pager-row">
                   <button
                     type="button"
                     className="btn secondary"
@@ -359,10 +255,6 @@ function FacultyManagementPage() {
                     Next
                   </button>
                 </div>
-                <span className="meta">
-                  Showing {(page - 1) * meta.limit + 1} -{" "}
-                  {Math.min(page * meta.limit, meta.total)} of {meta.total}
-                </span>
               </div>
             )}
           </>
@@ -372,49 +264,207 @@ function FacultyManagementPage() {
   );
 }
 
+function CreateFacultyDialog({ onClose }: { onClose: () => void }) {
+  const createFaculty = useCreateFaculty();
+  const [values, setValues] = useState({
+    firstName: "",
+    middleName: "",
+    lastName: "",
+    email: "",
+    phone: "",
+    designation: "",
+    qualification: "",
+    cnic: "",
+    dateOfBirth: "",
+    gender: "",
+    address: "",
+    city: "",
+    joiningDate: "",
+    username: "",
+  });
+  const [usernameEdited, setUsernameEdited] = useState(false);
+  const [createdUsername, setCreatedUsername] = useState("");
+  const [formError, setFormError] = useState("");
+
+  useEffect(() => {
+    if (usernameEdited) return;
+    if (!values.firstName.trim()) {
+      setValues((current) => current.username ? { ...current, username: "" } : current);
+      return;
+    }
+    let active = true;
+    const timer = window.setTimeout(() => {
+      previewFacultyUsername({
+        firstName: values.firstName.trim(),
+        lastName: values.lastName.trim() || undefined,
+      }).then((username) => {
+        if (active) setValues((current) => ({ ...current, username }));
+      }).catch(() => {
+        if (active) setValues((current) => current.username ? { ...current, username: "" } : current);
+      });
+    }, 250);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [values.firstName, values.lastName, usernameEdited]);
+
+  const update = (field: keyof typeof values, value: string) =>
+    setValues((current) => ({ ...current, [field]: value }));
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setFormError("");
+    const payload: CreateFacultyPayload = {
+      firstName: values.firstName.trim(),
+      middleName: values.middleName.trim() || undefined,
+      lastName: values.lastName.trim() || undefined,
+      email: values.email.trim() || undefined,
+      phone: values.phone.trim() || undefined,
+      designation: values.designation.trim() || undefined,
+      qualification: values.qualification.trim() || undefined,
+      cnic: values.cnic.trim() || undefined,
+      dateOfBirth: values.dateOfBirth || undefined,
+      gender: values.gender || undefined,
+      address: values.address.trim() || undefined,
+      city: values.city.trim() || undefined,
+      joiningDate: values.joiningDate || undefined,
+      username: values.username.trim() || undefined,
+    };
+    try {
+      const created = await createFaculty.mutateAsync(payload);
+      setCreatedUsername(created.user?.username ?? values.username.trim());
+    } catch (error) {
+      setFormError((error as Error).message || "Could not create faculty account.");
+    }
+  };
+
+  const input = (field: keyof typeof values, label: string, required = false) => (
+    <label className="field-label">
+      {label}{required ? " *" : ""}
+      <input
+        className="field-control"
+        type={field === "email" ? "email" : field === "dateOfBirth" || field === "joiningDate" ? "date" : "text"}
+        value={values[field]}
+        required={required}
+        onChange={(event) => update(field, event.target.value)}
+      />
+    </label>
+  );
+
+  return (
+    <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && !createFaculty.isPending && onClose()} style={{ position: "fixed", inset: 0, zIndex: 1000, display: "grid", placeItems: "center", padding: 16, background: "rgba(0, 0, 0, .45)" }}>
+      <form className="card" onSubmit={submit} style={{ width: "min(680px, calc(100vw - 32px))", maxHeight: "90vh", overflow: "auto", padding: 24 }}>
+        <div className="card-head"><h2>Add faculty member</h2></div>
+        <div className="toolbar-grid" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 14 }}>
+          {input("firstName", "First name", true)}
+          {input("lastName", "Last name")}
+          {input("middleName", "Middle name")}
+          {input("email", "Email")}
+          {input("phone", "Phone")}
+          {input("cnic", "CNIC")}
+          {input("designation", "Designation")}
+          {input("qualification", "Qualification")}
+          {input("dateOfBirth", "Date of birth")}
+          {input("joiningDate", "Joining date")}
+          {input("address", "Address")}
+          {input("city", "City")}
+          <label className="field-label">
+            Gender
+            <select className="field-control" value={values.gender} onChange={(event) => update("gender", event.target.value)}>
+              <option value="">Select gender</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+              <option value="other">Other</option>
+            </select>
+          </label>
+          <label className="field-label">
+            Username (auto-generated)
+            <input
+              className="field-control"
+              value={values.username}
+              onChange={(event) => {
+                setUsernameEdited(Boolean(event.target.value));
+                update("username", event.target.value);
+              }}
+            />
+            <span className="meta">Generated from the faculty name. You can edit it before creating the account.</span>
+          </label>
+        </div>
+        {createdUsername ? (
+          <div className="notice success" role="status" style={{ marginTop: 14 }}>
+            Faculty account created. Username: <strong>{createdUsername}</strong>
+          </div>
+        ) : null}
+        {formError && <p className="notice error" role="alert">{formError}</p>}
+        <div className="inline-actions" style={{ justifyContent: "flex-end", marginTop: 18 }}>
+          {createdUsername ? (
+            <button type="button" className="btn" onClick={onClose}>Done</button>
+          ) : (
+            <>
+              <button type="button" className="btn secondary" disabled={createFaculty.isPending} onClick={onClose}>Cancel</button>
+              <button type="submit" className="btn" disabled={createFaculty.isPending || !values.firstName.trim()}>
+                {createFaculty.isPending ? <ButtonLoader label="Creating faculty" /> : "Create faculty"}
+              </button>
+            </>
+          )}
+        </div>
+      </form>
+    </div>
+  );
+}
+
 function FacultyDetail({ id, onBack }: { id: string; onBack: () => void }) {
   const { data: faculty, isLoading } = useFacultyById(id);
+  const [passwordResetOpen, setPasswordResetOpen] = useState(false);
+  const [passwordResetDone, setPasswordResetDone] = useState(false);
 
   if (isLoading) {
-    return (
-      <div className="card-body">
-        <p style={{ textAlign: "center", color: "var(--ink-faint)" }}>
-          Loading...
-        </p>
-      </div>
-    );
+    return <ProfileSkeleton label="Loading faculty member" fields={8} />;
   }
 
   if (!faculty) {
     return (
-      <div className="card-body">
-        <p style={{ textAlign: "center", color: "var(--ink-faint)" }}>
-          Faculty member not found
-        </p>
+      <div className="card">
+        <div className="card-body">
+          <p className="empty-note">Faculty member not found.</p>
+          <BackButton label="Back to faculty" onClick={onBack} />
+        </div>
       </div>
     );
   }
 
   return (
     <>
-      <div className="topbar">
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <button type="button" className="btn secondary" onClick={onBack}>
-            ← Back
-          </button>
-          <div>
-            <h1 style={{ marginBottom: 2 }}>
-              {faculty.firstName} {faculty.middleName} {faculty.lastName}
-            </h1>
-            <div className="today">
-              {faculty.designation || "Faculty Member"}
-            </div>
-          </div>
+      <PageHeader
+        onBack={onBack}
+        title={[faculty.firstName, faculty.middleName, faculty.lastName]
+          .filter(Boolean)
+          .join(" ")}
+        badge={
+          <span className={`status ${statusClass[faculty.status]}`}>
+            {toLabel(faculty.status)}
+          </span>
+        }
+        subtitle={faculty.designation || "Faculty member"}
+        actions={
+          faculty.user ? (
+            <button
+              type="button"
+              className="btn secondary"
+              onClick={() => setPasswordResetOpen(true)}
+            >
+              Reset Password
+            </button>
+          ) : undefined
+        }
+      />
+
+      {passwordResetDone && (
+        <div className="notice success" role="status" style={{ marginBottom: 16 }}>
+          Password reset. The faculty member must change it at next sign-in.
         </div>
-        <span className={`status ${statusClass[faculty.status]}`}>
-          {faculty.status}
-        </span>
-      </div>
+      )}
 
       <div className="profile-grid">
         <div className="card">
@@ -423,12 +473,6 @@ function FacultyDetail({ id, onBack }: { id: string; onBack: () => void }) {
           </div>
           <div className="profile-fields">
             {[
-              { label: "Employee Number", value: faculty.employeeNumber },
-              {
-                label: "Full Name",
-                value:
-                  `${faculty.firstName} ${faculty.middleName || ""} ${faculty.lastName || ""}`.trim(),
-              },
               { label: "Email", value: faculty.email || "—" },
               { label: "Phone", value: faculty.phone || "—" },
               { label: "CNIC", value: faculty.cnic || "—" },
@@ -436,10 +480,10 @@ function FacultyDetail({ id, onBack }: { id: string; onBack: () => void }) {
               { label: "Gender", value: faculty.gender || "—" },
               { label: "Address", value: faculty.address || "—" },
               { label: "City", value: faculty.city || "—" },
-            ].map((f) => (
-              <div className="profile-field" key={f.label}>
-                <div className="profile-field__label">{f.label}</div>
-                <div className="profile-field__value">{f.value}</div>
+            ].map((field) => (
+              <div className="profile-field" key={field.label}>
+                <div className="profile-field__label">{field.label}</div>
+                <div className="profile-field__value">{field.value}</div>
               </div>
             ))}
           </div>
@@ -455,11 +499,10 @@ function FacultyDetail({ id, onBack }: { id: string; onBack: () => void }) {
                 { label: "Designation", value: faculty.designation || "—" },
                 { label: "Qualification", value: faculty.qualification || "—" },
                 { label: "Joining Date", value: faculty.joiningDate || "—" },
-                { label: "Status", value: faculty.status },
-              ].map((f) => (
-                <div className="profile-field" key={f.label}>
-                  <div className="profile-field__label">{f.label}</div>
-                  <div className="profile-field__value">{f.value}</div>
+              ].map((field) => (
+                <div className="profile-field" key={field.label}>
+                  <div className="profile-field__label">{field.label}</div>
+                  <div className="profile-field__value">{field.value}</div>
                 </div>
               ))}
             </div>
@@ -473,15 +516,22 @@ function FacultyDetail({ id, onBack }: { id: string; onBack: () => void }) {
               <div className="profile-fields">
                 <div className="profile-field">
                   <div className="profile-field__label">Username</div>
-                  <div className="profile-field__value">
-                    {faculty.user.username}
-                  </div>
+                  <div className="profile-field__value">{faculty.user.username}</div>
                 </div>
               </div>
             </div>
           )}
         </div>
       </div>
+      {faculty.user && (
+        <AdminPasswordResetDialog
+          open={passwordResetOpen}
+          userId={faculty.user.id}
+          username={faculty.user.username}
+          onClose={() => setPasswordResetOpen(false)}
+          onSuccess={() => setPasswordResetDone(true)}
+        />
+      )}
     </>
   );
 }
