@@ -5,6 +5,7 @@ import {
   getMe,
   logout as logoutApi,
   updatePassword as updatePasswordApi,
+  updateAccount as updateAccountApi,
   LoginRequest,
   User,
 } from "../api/auth";
@@ -72,6 +73,14 @@ export const useAuth = () => {
     },
   });
 
+  const updateAccountMutation = useMutation({
+    mutationFn: updateAccountApi,
+    onSuccess: (data) => {
+      dispatch(setUser(data.user));
+      queryClient.setQueryData(["auth", "me"], data.user);
+    },
+  });
+
   return {
     // Login
     login: loginMutation.mutate,
@@ -94,5 +103,9 @@ export const useAuth = () => {
     updatePasswordAsync: updatePasswordMutation.mutateAsync,
     isUpdatingPassword: updatePasswordMutation.isPending,
     updatePasswordError: updatePasswordMutation.error,
+
+    // Admin account (own username / password)
+    updateAccountAsync: updateAccountMutation.mutateAsync,
+    isUpdatingAccount: updateAccountMutation.isPending,
   };
 };

@@ -6,6 +6,7 @@ import VisibilityRounded from "@mui/icons-material/VisibilityRounded";
 import VisibilityOffRounded from "@mui/icons-material/VisibilityOffRounded";
 import apiClient from "../../../api/client";
 import { ButtonLoader, CardSkeleton, Skeleton } from "../../../components/loading";
+import AdminAccountSection from "../components/settings/AdminAccountSection";
 
 type Setting = {
   key: string;
@@ -415,6 +416,13 @@ export default function SystemSettingsPage() {
           </nav>
 
           <div className="settings-body" role="tabpanel">
+            {currentTab.key === "accounts" && (
+              <AdminAccountSection
+                minimumPasswordLength={
+                  Number(byKey.get("security.minimumPasswordLength")?.value) || 8
+                }
+              />
+            )}
             {currentTab.sections.map((section) => (
               <section className="settings-section" key={section.title}>
                 <div>

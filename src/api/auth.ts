@@ -42,3 +42,22 @@ export const getMe = async (): Promise<User> => {
 export const updatePassword = async (data: UpdatePasswordRequest): Promise<void> => {
   await apiClient.post('/auth/update-password', data);
 };
+
+export interface UpdateAccountRequest {
+  currentPassword: string;
+  newUsername?: string;
+  newPassword?: string;
+}
+
+export interface UpdateAccountResponse {
+  message: string;
+  user: User;
+}
+
+// Admin only: change the signed-in admin's own username and/or password.
+export const updateAccount = async (
+  data: UpdateAccountRequest,
+): Promise<UpdateAccountResponse> => {
+  const response = await apiClient.patch<UpdateAccountResponse>("/auth/update-account", data);
+  return response.data;
+};
