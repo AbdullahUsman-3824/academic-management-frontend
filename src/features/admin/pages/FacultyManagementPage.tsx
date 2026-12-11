@@ -7,10 +7,9 @@ import {
 import type { FacultyStatus } from "../api/faculty";
 import AdminPasswordResetDialog from "../components/users/AdminPasswordResetDialog";
 import { BackButton } from "../components/BackButton";
+import { PageHeader } from "../components/PageHeader";
 import { toLabel } from "../helpers/student.helpers";
 import { ButtonLoader, ProfileSkeleton, TableSkeleton } from "../../../components/loading";
-
-const ALL_STATUSES: (FacultyStatus | "all")[] = ["all", "active", "inactive"];
 
 const statusClass: Record<FacultyStatus, string> = {
   active: "active",
@@ -63,55 +62,53 @@ function FacultyManagementPage() {
       </div>
 
       <div className="card">
-        <div className="tabs-row">
-          {ALL_STATUSES.map((statusOption) => (
-            <button
-              key={statusOption}
-              type="button"
-              className={`tab-btn${filterStatus === statusOption ? " active" : ""}`}
-              onClick={() => {
-                setFilterStatus(statusOption);
-                setPage(1);
-              }}
-            >
-              {statusOption.charAt(0).toUpperCase() + statusOption.slice(1)}
-            </button>
-          ))}
-        </div>
+        <div className="card-body">
+          <div className="toolbar-grid filters-row">
+            <label className="field-label">
+              Search
+              <input
+                className="field-control"
+                type="search"
+                placeholder="Name, email, or employee #…"
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
+                aria-label="Search faculty"
+              />
+            </label>
 
-        <div className="card-head">
-          <span className="meta">
-            {isLoading
-              ? "Loading…"
-              : `${meta?.total ?? 0} member${(meta?.total ?? 0) !== 1 ? "s" : ""}`}
-          </span>
-          <div className="inline-actions">
-            <input
-              className="field-control"
-              type="search"
-              style={{ width: 260, maxWidth: "100%" }}
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setPage(1);
-              }}
-              placeholder="Search name, email, or employee #…"
-              aria-label="Search faculty"
-            />
-            {search && (
-              <button
-                type="button"
-                className="btn secondary small"
-                onClick={() => {
-                  setSearch("");
+            <label className="field-label">
+              Status
+              <select
+                className="field-control"
+                value={filterStatus}
+                onChange={(event) => {
+                  setFilterStatus(event.target.value as FacultyStatus | "all");
                   setPage(1);
                 }}
               >
-                Clear
-              </button>
-            )}
+                <option value="all">All statuses</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </label>
+
+            <div
+              className="inline-actions"
+              style={{ height: 38, alignItems: "center", justifyContent: "flex-end" }}
+            >
+              <span className="meta">
+                {isLoading
+                  ? "Loading…"
+                  : `${meta?.total ?? 0} member${(meta?.total ?? 0) !== 1 ? "s" : ""}`}
+              </span>
+            </div>
           </div>
         </div>
+
+        <div style={{ borderTop: "1px solid var(--line)" }} />
 
         {isError ? (
           <div className="card-body">
@@ -280,21 +277,19 @@ function FacultyDetail({ id, onBack }: { id: string; onBack: () => void }) {
 
   return (
     <>
-      <div className="topbar" style={{ marginBottom: 16 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <BackButton onClick={onBack} />
-          <div>
-            <h1 style={{ marginBottom: 2 }}>
-              {faculty.firstName} {faculty.middleName} {faculty.lastName}
-            </h1>
-            <div className="today">{faculty.designation || "Faculty member"}</div>
-          </div>
-        </div>
-        <div className="inline-actions">
+      <PageHeader
+        onBack={onBack}
+        title={[faculty.firstName, faculty.middleName, faculty.lastName]
+          .filter(Boolean)
+          .join(" ")}
+        badge={
           <span className={`status ${statusClass[faculty.status]}`}>
             {toLabel(faculty.status)}
           </span>
-          {faculty.user && (
+        }
+        subtitle={faculty.designation || "Faculty member"}
+        actions={
+          faculty.user ? (
             <button
               type="button"
               className="btn secondary"
@@ -302,9 +297,9 @@ function FacultyDetail({ id, onBack }: { id: string; onBack: () => void }) {
             >
               Reset Password
             </button>
-          )}
-        </div>
-      </div>
+          ) : undefined
+        }
+      />
 
       {passwordResetDone && (
         <div className="notice success" role="status" style={{ marginBottom: 16 }}>

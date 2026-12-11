@@ -93,18 +93,12 @@ export function StudentForm({
 
   return (
     <Card variant="outlined">
-      <CardHeader
-        title={
-          mode === "create" ? "Register Student" : "Update Student Profile"
-        }
-        sx={{ borderBottom: 1, borderColor: "divider", py: 1.5 }}
-      />
 
       <CardContent sx={{ pt: 2 }}>
         {/* ─────────────────────────────────────────────── */}
         {/* SECTION 1: Registration Information              */}
         {/* ─────────────────────────────────────────────── */}
-        <Typography variant="subtitle1" gutterBottom sx={{ fontWeight: 600 }}>
+        <Typography variant="subtitle1" gutterBottom sx={{ fontWeight: 600, mb:2 }}>
           Registration Information
         </Typography>
 
@@ -254,7 +248,7 @@ export function StudentForm({
           </Grid>
         </Grid>
 
-        <Divider sx={{ mb: 3 }} />
+        <Divider sx={{ mb: 2 }} />
 
         {/* ─────────────────────────────────────────────── */}
         {/* Fee Concession (registration only)               */}
@@ -351,14 +345,14 @@ export function StudentForm({
               )}
             </Grid>
 
-            <Divider sx={{ mb: 3 }} />
+            <Divider sx={{ mb: 2 }} />
           </>
         )}
 
         {/* ─────────────────────────────────────────────── */}
         {/* SECTION 2: Student Details                       */}
         {/* ─────────────────────────────────────────────── */}
-        <Typography variant="subtitle1" gutterBottom sx={{ fontWeight: 600 }}>
+        <Typography variant="subtitle1" gutterBottom sx={{ fontWeight: 600, mb:2 }}>
           Student Details
         </Typography>
 

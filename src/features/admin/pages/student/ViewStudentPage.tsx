@@ -10,7 +10,7 @@ import { extractErrorMessage, toLabel } from "../../helpers/student.helpers";
 import { STATUS_CLASS } from "../../types/student.types";
 import { adminPaths } from "../../data/navData";
 import AdminPasswordResetDialog from "../../components/users/AdminPasswordResetDialog";
-import { BackButton } from "../../components/BackButton";
+import { PageHeader } from "../../components/PageHeader";
 import { ButtonLoader, ProfileSkeleton } from "../../../../components/loading";
 
 function ViewStudentPage() {
@@ -73,36 +73,34 @@ function ViewStudentPage() {
 
   return (
     <>
-      <div className="topbar" style={{ marginBottom: 16 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <BackButton onClick={() => navigate(adminPaths.students)} />
-          <div>
-            <h1 style={{ marginBottom: 2 }}>{student.fullName}</h1>
-            <div className="today">
-              {student.stdRegNumber} · {student.batchName ?? "No batch"}
-            </div>
-          </div>
-        </div>
-        <div className="inline-actions">
-          <button
-            type="button"
-            className="btn secondary"
-            onClick={() => setPasswordResetOpen(true)}
-          >
-            Reset Password
-          </button>
-          <button
-            type="button"
-            className="btn secondary"
-            onClick={() => navigate(adminPaths.studentEdit(student.id))}
-          >
-            Edit Profile
-          </button>
+      <PageHeader
+        onBack={() => navigate(adminPaths.students)}
+        title={student.fullName}
+        badge={
           <span className={`status ${STATUS_CLASS[student.status]}`}>
             {toLabel(student.status)}
           </span>
-        </div>
-      </div>
+        }
+        subtitle={`${student.stdRegNumber} · ${student.batchName ?? "No batch"}`}
+        actions={
+          <>
+            <button
+              type="button"
+              className="btn secondary"
+              onClick={() => setPasswordResetOpen(true)}
+            >
+              Reset Password
+            </button>
+            <button
+              type="button"
+              className="btn secondary"
+              onClick={() => navigate(adminPaths.studentEdit(student.id))}
+            >
+              Edit Profile
+            </button>
+          </>
+        }
+      />
 
       {feedback && (
         <div

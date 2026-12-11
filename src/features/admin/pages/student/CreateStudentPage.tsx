@@ -12,7 +12,7 @@ import { extractErrorMessage, toNullable } from "../../helpers/student.helpers";
 import { EMPTY_FORM } from "../../types/student.types";
 import type { StudentFormValues } from "../../types/student.types";
 import { adminPaths } from "../../data/navData";
-import { BackButton } from "../../components/BackButton";
+import { PageHeader } from "../../components/PageHeader";
 
 function CreateStudentPage() {
   const navigate = useNavigate();
@@ -156,17 +156,11 @@ function CreateStudentPage() {
 
   return (
     <>
-      <div className="topbar">
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <BackButton onClick={() => navigate(adminPaths.students)} />
-          <div>
-            <h1>Register Student</h1>
-            <div className="today">
-              Add a student profile and place them in a batch and session.
-            </div>
-          </div>
-        </div>
-      </div>
+      <PageHeader
+        onBack={() => navigate(adminPaths.students)}
+        title="Register Student"
+        subtitle="Add a student profile and place them in a batch and session."
+      />
 
       {feedback && (
         <div

@@ -309,6 +309,33 @@
   flex-wrap: wrap;
 }
 
+/* ---------- Stacked page header: back/actions row above title ---------- */
+.admin-portal .page-header {
+  margin-bottom: 18px;
+}
+.admin-portal .page-header__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.admin-portal .page-header__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.admin-portal .page-header__title h1 {
+  margin: 0;
+}
+.admin-portal .page-header__subtitle {
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
 .admin-portal .tags {
   display: flex;
   gap: 8px;
@@ -661,6 +688,16 @@
   grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
 }
 
+.admin-portal .toolbar-grid.filters-row {
+  grid-template-columns:
+    minmax(0, 2.4fr) minmax(0, 0.85fr) minmax(0, 0.85fr) auto;
+  align-items: end;
+}
+
+.admin-portal .toolbar-grid .btn {
+  height: 38px;
+}
+
 .admin-portal .form-grid {
   display: grid;
   gap: 12px;
@@ -835,6 +872,7 @@
     gap: 10px;
   }
   .admin-portal .toolbar-grid.four-col { grid-template-columns: 1fr; }
+  .admin-portal .toolbar-grid.filters-row { grid-template-columns: 1fr; }
   .admin-portal .layout       { grid-template-columns: 1fr; }
   .admin-portal .profile-grid { grid-template-columns: 1fr; }
   .admin-portal .kpi-grid     { grid-template-columns: repeat(2, 1fr); }
@@ -1550,6 +1588,9 @@
   max-height: calc(100vh - 32px);
   overflow: auto;
 }
+.admin-portal .dialog-card--wide {
+  width: min(560px, 100%);
+}
 .admin-portal .dialog-card .card-foot {
   display: flex;
   justify-content: flex-end;
@@ -1603,13 +1644,14 @@
 }
 .admin-portal .switch-field {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 14px;
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: #fbfcfb;
+  cursor: pointer;
 }
 .admin-portal .switch-field__copy {
   display: flex;
@@ -1623,11 +1665,45 @@
   color: var(--ink);
 }
 .admin-portal .switch-field input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
   flex-shrink: 0;
-  width: 16px;
-  height: 16px;
-  margin-top: 3px;
-  accent-color: var(--green-900);
+  width: 36px;
+  height: 20px;
+  margin: 0;
+  border-radius: 999px;
+  border: 1px solid #b9c4bd;
+  background: #d6ddd8;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.admin-portal .switch-field input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  transition: transform 0.15s;
+}
+.admin-portal .switch-field input[type="checkbox"]:checked {
+  background: var(--green-900);
+  border-color: var(--green-900);
+}
+.admin-portal .switch-field input[type="checkbox"]:checked::after {
+  transform: translateX(16px);
+}
+.admin-portal .switch-field input[type="checkbox"]:focus-visible {
+  outline: 2px solid #9dc8b1;
+  outline-offset: 2px;
+}
+.admin-portal .switch-field input[type="checkbox"]:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 .admin-portal .settings-password {
   display: flex;
@@ -1651,8 +1727,28 @@
   margin-left: auto;
 }
 .admin-portal .page-size .field-control {
-  padding: 4px 8px;
+  width: 64px;
+  height: 36px;
+  padding: 0 26px 0 10px;
   font-size: 12px;
 }
 
 .admin-portal .bulk-result h3 { margin: 0 0 6px; font-size: 13px; font-weight: 700; color: var(--ink); }
+
+/* File pickers inside form fields */
+.admin-portal input[type="file"].field-control {
+  padding: 6px 10px;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+.admin-portal input[type="file"].field-control::file-selector-button {
+  margin-right: 10px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--green-100);
+  color: var(--green-900);
+  font-weight: 600;
+  font-size: 12px;
+  cursor: pointer;
+}

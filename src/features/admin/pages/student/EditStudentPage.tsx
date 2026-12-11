@@ -12,7 +12,7 @@ import { EMPTY_FORM } from "../../types/student.types";
 import type { StudentFormValues } from "../../types/student.types";
 import type { Gender } from "../../../../types/student.types";
 import { adminPaths } from "../../data/navData";
-import { BackButton } from "../../components/BackButton";
+import { PageHeader } from "../../components/PageHeader";
 import { ProfileSkeleton } from "../../../../components/loading";
 
 function EditStudentPage() {
@@ -111,17 +111,11 @@ function EditStudentPage() {
 
   return (
     <>
-      <div className="topbar">
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <BackButton onClick={() => navigate(adminPaths.studentView(id ?? ""))} />
-          <div>
-            <h1>Update Student Profile</h1>
-            <div className="today">
-              {student.stdRegNumber} · {student.batchName ?? "No batch"}
-            </div>
-          </div>
-        </div>
-      </div>
+      <PageHeader
+        onBack={() => navigate(adminPaths.studentView(id ?? ""))}
+        title="Update Student Profile"
+        subtitle={`${student.stdRegNumber} · ${student.batchName ?? "No batch"}`}
+      />
 
       {feedback && (
         <div

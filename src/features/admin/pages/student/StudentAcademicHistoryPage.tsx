@@ -7,7 +7,7 @@ import type {
   EnrollmentStatus,
 } from "../../types/student.types";
 import { adminPaths } from "../../data/navData";
-import { BackButton } from "../../components/BackButton";
+import { PageHeader } from "../../components/PageHeader";
 
 const ENROLLMENT_STATUS_META: Record<
   EnrollmentStatus,
@@ -146,25 +146,19 @@ function StudentAcademicHistoryPage() {
 
   return (
     <>
-      <div className="topbar" style={{ marginBottom: 16 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <BackButton onClick={() => navigate(adminPaths.students)} />
-          <div>
-            <h1 style={{ marginBottom: 2 }}>
-              {student?.fullName ?? "Academic History"}
-            </h1>
-            <div className="today">
-              {student
-                ? [
-                    student.stdRegNumber,
-                    student.batchName ?? "No batch",
-                    "Academic history",
-                  ].join(" · ")
-                : "Academic history"}
-            </div>
-          </div>
-        </div>
-      </div>
+      <PageHeader
+        onBack={() => navigate(adminPaths.students)}
+        title={student?.fullName ?? "Academic History"}
+        subtitle={
+          student
+            ? [
+                student.stdRegNumber,
+                student.batchName ?? "No batch",
+                "Academic history",
+              ].join(" · ")
+            : "Academic history"
+        }
+      />
 
       {isLoading && (
         <div className="card">

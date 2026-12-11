@@ -77,8 +77,6 @@ export default function ReportsPage({ title = "Finance Reports", embedded = fals
     <>
       <div className="card-head" style={{ background: "#fbfbfa" }}>
         <div>
-          <strong>{institution.name}</strong>
-          {institutionDetails && <div className="meta">{institutionDetails}</div>}
           {isLoading ? (
             <Skeleton width={300} height={11} style={{ marginTop: 7 }} />
           ) : (
