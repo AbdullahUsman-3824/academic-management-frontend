@@ -3,11 +3,13 @@ import {
   FinanceLayout,
   DashboardPage,
   FeePlansPage,
+  ScholarshipsPage,
   FeeVouchersPage,
   FeeDefaultersPage,
   StudentFeesPage,
   StudentFeePage,
   PaymentsPage,
+  DetailedReportsPage,
 } from "./index";
 import { financePaths } from "./data/navData";
 
@@ -19,6 +21,10 @@ export const financeRoutes = {
     {
       path: "fee-plans",
       element: <FeePlansPage />,
+    },
+    {
+      path: "scholarships",
+      element: <ScholarshipsPage />,
     },
     {
       path: "fee-vouchers",
@@ -52,6 +58,6 @@ export const financeRoutes = {
       path: "payments",
       element: <PaymentsPage />,
     },
-    { path: "reports", element: <Navigate to={financePaths.dashboard} replace /> },
+    { path: "reports", element: <DetailedReportsPage /> },
   ],
 };

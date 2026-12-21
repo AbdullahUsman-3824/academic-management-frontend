@@ -365,7 +365,7 @@ export const feeRecordsApi = {
       .then((r) => r.data.data),
 };
 
-// Option sources for the fee-plan form (admin has read on all of these).
+// Option sources for the fee-plan form (finance and admin have read on all of these).
 export interface Option {
   id: string;
   name: string;
@@ -430,7 +430,7 @@ export const studentSearchApi = {
 };
 
 // ---------------------------------------------------------------------------
-// Scholarships (admin grants; finance may read)
+// Scholarships (finance + admin)
 // ---------------------------------------------------------------------------
 
 export type ScholarshipType = "PERCENTAGE" | "FIXED";
@@ -593,6 +593,10 @@ export interface FeeVoucher {
   status: VoucherStatus;
   /** Derived on read: ISSUED past its due date shows as EXPIRED. */
   effectiveStatus?: VoucherStatus;
+  /** List only: verified money received against this challan. */
+  receivedAmount?: string;
+  /** List only: the most that can still be paid against this challan. */
+  remainingAmount?: string;
   /** Stopped by the finance desk for the whole class — hidden from students. */
   blocked?: boolean;
   paymentChannel: string | null;
@@ -913,7 +917,47 @@ export interface BatchRow {
   outstanding: string;
 }
 
+export interface CollectionReportRow {
+  paymentId: string;
+  /** Calendar day in the institution timezone (YYYY-MM-DD). */
+  date: string;
+  stdRegNumber: string;
+  name: string;
+  batch: string;
+  voucherNo: string | null;
+  method: PaymentMethod;
+  transactionRef: string | null;
+  receivedBy: string | null;
+  amount: string;
+}
+
+/** One student in one semester. */
+export interface FeeStatusReportRow {
+  recordId: string;
+  studentId: string;
+  stdRegNumber: string;
+  name: string;
+  batch: string;
+  session: string;
+  semester: number;
+  status: "PAID" | "PARTIAL" | "UNPAID";
+  defaulter: boolean;
+  payable: string;
+  fine: string;
+  paid: string;
+  outstanding: string;
+  /** The newest challan, if one was issued. */
+  voucherNo: string | null;
+  dueDate: string | null;
+}
+
 export const reportsApi = {
+  collections: (params: { from: string; to: string }): Promise<CollectionReportRow[]> =>
+    apiClient.get("/finance/reports/collections", { params }).then((r) => r.data.data),
+
+  feeStatus: (): Promise<FeeStatusReportRow[]> =>
+    apiClient.get("/finance/reports/fee-status").then((r) => r.data.data),
+
   dashboard: (): Promise<FinanceDashboard> =>
     apiClient.get("/finance/reports/dashboard").then((r) => r.data.data),
 

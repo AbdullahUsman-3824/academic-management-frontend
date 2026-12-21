@@ -61,7 +61,7 @@ export default function FinanceManagementPage() {
         </nav>
 
         {mainTab === "structure" && <FeePlansPage embedded />}
-        {mainTab === "scholarships" && <ScholarshipsPage />}
+        {mainTab === "scholarships" && <ScholarshipsPage embedded />}
         {mainTab === "reports" && <ReportsPage embedded />}
       </div>
     </>

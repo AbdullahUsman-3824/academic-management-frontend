@@ -99,7 +99,7 @@ const LoginPage = () => {
               mb: 1,
             }}
           />
-          <Typography variant="h6" fontWeight={700} color="primary.main" textAlign="center">{institution.name}</Typography>
+          <Typography variant="h6" color="primary.main" sx={{ fontWeight: 700, textAlign: "center" }}>{institution.name}</Typography>
 
           {/* Username */}
           <TextField

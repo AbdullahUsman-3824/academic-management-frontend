@@ -80,6 +80,11 @@ export function toStudentFormValues(
     guardianPhone: student.guardianPhone ?? "",
     guardianCnic: student.guardianCnic ?? "",
     admissionDate: toDateInput(student.admissionDate),
+    // Scholarships are only entered when a student is created.
+    scholarshipType: "",
+    scholarshipValue: "",
+    scholarshipTitle: "",
+    scholarshipReason: "",
   };
 }
 

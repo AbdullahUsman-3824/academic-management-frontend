@@ -1,3 +1,4 @@
+import { extractErrorMessage } from "../../helpers/student.helpers";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSetupAcademic } from "../../hooks/useAcademicQueries";
@@ -91,10 +92,8 @@ export default function AcademicsSetupPage() {
     };
     setup.mutate(payload, {
       onSuccess: () => navigate("/academics"),
-      onError: (err: any) =>
-        setError(
-          err?.response?.data?.message ?? err?.message ?? "Setup failed",
-        ),
+      onError: (err: unknown) =>
+        setError(extractErrorMessage(err, "Setup failed")),
     });
   };
 

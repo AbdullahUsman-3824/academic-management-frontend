@@ -75,7 +75,7 @@ export default function PasswordChangePage() {
           borderRadius: 2,
         }}
       >
-        <Typography variant="h4" fontWeight={700} sx={{ fontSize: { xs: 26, sm: 32 }, color: "#222b25" }}>
+        <Typography variant="h4" sx={{ fontWeight: 700, fontSize: { xs: 26, sm: 32 }, color: "#222b25" }}>
           {required ? "Change your password" : "Password & security"}
         </Typography>
         <Typography color="text.secondary" sx={{ lineHeight: 1.6 }}>

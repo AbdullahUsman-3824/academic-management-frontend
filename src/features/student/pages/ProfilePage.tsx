@@ -6,7 +6,6 @@ import PasswordChangeDialog from "../../common/PasswordChangeDialog";
 import {
   capitalize,
   formatDate,
-  formatDateTime,
   getErrorMessage,
   getInitials,
 } from "../utils";

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import CloseRounded from "@mui/icons-material/CloseRounded";
 import {
   Dialog,
@@ -22,9 +22,9 @@ export default function AllocationHistoryModal({ onClose }: Props) {
   const [batchId, setBatchId] = useState("");
   const [sectionId, setSectionId] = useState("");
   const batchesQuery = useBatches();
-  const batches = batchesQuery.data ?? [];
+  const batches = useMemo(() => batchesQuery.data ?? [], [batchesQuery.data]);
   const sectionsQuery = useSections(batchId || null);
-  const sections = sectionsQuery.data ?? [];
+  const sections = useMemo(() => sectionsQuery.data ?? [], [sectionsQuery.data]);
   const historyQuery = useSectionAllocationHistory(sectionId || null);
 
   useEffect(() => {

@@ -120,6 +120,7 @@ export interface UpdateBatchDto {
 export interface SectionItem {
   id: string;
   name: string;
+  isActive?: boolean;
 }
 
 export interface CreateSectionDto {

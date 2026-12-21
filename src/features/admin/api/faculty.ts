@@ -75,7 +75,7 @@ export interface UpdateFacultyPayload {
 }
 
 export interface TeachingLoad {
-  allocations: any[];
+  allocations: unknown[];
   totalCourses: number;
   totalCreditHours: number;
 }

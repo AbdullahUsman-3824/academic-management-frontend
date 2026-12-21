@@ -71,7 +71,7 @@ export function ProgressionModal({ academicSessionId, onClose }: Props) {
   >({});
   const [done, setDone] = useState<ImplementProgressionResponse | null>(null);
 
-  const batches = data?.batches ?? [];
+  const batches = useMemo(() => data?.batches ?? [], [data?.batches]);
 
   // ── Summary numbers ───────────────────────────────────────────────────────
   const summary = useMemo(() => {

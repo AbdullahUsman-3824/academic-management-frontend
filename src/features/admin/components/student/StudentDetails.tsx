@@ -4,7 +4,6 @@ import {
   capitalize,
   formatDate,
   formatDateTime,
-  toLabel,
 } from "../../helpers/student.helpers";
 
 interface StudentDetailsProps {

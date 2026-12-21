@@ -61,10 +61,10 @@ const Empty = ({ children }: { children: ReactNode }) => (
 
 export default function ReportsPage({ title = "Finance Reports", embedded = false }: ReportsPageProps) {
   const { data, isLoading, isError, isFetching, refetch } = useFinanceDashboard();
-  const institution = useInstitutionSettings();
+  // Re-render when the institution's currency or date format changes.
+  useInstitutionSettings();
   const money = formatInstitutionCurrency;
 
-  const institutionDetails = [institution.address, institution.contactEmail, institution.contactPhone, institution.websiteUrl].filter(Boolean).join(" · ");
   const refreshing = isFetching && !isLoading;
 
   const refreshButton = (

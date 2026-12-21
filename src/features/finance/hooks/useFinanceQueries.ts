@@ -221,7 +221,7 @@ export function useAssignSession() {
   });
 }
 
-// --- Scholarships (admin grants) ------------------------------------------
+// --- Scholarships (finance + admin) ---------------------------------------
 
 export function useScholarships(params?: {
   page?: number;
@@ -425,6 +425,7 @@ function useInvalidatePaymentState() {
     qc.invalidateQueries({ queryKey: financeKeys.payments });
     qc.invalidateQueries({ queryKey: financeKeys.vouchers });
     qc.invalidateQueries({ queryKey: financeKeys.records });
+    qc.invalidateQueries({ queryKey: financeKeys.reports });
   };
 }
 
@@ -482,6 +483,23 @@ export function useDuesAging() {
   return useQuery({
     queryKey: [...financeKeys.reports, "aging"] as const,
     queryFn: reportsApi.duesAging,
+    staleTime: 60 * 1000,
+  });
+}
+
+export function useCollectionsReport(range: { from: string; to: string }) {
+  return useQuery({
+    queryKey: [...financeKeys.reports, "collections", range] as const,
+    queryFn: () => reportsApi.collections(range),
+    enabled: !!range.from && !!range.to && range.from <= range.to,
+    staleTime: 60 * 1000,
+  });
+}
+
+export function useFeeStatusReport() {
+  return useQuery({
+    queryKey: [...financeKeys.reports, "fee-status"] as const,
+    queryFn: reportsApi.feeStatus,
     staleTime: 60 * 1000,
   });
 }

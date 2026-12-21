@@ -19,6 +19,7 @@ import BatchEdit from "./pages/academics/batches/BatchEdit";
 import AcademicsSetupPage from "./pages/academics/AcademicsSetupPage";
 import CoursesPage from "./pages/courses/CoursesPage";
 import FinanceManagementPage from "../finance/pages/FinanceManagementPage";
+import AnnouncementsPage from "./pages/announcements/AnnouncementsPage";
 import UserManagementPage from "./pages/users/UserManagementPage";
 import SystemSettingsPage from "./pages/SystemSettingsPage";
 import InitializationPage from "./pages/initialization/InitializationPage";
@@ -57,6 +58,7 @@ export const adminRoutes = {
     { path: "students/:id/edit", element: <EditStudentPage /> },
     { path: "faculty", element: <FacultyManagementPage /> },
     { path: "users", element: <UserManagementPage /> },
+    { path: "announcements", element: <AnnouncementsPage /> },
     { path: "settings", element: <SystemSettingsPage /> },
     { path: "initialization", element: <InitializationPage /> },
 

@@ -52,7 +52,7 @@ export default function MarksEntryPage() {
     setHasChanges(false)
   }, [assessmentData])
 
-  const students = assessmentData?.students ?? []
+  const students = useMemo(() => assessmentData?.students ?? [], [assessmentData?.students])
   const assessment = assessmentData?.assessment
   const statistics = assessmentData?.statistics
 

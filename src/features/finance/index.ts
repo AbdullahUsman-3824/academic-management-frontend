@@ -8,4 +8,5 @@ export { default as FeeDefaultersPage } from "./pages/FeeDefaultersPage";
 export { default as StudentFeesPage } from "./pages/StudentFeesPage";
 export { default as StudentFeePage } from "./pages/StudentFeePage";
 export { default as PaymentsPage } from "./pages/PaymentsPage";
+export { default as DetailedReportsPage } from "./pages/DetailedReportsPage";
 export { default as ReportsPage } from "./pages/ReportsPage";

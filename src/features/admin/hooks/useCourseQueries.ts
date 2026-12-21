@@ -102,7 +102,6 @@ export function useUpdateAllocation() {
     mutationFn: ({
       id,
       payload,
-      sectionId,
     }: {
       id: string;
       payload: UpdateAllocationPayload;

@@ -1,9 +1,18 @@
 import { useState } from "react";
-import { Alert, Snackbar, type AlertColor } from "@mui/material";
-import ConfirmationDialog from "../../../components/modals/ConfirmationDialog";
+import {
+  Alert,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Snackbar,
+  TextField,
+  type AlertColor,
+} from "@mui/material";
 import { useRecordPayment, useVouchers, useVerifyPayment } from "../hooks/useFinanceQueries";
 import type { FeeVoucher } from "../../../api/finance";
-import { TableSkeleton } from "../../../components/loading";
+import { ButtonLoader, TableSkeleton } from "../../../components/loading";
 import StatusBadge from "../components/StatusBadge";
 import { formatInstitutionCurrency, formatInstitutionDate, institutionDateKey } from "../../../shared/institution/InstitutionSettingsProvider";
 
@@ -15,43 +24,23 @@ function isActive(v: FeeVoucher): boolean {
     institutionDateKey(v.dueDate) >= institutionDateKey(new Date());
 }
 
+const paisa = (v: string | number) => Math.round(Number(v) * 100);
+const received = (v: FeeVoucher) => v.receivedAmount ?? "0";
+const remaining = (v: FeeVoucher) => v.remainingAmount ?? v.totalAmount;
+
+function errorText(e: unknown): string {
+  const err = e as { response?: { data?: { message?: string | string[] } }; message?: string };
+  const message = err.response?.data?.message;
+  return Array.isArray(message)
+    ? message.join(", ")
+    : message ?? err.message ?? "Could not record the payment.";
+}
+
 export default function PaymentsPage() {
   const vouchers = useVouchers({ status: "ISSUED", limit: 100 });
-  const recordPayment = useRecordPayment();
-  const verifyPayment = useVerifyPayment();
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [confirmVoucher, setConfirmVoucher] = useState<FeeVoucher | null>(null);
+  const [payVoucher, setPayVoucher] = useState<FeeVoucher | null>(null);
   const [notice, setNotice] = useState<{ text: string; severity: AlertColor } | null>(null);
   const rows = (vouchers.data?.data ?? []).filter(isActive);
-
-  const markPaid = async (voucher: FeeVoucher) => {
-    const studentFeeRecordId = voucher.studentFeeRecord?.id ?? voucher.studentFeeRecordId;
-    setBusyId(voucher.id);
-    try {
-      // The bank has already received the money. Create the bank payment entry,
-      // then immediately verify it so existing settlement logic updates the
-      // installment, fee record, challan and reports together.
-      const payment = await recordPayment.mutateAsync({
-        studentFeeRecordId,
-        voucherId: voucher.id,
-        amount: Number(voucher.totalAmount),
-        method: "BANK",
-        paidAt: new Date().toISOString(),
-        remarks: "Bank deposit verified against the student's paid challan.",
-      });
-      await verifyPayment.mutateAsync(payment.id);
-      setNotice({ text: `Voucher ${voucher.voucherNo} marked paid.`, severity: "success" });
-    } catch (e) {
-      const err = e as { response?: { data?: { message?: string | string[] } }; message?: string };
-      const message = err.response?.data?.message;
-      setNotice({
-        text: Array.isArray(message) ? message.join(", ") : message ?? err.message ?? "Could not update voucher status.",
-        severity: "error",
-      });
-    } finally {
-      setBusyId(null);
-    }
-  };
 
   return (
     <>
@@ -59,7 +48,7 @@ export default function PaymentsPage() {
         <div>
           <h1>Payments</h1>
           <div className="today">
-            Students deposit fees at the bank and bring their paid challan here. Confirm the challan to update its status.
+            Students deposit fees at the bank and bring their paid challan here. Record the full or partial amount received.
           </div>
         </div>
       </div>
@@ -84,8 +73,8 @@ export default function PaymentsPage() {
         {vouchers.isLoading && (
           <TableSkeleton
             label="Loading active challans"
-            headers={["Student", "Registration", "Challan", "Due", "Amount", "Status", ""]}
-            rightAligned={[4]}
+            headers={["Student", "Registration", "Challan", "Due", "Amount", "Received", "Remaining", "Status", ""]}
+            rightAligned={[4, 5, 6]}
             rows={5}
           />
         )}
@@ -110,7 +99,9 @@ export default function PaymentsPage() {
                   <th className="col-hide-sm">Registration</th>
                   <th>Challan</th>
                   <th className="col-hide-sm">Due</th>
-                  <th className="num">Amount</th>
+                  <th className="num col-hide-sm">Amount</th>
+                  <th className="num col-hide-sm">Received</th>
+                  <th className="num">Remaining</th>
                   <th>Status</th>
                   <th></th>
                 </tr>
@@ -127,17 +118,23 @@ export default function PaymentsPage() {
                       )}
                     </td>
                     <td className="col-hide-sm">{d10(v.snapshotJson?.dueDate ?? v.dueDate)}</td>
-                    <td className="num">{money(v.totalAmount)}</td>
-                    <td><StatusBadge label="Awaiting verification" tone="warn" /></td>
+                    <td className="num col-hide-sm">{money(v.totalAmount)}</td>
+                    <td className="num col-hide-sm">{money(received(v))}</td>
+                    <td className="num">{money(remaining(v))}</td>
+                    <td>
+                      <StatusBadge
+                        label={paisa(received(v)) > 0 ? "Partially paid" : "Awaiting verification"}
+                        tone="warn"
+                      />
+                    </td>
                     <td style={{ textAlign: "right" }}>
                       <button
                         type="button"
                         className="btn"
                         style={{ padding: "4px 10px", fontSize: 12 }}
-                        disabled={busyId !== null}
-                        onClick={() => setConfirmVoucher(v)}
+                        onClick={() => setPayVoucher(v)}
                       >
-                        {busyId === v.id ? "Updating…" : "Confirm paid"}
+                        Record payment
                       </button>
                     </td>
                   </tr>
@@ -157,27 +154,133 @@ export default function PaymentsPage() {
         )}
       </div>
 
-      {/* Recording a payment cannot be undone from here, so ask first. */}
-      <ConfirmationDialog
-        open={!!confirmVoucher}
-        title="Confirm payment received"
-        message={
-          confirmVoucher
-            ? `Mark challan ${confirmVoucher.voucherNo} (${money(confirmVoucher.totalAmount)}) as paid? This records a verified bank payment and updates the student's fee record.`
-            : ""
-        }
-        confirmLabel="Confirm paid"
-        onCancel={() => setConfirmVoucher(null)}
-        onConfirm={() => {
-          const target = confirmVoucher;
-          setConfirmVoucher(null);
-          if (target) void markPaid(target);
-        }}
-      />
+      {payVoucher && (
+        <RecordPaymentDialog
+          voucher={payVoucher}
+          onClose={() => setPayVoucher(null)}
+          onRecorded={(text) => {
+            setPayVoucher(null);
+            setNotice({ text, severity: "success" });
+          }}
+        />
+      )}
 
       <Snackbar open={!!notice} autoHideDuration={4500} onClose={() => setNotice(null)} anchorOrigin={{ vertical: "bottom", horizontal: "center" }}>
         <Alert onClose={() => setNotice(null)} severity={notice?.severity ?? "info"} variant="filled">{notice?.text}</Alert>
       </Snackbar>
     </>
+  );
+}
+
+function RecordPaymentDialog({
+  voucher,
+  onClose,
+  onRecorded,
+}: {
+  voucher: FeeVoucher;
+  onClose: () => void;
+  onRecorded: (text: string) => void;
+}) {
+  const recordPayment = useRecordPayment();
+  const verifyPayment = useVerifyPayment();
+  const [amount, setAmount] = useState(String(Number(remaining(voucher))));
+  // Set once the payment is saved, so retrying a failed verification never
+  // records the same money twice.
+  const [savedPaymentId, setSavedPaymentId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const busy = recordPayment.isPending || verifyPayment.isPending;
+  const remainingPaisa = paisa(remaining(voucher));
+  const amountPaisa = paisa(amount);
+  const problem = !/^\d+(\.\d{1,2})?$/.test(amount.trim()) || amountPaisa <= 0
+    ? "Enter an amount greater than zero, with at most 2 decimals."
+    : amountPaisa > remainingPaisa
+      ? `The amount cannot exceed the remaining ${money(remaining(voucher))}.`
+      : null;
+  const leftPaisa = remainingPaisa - amountPaisa;
+
+  const submit = async () => {
+    setError(null);
+    try {
+      let paymentId = savedPaymentId;
+      if (!paymentId) {
+        // The bank has already received the money. Create the bank payment
+        // entry, then verify it so the settlement logic updates the
+        // installment, fee record, challan and reports together.
+        const payment = await recordPayment.mutateAsync({
+          studentFeeRecordId: voucher.studentFeeRecord?.id ?? voucher.studentFeeRecordId,
+          voucherId: voucher.id,
+          amount: amountPaisa / 100,
+          method: "BANK",
+          paidAt: new Date().toISOString(),
+          remarks: "Bank deposit verified against the student's paid challan.",
+        });
+        paymentId = payment.id;
+        setSavedPaymentId(paymentId);
+      }
+      await verifyPayment.mutateAsync(paymentId);
+      onRecorded(
+        leftPaisa > 0
+          ? `${money(amountPaisa / 100)} recorded for ${voucher.voucherNo}. ${money(leftPaisa / 100)} still remaining.`
+          : `Voucher ${voucher.voucherNo} marked paid.`,
+      );
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
+  return (
+    <Dialog open onClose={busy ? undefined : onClose} maxWidth="xs" fullWidth>
+      <DialogTitle>Record payment for {voucher.voucherNo}</DialogTitle>
+      <DialogContent dividers>
+        <div style={{ display: "grid", gap: 16 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 6, fontSize: 13 }}>
+            <span>Student</span>
+            <b>{voucher.snapshotJson?.student?.name ?? "—"}</b>
+            <span>Voucher total</span>
+            <b>{money(voucher.totalAmount)}</b>
+            <span>Received so far</span>
+            <b>{money(received(voucher))}</b>
+            <span>Remaining</span>
+            <b>{money(remaining(voucher))}</b>
+          </div>
+          <TextField
+            label="Amount received"
+            size="small"
+            required
+            autoFocus
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            disabled={busy || savedPaymentId !== null}
+            error={!!problem}
+            helperText={
+              problem ??
+              (leftPaisa > 0
+                ? `Partial payment: ${money(leftPaisa / 100)} will remain.`
+                : "This settles the voucher in full.")
+            }
+            slotProps={{ htmlInput: { inputMode: "decimal" } }}
+          />
+          {error && (
+            <Alert severity="error">
+              {error}
+              {savedPaymentId && " The payment is saved but not verified yet. Try again to verify it."}
+            </Alert>
+          )}
+        </div>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose} disabled={busy}>Cancel</Button>
+        <Button variant="contained" onClick={() => void submit()} disabled={busy || !!problem}>
+          {busy ? (
+            <ButtonLoader label="Recording payment">Recording…</ButtonLoader>
+          ) : savedPaymentId ? (
+            "Verify payment"
+          ) : (
+            "Record payment"
+          )}
+        </Button>
+      </DialogActions>
+    </Dialog>
   );
 }
