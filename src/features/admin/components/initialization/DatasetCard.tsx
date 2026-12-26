@@ -2,14 +2,15 @@ import { useRef, useState, type ChangeEvent } from "react";
 import type { SchemaEntity } from "../../types/initialization.types";
 import { extractErrorMessage } from "../../helpers/student.helpers";
 import ConfirmationDialog from "../../../../components/modals/ConfirmationDialog";
-import { ButtonLoader, TableSkeleton } from "../../../../components/loading";
+import { ButtonLoader } from "../../../../components/loading";
 import {
   useDeleteDataset,
   useDownloadInitializationTemplate,
-  useEntityPreview,
   useUploadDataset,
 } from "../../hooks/useInitializationQueries";
-import { EntityPreviewTable } from "./EntityPreviewTable";
+import { initializationApi } from "../../api/initialization.api";
+import { DevJsonTools } from "../../../../dev/DevJsonTools";
+import { EntityPreviewDialog } from "./EntityPreviewDialog";
 
 const errorText = (error: unknown, fallback: string) => {
   const message = extractErrorMessage(error, fallback);
@@ -28,13 +29,11 @@ export function DatasetCard({
   /** Set when the dataset cannot be filled yet (e.g. no batches staged). */
   blockedReason?: string | null;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [clearOpen, setClearOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
 
-  const previewQuery = useEntityPreview(entity.key, expanded);
-  const preview = previewQuery.data;
   const upload = useUploadDataset();
   const removeDataset = useDeleteDataset();
   const template = useDownloadInitializationTemplate();
@@ -53,12 +52,15 @@ export function DatasetCard({
   const handleFile = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = "";
-    if (!file) return;
+    if (file) uploadFile(file);
+  };
+
+  const uploadFile = (file: File) => {
     setError(null);
     upload.mutate(
       { entity: entity.key, file },
       {
-        onSuccess: () => setExpanded(true),
+        onSuccess: () => setPreviewOpen(true),
         onError: (err) =>
           setError(errorText(err, `Failed to upload the ${entity.label} file.`)),
       },
@@ -69,7 +71,6 @@ export function DatasetCard({
     removeDataset.mutate(entity.key, {
       onSuccess: () => {
         setClearOpen(false);
-        setExpanded(false);
       },
       onError: (err) =>
         setError(errorText(err, `Failed to clear ${entity.label}.`)),
@@ -139,12 +140,21 @@ export function DatasetCard({
           hidden
           onChange={handleFile}
         />
+        {import.meta.env.DEV && (
+          <DevJsonTools
+            fetchTemplate={() => initializationApi.downloadTemplate(entity.key)}
+            templateName={`initialization_${entity.key}_template`}
+            onFile={uploadFile}
+            disabled={Boolean(blockedReason)}
+            uploadDisabled={disabled || busy}
+          />
+        )}
         <button
           type="button"
           className="btn secondary small"
-          onClick={() => setExpanded((value) => !value)}
+          onClick={() => setPreviewOpen(true)}
         >
-          {expanded ? "Hide preview" : "Preview"}
+          Preview
         </button>
         {rowCount > 0 && (
           <button
@@ -165,39 +175,11 @@ export function DatasetCard({
         </div>
       )}
 
-      {expanded && (
-        <>
-          {previewQuery.isLoading && (
-            <TableSkeleton
-              label={`Loading ${entity.label} preview`}
-              headers={["Row", ...entity.fields.slice(0, 4).map((field) => field.label), "Issues"]}
-              rows={4}
-            />
-          )}
-          {previewQuery.isError && (
-            <div className="notice error">
-              {errorText(previewQuery.error, "Failed to load the preview.")}
-            </div>
-          )}
-          {preview && (
-            <>
-              {preview.datasetErrors.length > 0 && (
-                <div className="notice error">
-                  {preview.datasetErrors.map((message) => (
-                    <div key={message}>{message}</div>
-                  ))}
-                </div>
-              )}
-              {preview.datasetWarnings.map((message) => (
-                <div className="notice warning" key={message}>
-                  {message}
-                </div>
-              ))}
-              <EntityPreviewTable fields={entity.fields} rows={preview.rows} />
-            </>
-          )}
-        </>
-      )}
+      <EntityPreviewDialog
+        open={previewOpen}
+        entity={entity}
+        onClose={() => setPreviewOpen(false)}
+      />
 
       <ConfirmationDialog
         open={clearOpen}

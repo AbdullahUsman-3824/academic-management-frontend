@@ -429,7 +429,7 @@ export default function InitializationPage() {
       )}
 
       {step === "people" && (
-        <div className="init-grid">
+        <div className="init-grid init-grid--single">
           {STEP_ENTITIES.people.map((entityKey) => {
             const entity = entityByKey.get(entityKey);
             if (!entity) return null;
@@ -451,7 +451,7 @@ export default function InitializationPage() {
       )}
 
       {step === "courses" && entityByKey.get("courses") && (
-        <div className="init-grid">
+        <div className="init-grid init-grid--single">
           <DatasetCard
             entity={entityByKey.get("courses")!}
             rowCount={rowCountOf("courses")}
