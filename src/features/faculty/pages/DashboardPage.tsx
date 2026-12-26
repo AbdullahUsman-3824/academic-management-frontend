@@ -7,6 +7,7 @@ import PersonRounded from '@mui/icons-material/PersonRounded'
 import EditNoteRounded from '@mui/icons-material/EditNoteRounded'
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded'
 import PageHeader from '../components/PageHeader'
+import { LatestAnnouncements } from '../../announcements/AnnouncementFeed'
 import { useFacultyProfile, useAllFacultyAssessments } from '../hooks/useFacultyQueries'
 import { TableSkeleton } from '../../../components/loading'
 import { formatInstitutionDate } from '../../../shared/institution/InstitutionSettingsProvider'
@@ -112,6 +113,8 @@ function DashboardPage() {
           My profile
         </Link>
       </div>
+
+      <LatestAnnouncements />
 
       <div className="card">
         <div className="card-head">

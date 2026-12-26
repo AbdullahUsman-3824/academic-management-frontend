@@ -37,7 +37,8 @@ VITE_API_BASE_URL=http://localhost:3000
 - `npm run dev` — start the Vite dev server (default `http://localhost:5173`).
 - `npm run build` — production build to `dist/`.
 - `npm run preview` — preview the production build.
-- `npm run lint` — ESLint.
+- `npm run lint` — ESLint for all JavaScript and TypeScript files.
+- `npm run typecheck` — TypeScript type check.
 
 ## Structure
 

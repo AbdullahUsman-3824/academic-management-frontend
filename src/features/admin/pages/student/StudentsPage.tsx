@@ -20,6 +20,8 @@ import { extractErrorMessage } from "../../helpers/student.helpers";
 import { STATUS_FILTERS } from "../../types/student.types";
 import { adminPaths } from "../../data/navData";
 import { ButtonLoader } from "../../../../components/loading";
+import { downloadBulkTemplate } from "../../api/student.api";
+import { DevJsonTools } from "../../../../dev/DevJsonTools";
 
 function StudentsPage() {
   const navigate = useNavigate();
@@ -511,6 +513,21 @@ function StudentsPage() {
                       "Download Template"
                     )}
                   </button>
+                  {import.meta.env.DEV && (
+                    <DevJsonTools
+                      fetchTemplate={downloadBulkTemplate}
+                      templateName="student_bulk_enrollment_template"
+                      onFile={(converted) => {
+                        setBulkFile(converted);
+                        bulkMutation.reset();
+                        setFeedback({
+                          type: "success",
+                          message: `${converted.name} is ready. Run Dry Run or Process.`,
+                        });
+                      }}
+                      uploadDisabled={bulkMutation.isPending}
+                    />
+                  )}
                 </div>
               </form>
 

@@ -87,7 +87,7 @@ export default function PasswordChangeDialog({
       fullWidth
       maxWidth="sm"
       aria-labelledby="self-password-dialog-title"
-      PaperProps={{ sx: { borderRadius: 2, p: { xs: 0.5, sm: 1 } } }}
+      slotProps={{ paper: { sx: { borderRadius: 2, p: { xs: 0.5, sm: 1 } } } }}
     >
       <form onSubmit={submit} noValidate>
         <DialogTitle id="self-password-dialog-title" sx={{ pb: 0.5, fontWeight: 700 }}>

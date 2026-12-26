@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { facultyNavItems, facultyPaths } from '../data/navData'
 import { useFacultyProfile } from '../hooks/useFacultyQueries'
 import { useAuth } from '../../../hooks/useAuth'
+import ConfirmationDialog from '../../../components/modals/ConfirmationDialog'
 import '../../../styles/student-portal.css'
 import '../../../styles/faculty-portal.css'
 import logo from '../../../assets/icons/law-college-logo.png'
@@ -13,6 +14,7 @@ import {
   DashboardRounded as DashboardIcon,
   MenuBookRounded as MenuBookIcon,
   AssignmentRounded as AssignmentIcon,
+  CampaignRounded as CampaignIcon,
   PersonRounded as PersonIcon,
   LogoutRounded as LogoutIcon,
   MenuRounded as MenuIcon,
@@ -23,11 +25,13 @@ const navIcons: Record<string, ReactNode> = {
   [facultyPaths.dashboard]: <DashboardIcon fontSize="small" />,
   [facultyPaths.courses]: <MenuBookIcon fontSize="small" />,
   [facultyPaths.assessments]: <AssignmentIcon fontSize="small" />,
+  [facultyPaths.announcements]: <CampaignIcon fontSize="small" />,
   [facultyPaths.profile]: <PersonIcon fontSize="small" />,
 }
 
 function FacultyLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [confirmLogout, setConfirmLogout] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
   const { data: faculty, isLoading } = useFacultyProfile()
@@ -136,7 +140,7 @@ function FacultyLayout() {
         </div>
       </NavLink>
 
-      <button className="nav-item logout-item" onClick={handleLogout}>
+      <button className="nav-item logout-item" onClick={() => setConfirmLogout(true)}>
         <LogoutIcon fontSize="small" />
         Log out
       </button>
@@ -191,6 +195,15 @@ function FacultyLayout() {
         </button>
         {sidebarContent}
       </aside>
+
+      <ConfirmationDialog
+        open={confirmLogout}
+        title="Log out"
+        message="Are you sure you want to log out?"
+        confirmLabel="Log out"
+        onCancel={() => setConfirmLogout(false)}
+        onConfirm={handleLogout}
+      />
     </div>
   )
 }

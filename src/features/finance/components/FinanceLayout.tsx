@@ -4,13 +4,16 @@ import { financeNavItems, financePaths } from "../data/navData";
 import "../../../styles/admin-portal.css";
 import logo from "../../../assets/icons/law-college-logo.png";
 import { useAuth } from "../../../hooks/useAuth";
+import ConfirmationDialog from "../../../components/modals/ConfirmationDialog";
 import { useInstitutionSettings } from "../../../shared/institution/InstitutionSettingsProvider";
 
 import {
   DashboardRounded as DashboardIcon,
   RequestQuoteRounded as FeePlanIcon,
+  SchoolRounded as ScholarshipIcon,
   LocalParkingRounded as VoucherIcon,
   PaymentsRounded as PaymentIcon,
+  AssessmentRounded as ReportsIcon,
   PersonSearchRounded as StudentFeesIcon,
   ReportProblemRounded as DefaulterIcon,
   LogoutRounded as LogoutIcon,
@@ -21,14 +24,17 @@ import {
 const navIcons: Record<string, ReactNode> = {
   [financePaths.dashboard]: <DashboardIcon fontSize="small" />,
   [financePaths.feePlans]: <FeePlanIcon fontSize="small" />,
+  [financePaths.scholarships]: <ScholarshipIcon fontSize="small" />,
   [financePaths.feeVouchers]: <VoucherIcon fontSize="small" />,
   [financePaths.studentFees]: <StudentFeesIcon fontSize="small" />,
   [financePaths.feeDefaulters]: <DefaulterIcon fontSize="small" />,
   [financePaths.payments]: <PaymentIcon fontSize="small" />,
+  [financePaths.reports]: <ReportsIcon fontSize="small" />,
 };
 
 function FinanceLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const { logout, user } = useAuth();
@@ -128,7 +134,7 @@ function FinanceLayout() {
       <button
         type="button"
         className="nav-item logout-item"
-        onClick={handleLogout}
+        onClick={() => setConfirmLogout(true)}
         style={{
           border: "none",
           width: "100%",
@@ -205,6 +211,15 @@ function FinanceLayout() {
           <Outlet />
         </main>
       </div>
+
+      <ConfirmationDialog
+        open={confirmLogout}
+        title="Log out"
+        message="Are you sure you want to log out?"
+        confirmLabel="Log out"
+        onCancel={() => setConfirmLogout(false)}
+        onConfirm={handleLogout}
+      />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { studentNavItems, studentRoutes } from "../data/navData";
 import { useStudentMe } from "../hooks/useStudentQueries";
 import { getInitials } from "../utils";
 import { useAuth } from "../../../hooks/useAuth";
+import ConfirmationDialog from "../../../components/modals/ConfirmationDialog";
 import "../../../styles/student-portal.css";
 import logo from "../../../assets/icons/law-college-logo.png";
 import { useInstitutionSettings } from "../../../shared/institution/InstitutionSettingsProvider";
@@ -29,12 +30,13 @@ const navIcons: Record<string, ReactNode> = {
   [studentRoutes.results]: <BarChartIcon fontSize="small" />,
   [studentRoutes.fees]: <ReceiptLongIcon fontSize="small" />,
   [studentRoutes.feeVouchers]: <DescriptionIcon fontSize="small" />,
-  // [studentRoutes.announcements]: <CampaignIcon fontSize="small" />,
+  [studentRoutes.announcements]: <CampaignIcon fontSize="small" />,
   [studentRoutes.profile]: <PersonIcon fontSize="small" />,
 };
 
 function StudentLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const { logoutAsync, isLoggingOut } = useAuth();
@@ -137,7 +139,7 @@ function StudentLayout() {
       <button
         type="button"
         className="nav-item logout-item"
-        onClick={handleLogout}
+        onClick={() => setConfirmLogout(true)}
         disabled={isLoggingOut}
       >
         <LogoutIcon sx={{ fontSize: 22 }} />
@@ -209,6 +211,16 @@ function StudentLayout() {
           <Outlet />
         </main>
       </div>
+
+      <ConfirmationDialog
+        open={confirmLogout}
+        title="Log out"
+        message="Are you sure you want to log out?"
+        confirmLabel="Log out"
+        loading={isLoggingOut}
+        onCancel={() => setConfirmLogout(false)}
+        onConfirm={handleLogout}
+      />
     </div>
   );
 }

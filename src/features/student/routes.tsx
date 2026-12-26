@@ -6,6 +6,7 @@ import {
   MarksPage,
   FeesPage,
   MyVouchersPage,
+  AnnouncementsPage,
   ProfilePage,
 } from "./index";
 
@@ -19,6 +20,7 @@ export const studentRoutes = {
     { path: "marks", element: <MarksPage /> },
     { path: "fees", element: <FeesPage /> },
     { path: "fee-vouchers", element: <MyVouchersPage /> },
+    { path: "announcements", element: <AnnouncementsPage /> },
     { path: "profile", element: <ProfilePage /> },
   ],
 };

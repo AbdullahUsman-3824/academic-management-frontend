@@ -1,9 +1,8 @@
 import { formatInstitutionCurrency } from "../../../shared/institution/InstitutionSettingsProvider";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Snackbar, type AlertColor } from "@mui/material";
 import { ButtonLoader, TableSkeleton } from "../../../components/loading";
 import ConfirmationDialog from "../../../components/modals/ConfirmationDialog";
-import { useAuth } from "../../../hooks/useAuth";
 import {
   useBatchOptions,
   useGrantScholarship,
@@ -51,12 +50,14 @@ const faint: React.CSSProperties = {
   color: "var(--ink-soft)",
 };
 
-export default function ScholarshipsPage() {
-  const { user } = useAuth();
-  const isAdmin = user?.portal === "admin";
+interface ScholarshipsPageProps {
+  /** Rendered inside the Finance Management card (no page header / outer card). */
+  embedded?: boolean;
+}
 
+export default function ScholarshipsPage({ embedded = false }: ScholarshipsPageProps) {
   const list = useScholarships({ limit: 100 });
-  const batches = useBatchOptions(isAdmin);
+  const batches = useBatchOptions();
   const grant = useGrantScholarship();
   const revoke = useRevokeScholarship();
 
@@ -195,7 +196,7 @@ export default function ScholarshipsPage() {
 
    const listRows = list.data?.data ?? [];
 
-  return (
+  const body = (
     <>
       <div className="card-head">
         <span className="meta">
@@ -203,11 +204,9 @@ export default function ScholarshipsPage() {
             ? "Loading…"
             : `${listRows.length} scholarship${listRows.length === 1 ? "" : "s"}`}
         </span>
-        {isAdmin && (
-          <button type="button" className="btn" onClick={openGrant}>
-            + Grant Scholarship
-          </button>
-        )}
+        <button type="button" className="btn" onClick={openGrant}>
+          + Grant Scholarship
+        </button>
       </div>
 
       {list.isLoading && (
@@ -263,7 +262,7 @@ export default function ScholarshipsPage() {
                     </span>
                   </td>
                   <td style={{ textAlign: "right" }}>
-                    {isAdmin && s.status === "ACTIVE" && (
+                    {s.status === "ACTIVE" && (
                       <button
                         type="button"
                         className="btn secondary"
@@ -674,6 +673,22 @@ export default function ScholarshipsPage() {
           {snack?.msg}
         </Alert>
       </Snackbar>
+    </>
+  );
+
+  if (embedded) return body;
+
+  return (
+    <>
+      <div className="topbar">
+        <div>
+          <h1>Scholarships</h1>
+          <div className="today">
+            Grant or revoke fee concessions for individual students.
+          </div>
+        </div>
+      </div>
+      <div className="card">{body}</div>
     </>
   );
 }

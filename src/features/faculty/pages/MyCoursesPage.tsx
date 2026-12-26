@@ -12,7 +12,7 @@ export default function MyCoursesPage() {
   const { data: teachingLoad, isLoading, isError, refetch } = useFacultyTeachingLoad()
   const [search, setSearch] = useState('')
 
-  const allocations = teachingLoad?.allocations ?? []
+  const allocations = useMemo(() => teachingLoad?.allocations ?? [], [teachingLoad?.allocations])
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase()
@@ -62,7 +62,7 @@ export default function MyCoursesPage() {
         ) : isError ? (
           <div className="empty-state">
             <p>Could not load your courses.</p>
-            <button type="button" className="btn secondary" onClick={refetch}>
+            <button type="button" className="btn secondary" onClick={() => void refetch()}>
               Try again
             </button>
           </div>

@@ -31,7 +31,6 @@ export interface StudentDashboard {
   currentSemester: number | null;
   courses: StudentDashboardCourse[];
   recentAssessments: unknown[]; // empty until backend implements it
-  announcements: unknown[]; // empty until backend implements it
 }
 
 /** GET /students/me/course-options */

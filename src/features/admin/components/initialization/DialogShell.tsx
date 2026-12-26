@@ -8,6 +8,7 @@ export function InitializationDialog({
   children,
   actions,
   wide = false,
+  maxWidth,
 }: {
   open: boolean;
   title: string;
@@ -15,6 +16,7 @@ export function InitializationDialog({
   children: ReactNode;
   actions: ReactNode;
   wide?: boolean;
+  maxWidth?: "sm" | "md" | "lg" | "xl";
 }) {
   return (
     <Dialog
@@ -22,7 +24,7 @@ export function InitializationDialog({
       disablePortal
       onClose={onClose}
       fullWidth
-      maxWidth={wide ? "md" : "sm"}
+      maxWidth={maxWidth ?? (wide ? "md" : "sm")}
       aria-labelledby="initialization-dialog-title"
       slotProps={{
         paper: {

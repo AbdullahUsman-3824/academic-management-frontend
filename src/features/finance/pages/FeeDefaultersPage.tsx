@@ -14,7 +14,7 @@ export default function FeeDefaultersPage() {
   const [search, setSearch] = useState("");
   const [batch, setBatch] = useState("all");
 
-  const rows = query.data ?? [];
+  const rows = useMemo(() => query.data ?? [], [query.data]);
   const batches = useMemo(
     () => [...new Set(rows.map((r) => r.batch))].sort((a, b) => a.localeCompare(b)),
     [rows],

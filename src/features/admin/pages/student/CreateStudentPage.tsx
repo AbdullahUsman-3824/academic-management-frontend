@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import type { Gender } from "../../../../types/student.types";
 import {
@@ -23,7 +23,7 @@ function CreateStudentPage() {
   } | null>(null);
 
   const { data: batchesData, isLoading: batchesLoading } = useBatches();
-  const batches = batchesData ?? [];
+  const batches = useMemo(() => batchesData ?? [], [batchesData]);
 
   const { data: sectionsData, isLoading: sectionsLoading } =
     useEnrollmentSections(draft.batchId || null);
@@ -31,7 +31,7 @@ function CreateStudentPage() {
 
   const { data: academicSessionsData, isLoading: academicSessionsLoading } =
     useAcademicSessionsList(true);
-  const academicSessions = academicSessionsData ?? [];
+  const academicSessions = useMemo(() => academicSessionsData ?? [], [academicSessionsData]);
 
   const createMutation = useCreateStudent();
 
@@ -39,7 +39,6 @@ function CreateStudentPage() {
     if (!batchesLoading && batches.length > 0 && !draft.batchId) {
       setDraft((prev) => ({ ...prev, batchId: batches[0].id }));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [batchesLoading, batches, draft.batchId]);
 
   useEffect(() => {
@@ -53,7 +52,6 @@ function CreateStudentPage() {
         academicSessionId: academicSessions[0].id,
       }));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [academicSessionsLoading, academicSessions, draft.academicSessionId]);
 
   const handleFormChange = (field: keyof StudentFormValues, value: string) =>

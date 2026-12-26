@@ -6,6 +6,8 @@ import {
 import { getResultErrorMessage } from "../../../helpers/result.helpers";
 import { ButtonLoader } from "../../../../../components/loading";
 import type { BulkImportSummary } from "../../../types/result.types";
+import { resultsApi } from "../../../api/results.api";
+import { DevJsonTools } from "../../../../../dev/DevJsonTools";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 
@@ -141,6 +143,19 @@ export default function BulkResultEntryPanel({
             </button>
             {file && !upload.isPending && (
               <span className="meta">{file.name}</span>
+            )}
+            {import.meta.env.DEV && (
+              <DevJsonTools
+                fetchTemplate={() => resultsApi.downloadWorkbook(academicSessionId)}
+                templateName="MLC_Bulk_Results"
+                onFile={(converted) => {
+                  if (inputRef.current) inputRef.current.value = "";
+                  setFileError(null);
+                  setFile(converted);
+                }}
+                disabled={!academicSessionId}
+                uploadDisabled={upload.isPending}
+              />
             )}
           </div>
         </form>

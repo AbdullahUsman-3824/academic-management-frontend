@@ -24,6 +24,7 @@ export const adminPaths = {
   batchCourses: "/batch-courses",
   // Finance management (fee plans + fee records + scholarships in one page)
   finance: "/finance",
+  announcements: "/announcements",
   settings: "/settings",
   initialization: "/initialization",
 };
@@ -48,6 +49,7 @@ export const adminNavSections: AdminNavSection[] = [
       { label: "Academic", path: adminPaths.academics },
       { label: "Course", path: adminPaths.courses },
       { label: "Finance", path: adminPaths.finance },
+      { label: "Announcements", path: adminPaths.announcements },
     ],
   },
   {

@@ -8,6 +8,7 @@ import {
 import { getFirstName, getInitials, getErrorMessage } from "../utils";
 import { formatInstitutionDate } from "../../../shared/institution/InstitutionSettingsProvider";
 import { TableSkeleton } from "../../../components/loading";
+import { LatestAnnouncements } from "../../announcements/AnnouncementFeed";
 
 function DashboardPage() {
   const me = useStudentMe();
@@ -160,6 +161,7 @@ function DashboardPage() {
         </div>
 
         <div className="col-side">
+          <LatestAnnouncements />
           <div className="card">
             <div className="card-head">
               <h2>Fee Status</h2>

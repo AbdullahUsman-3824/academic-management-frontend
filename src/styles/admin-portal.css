@@ -1859,8 +1859,37 @@
 }
 .admin-portal .init-preview { border-top: 1px solid var(--line); padding-top: 10px; min-width: 0; }
 .admin-portal .init-preview__meta { font-size: 12px; color: var(--ink-soft); margin-bottom: 8px; }
-.admin-portal .init-preview table { min-width: 860px; }
-.admin-portal .init-cell { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-portal .init-preview__scroll {
+  max-height: min(56vh, 520px);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.admin-portal .init-preview__pager {
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.admin-portal .init-preview__scroll table { min-width: max-content; }
+.admin-portal .init-preview__scroll th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+.admin-portal .init-preview__scroll th:first-child,
+.admin-portal .init-preview__scroll td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--card);
+  box-shadow: inset -1px 0 0 var(--line);
+}
+.admin-portal .init-preview__scroll th:first-child {
+  z-index: 3;
+  background: #fbfbfa;
+}
+.admin-portal .init-preview__scroll tr.init-row-invalid td:first-child { background: #fdf6f4; }
+.admin-portal .init-cell { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .admin-portal tr.init-row-invalid td { background: #fdf6f4; }
 .admin-portal .init-issues { display: flex; flex-direction: column; gap: 2px; min-width: 180px; }
 .admin-portal .init-row-error { color: #9f3526; font-size: 11.5px; line-height: 1.4; }

@@ -4,6 +4,7 @@ import { adminNavSections, adminPaths } from "../data/navData";
 import "../../../styles/admin-portal.css";
 import logo from "../../../assets/icons/law-college-logo.png";
 import { useAuth } from "../../../hooks/useAuth";
+import ConfirmationDialog from "../../../components/modals/ConfirmationDialog";
 import { useInstitutionSettings } from "../../../shared/institution/InstitutionSettingsProvider";
 
 import {
@@ -18,6 +19,7 @@ import {
   BookmarksRounded as BatchCoursesIcon,
   AccountBalanceRounded as FinanceIcon,
   ManageAccountsRounded as UsersIcon,
+  CampaignRounded as CampaignIcon,
   SettingsRounded as SettingsIcon,
   CloudUploadRounded as InitializationIcon,
 } from "@mui/icons-material";
@@ -31,15 +33,17 @@ const navIcons: Record<string, ReactNode> = {
   [adminPaths.courses]: <CoursesIcon fontSize="small" />,
   [adminPaths.batchCourses]: <BatchCoursesIcon fontSize="small" />,
   [adminPaths.finance]: <FinanceIcon fontSize="small" />,
+  [adminPaths.announcements]: <CampaignIcon fontSize="small" />,
   [adminPaths.settings]: <SettingsIcon fontSize="small" />,
   [adminPaths.initialization]: <InitializationIcon fontSize="small" />,
 };
 
 function AdminLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const { logout, user } = useAuth();
+  const { logout } = useAuth();
   const institution = useInstitutionSettings();
 
   // Close drawer on navigation
@@ -152,7 +156,7 @@ function AdminLayout() {
       <button
         type="button"
         className="nav-item logout-item"
-        onClick={handleLogout}
+        onClick={() => setConfirmLogout(true)}
         style={{
           border: "none",
           width: "100%",
@@ -229,6 +233,15 @@ function AdminLayout() {
           <Outlet />
         </main>
       </div>
+
+      <ConfirmationDialog
+        open={confirmLogout}
+        title="Log out"
+        message="Are you sure you want to log out?"
+        confirmLabel="Log out"
+        onCancel={() => setConfirmLogout(false)}
+        onConfirm={handleLogout}
+      />
     </div>
   );
 }
