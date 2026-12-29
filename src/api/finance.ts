@@ -49,6 +49,10 @@ export interface FeeStructure {
   batch?: { id: string; name: string };
   feeRecords: number;
   updatedAt: string | null;
+  /** Who saved the draft; someone else has to put it into force. */
+  proposedById: string | null;
+  /** List only: the structure in force while this draft waits for approval. */
+  current?: FeeStructure | null;
 }
 
 export interface BatchStructureResponse {
@@ -128,7 +132,6 @@ export interface UpsertFeeStructurePayload {
   dailyFineAmount?: number;
   fineCap?: number;
   installmentCount?: number;
-  status?: FeePlanStatus;
 }
 
 // ── Session-wide assignment ────────────────────────────────────────────────
@@ -305,6 +308,12 @@ export const feePlansApi = {
     apiClient
       .put(`/finance/fee-plans/batch/${batchId}`, payload)
       .then((r) => r.data.data),
+
+  /** Puts a draft into force; `updatedAt` names the version that was reviewed. */
+  activate: (id: string, updatedAt: string): Promise<FeeStructure> =>
+    apiClient
+      .post(`/finance/fee-plans/${id}/activate`, { updatedAt })
+      .then((r) => r.data.data),
 };
 
 export const feeRecordsApi = {
@@ -452,6 +461,10 @@ export interface Scholarship {
   reason: string | null;
   approvedById: string | null;
   approvedAt: string | null;
+  updatedAt: string;
+  /** Set while a second person still has to confirm the revocation. */
+  revokeRequestedById: string | null;
+  revokeReason: string | null;
   student?: {
     id: string;
     stdRegNumber: string;
@@ -529,14 +542,27 @@ export const scholarshipsApi = {
   update: (id: string, payload: UpdateScholarshipPayload): Promise<Scholarship> =>
     apiClient.patch(`/finance/scholarships/${id}`, payload).then((r) => r.data.data),
 
-  approve: (id: string): Promise<Scholarship> =>
-    apiClient.post(`/finance/scholarships/${id}/approve`).then((r) => r.data.data),
+  /** `updatedAt` names the version that was reviewed. */
+  approve: (id: string, updatedAt: string): Promise<Scholarship> =>
+    apiClient
+      .post(`/finance/scholarships/${id}/approve`, { updatedAt })
+      .then((r) => r.data.data),
 
   reject: (id: string): Promise<Scholarship> =>
     apiClient.post(`/finance/scholarships/${id}/reject`).then((r) => r.data.data),
 
-  revoke: (id: string): Promise<Scholarship> =>
-    apiClient.post(`/finance/scholarships/${id}/revoke`).then((r) => r.data.data),
+  /** The first call asks for the revocation, a second person's call confirms it. */
+  revoke: (
+    id: string,
+    reason?: string,
+  ): Promise<Scholarship & { awaitingConfirmation: boolean }> =>
+    apiClient
+      .post(`/finance/scholarships/${id}/revoke`, { reason })
+      .then((r) => r.data.data),
+
+  /** Turns down a revocation somebody asked for. */
+  keep: (id: string): Promise<Scholarship> =>
+    apiClient.post(`/finance/scholarships/${id}/keep`).then((r) => r.data.data),
 };
 
 // ---------------------------------------------------------------------------
@@ -631,21 +657,21 @@ export interface IssueVoucherPayload {
   /** The payment deadline this challan is issued with (mandatory). */
   dueDate: string;
   fineAmount?: number;
-  paymentChannel?: string;
-  bankName?: string;
-  bankBranch?: string;
-  iban?: string;
+}
+
+export interface IssueCustomVoucherPayload {
+  studentFeeRecordId: string;
+  installmentId?: string;
+  /** What the student pays with this challan; the rest moves on. */
+  amount: number;
+  dueDate: string;
+  reason?: string;
 }
 
 export interface ReissueVoucherPayload {
   /** The new payment deadline for the reissued challan (mandatory). */
   dueDate: string;
-  includeFine?: boolean;
   fineAmount?: number;
-  paymentChannel?: string;
-  bankName?: string;
-  bankBranch?: string;
-  iban?: string;
   reason?: string;
 }
 
@@ -677,6 +703,11 @@ export const vouchersApi = {
   issue: (payload: IssueVoucherPayload): Promise<FeeVoucher> =>
     apiClient.post("/finance/vouchers/issue", payload).then((r) => r.data.data),
 
+  issueCustom: (payload: IssueCustomVoucherPayload): Promise<FeeVoucher> =>
+    apiClient
+      .post("/finance/vouchers/issue-custom", payload)
+      .then((r) => r.data.data),
+
   reissue: (id: string, payload: ReissueVoucherPayload): Promise<FeeVoucher> =>
     apiClient
       .post(`/finance/vouchers/${id}/reissue`, payload)
@@ -689,6 +720,7 @@ export const vouchersApi = {
 
   applyFine: (
     id: string,
+    // A fine below the current one only asks for a waiver and needs remarks.
     payload: { fineAmount?: number; remarks?: string },
   ): Promise<FeeVoucher> =>
     apiClient
@@ -703,7 +735,7 @@ export const vouchersApi = {
   // instead of as a raw JSON page on the API origin.
   printHtml: (id: string): Promise<string> =>
     apiClient
-      .get<string>(`/finance/vouchers/${id}/print`, { responseType: "text" })
+      .post<string>(`/finance/vouchers/${id}/print`, {}, { responseType: "text" })
       .then((r) => String(r.data)),
 
   // ── Class-level challan control ──────────────────────────────────────────
@@ -730,7 +762,7 @@ export const vouchersApi = {
   /** One page (four copies) per live challan of a class or whole batch. */
   printClassHtml: (batchId: string, sectionId?: string): Promise<string> =>
     apiClient
-      .get<string>("/finance/vouchers/classes/print", {
+      .post<string>("/finance/vouchers/classes/print", {}, {
         params: sectionId ? { batchId, sectionId } : { batchId },
         responseType: "text",
       })
@@ -739,7 +771,7 @@ export const vouchersApi = {
   /** One page (four copies) per live challan of one student. */
   printStudentHtml: (studentId: string): Promise<string> =>
     apiClient
-      .get<string>("/finance/vouchers/print-student", {
+      .post<string>("/finance/vouchers/print-student", {}, {
         params: { studentId },
         responseType: "text",
       })
@@ -786,6 +818,8 @@ export interface PaymentRecord {
   voucherId: string | null;
   installmentId: string | null;
   amount: string;
+  /** Late fine charged together with this payment once it is approved. */
+  fineAmount: string;
   method: PaymentMethod;
   transactionRef: string | null;
   bankName: string | null;
@@ -825,7 +859,10 @@ export interface RecordPaymentPayload {
   /** Optional late fine added to the fee record as part of this payment. */
   fineAmount?: number;
   method: PaymentMethod;
+  /** Required for everything except cash; one transfer counts only once. */
   transactionRef?: string;
+  /** Same id on a retry, so a payment is never recorded twice. */
+  requestId?: string;
   bankName?: string;
   attachmentUrl?: string;
   paidAt: string;
@@ -861,7 +898,7 @@ export const paymentsApi = {
       .post(`/finance/payments/${id}/reject`, { reason })
       .then((r) => r.data.data),
 
-  reverse: (id: string, reason?: string): Promise<PaymentRecord> =>
+  reverse: (id: string, reason: string): Promise<PaymentRecord> =>
     apiClient
       .post(`/finance/payments/${id}/reverse`, { reason })
       .then((r) => r.data.data),
@@ -926,6 +963,8 @@ export interface BatchRow {
 
 export interface CollectionReportRow {
   paymentId: string;
+  /** A reversed payment also has a REVERSED line with a negative amount. */
+  type: "RECEIVED" | "REVERSED";
   /** Calendar day in the institution timezone (YYYY-MM-DD). */
   date: string;
   stdRegNumber: string;
@@ -957,6 +996,38 @@ export interface FeeStatusReportRow {
   voucherNo: string | null;
   dueDate: string | null;
 }
+
+export interface AuditLogEntry {
+  id: string;
+  entity: string;
+  entityId: string;
+  action: string;
+  amount: string | null;
+  beforeJson: unknown;
+  afterJson: unknown;
+  remarks: string | null;
+  actorName: string | null;
+  createdAt: string;
+}
+
+export interface AuditLogParams {
+  page: number;
+  limit: number;
+  actor?: string;
+  entity?: string;
+  from?: string;
+  to?: string;
+}
+
+export interface AuditLogResult {
+  items: AuditLogEntry[];
+  meta: { page: number; limit: number; total: number };
+}
+
+export const auditLogApi = {
+  list: (params: AuditLogParams): Promise<AuditLogResult> =>
+    apiClient.get("/finance/audit-log", { params }).then((r) => r.data.data),
+};
 
 export const reportsApi = {
   collections: (params: { from: string; to: string }): Promise<CollectionReportRow[]> =>

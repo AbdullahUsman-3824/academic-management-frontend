@@ -69,6 +69,14 @@ export const initializationApi = {
       .post<{ id: string; status: string }>("/initialization/commit")
       .then((response) => response.data),
 
+  /** First passwords of the imported faculty; the server forgets them after a day. */
+  credentials: () =>
+    apiClient
+      .get<Array<{ name: string; username: string; temporaryPassword: string }>>(
+        "/initialization/credentials",
+      )
+      .then((response) => response.data),
+
   downloadTemplate: (entity: InitializationEntityKey) =>
     apiClient
       .get<Blob>(`/initialization/templates/${entity}`, {

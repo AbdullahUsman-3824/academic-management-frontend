@@ -10,6 +10,7 @@ import {
   StudentFeePage,
   PaymentsPage,
   DetailedReportsPage,
+  AuditLogPage,
 } from "./index";
 import { financePaths } from "./data/navData";
 
@@ -59,5 +60,6 @@ export const financeRoutes = {
       element: <PaymentsPage />,
     },
     { path: "reports", element: <DetailedReportsPage /> },
+    { path: "audit-log", element: <AuditLogPage /> },
   ],
 };

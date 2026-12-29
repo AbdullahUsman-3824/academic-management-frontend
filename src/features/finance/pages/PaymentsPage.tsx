@@ -191,6 +191,9 @@ function RecordPaymentDialog({
 }) {
   const recordPayment = useRecordPayment();
   const [amount, setAmount] = useState(String(remaining(voucher)));
+  const [reference, setReference] = useState("");
+  // Kept for every retry of this dialog, so a lost answer cannot record it twice.
+  const [requestId] = useState(() => crypto.randomUUID?.());
   const [error, setError] = useState<string | null>(null);
 
   const busy = recordPayment.isPending;
@@ -201,21 +204,24 @@ function RecordPaymentDialog({
     : amountPaisa > remainingPaisa
       ? `The amount cannot exceed the remaining ${money(remaining(voucher))}.`
       : null;
+  const referenceMissing = reference.replace(/[^a-z0-9]/gi, "").length < 4;
   const leftPaisa = remainingPaisa - amountPaisa;
 
   const submit = async () => {
     setError(null);
     try {
-      await recordPayment.mutateAsync({
+      const recorded = await recordPayment.mutateAsync({
         studentFeeRecordId: voucher.studentFeeRecord?.id ?? voucher.studentFeeRecordId,
         voucherId: voucher.id,
         amount: amountPaisa / 100,
         method: "BANK",
+        transactionRef: reference.trim(),
+        requestId,
         paidAt: new Date().toISOString(),
         remarks: "Bank deposit recorded from the student's paid challan.",
       });
       onRecorded(
-        `${money(amountPaisa / 100)} recorded for ${voucher.voucherNo}. It counts once another person approves it.`,
+        `${money(recorded.amount)} recorded for ${voucher.voucherNo}. It counts once another person approves it.`,
       );
     } catch (e) {
       setError(errorText(e, "Could not record the payment."));
@@ -260,6 +266,16 @@ function RecordPaymentDialog({
             }
             slotProps={{ htmlInput: { inputMode: "decimal" } }}
           />
+          <TextField
+            label="Bank deposit reference"
+            size="small"
+            required
+            value={reference}
+            onChange={(e) => setReference(e.target.value)}
+            disabled={busy}
+            helperText="The transaction or slip number printed by the bank. Each one can be used once."
+            slotProps={{ htmlInput: { maxLength: 100, autoComplete: "off" } }}
+          />
           {error && (
             <Alert severity="error">{error}</Alert>
           )}
@@ -267,7 +283,7 @@ function RecordPaymentDialog({
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={busy}>Cancel</Button>
-        <Button variant="contained" onClick={() => void submit()} disabled={busy || !!problem}>
+        <Button variant="contained" onClick={() => void submit()} disabled={busy || !!problem || referenceMissing}>
           {busy ? (
             <ButtonLoader label="Recording payment">Recording…</ButtonLoader>
           ) : (

@@ -68,16 +68,34 @@ const TABS: TabDef[] = [
     ],
   },
   {
+    key: "finance",
+    label: "Finance",
+    sections: [
+      {
+        title: "Bank account on challans",
+        hint: "Printed on every new challan. The finance desk cannot change it per challan.",
+        keys: [
+          "finance.bankName",
+          "finance.bankBranch",
+          "finance.bankAccount",
+          "finance.paymentChannel",
+        ],
+      },
+      {
+        title: "Closed period",
+        hint: "Protects months that were already reported.",
+        keys: ["finance.booksClosedThrough"],
+      },
+    ],
+  },
+  {
     key: "accounts",
     label: "Accounts & Security",
     sections: [
       {
-        title: "Default account setup",
-        hint: "Applied when student and faculty accounts are created.",
-        keys: [
-          "student.defaultPassword",
-          "faculty.defaultPassword",
-        ],
+        title: "Student accounts",
+        hint: "Students sign in with their registration number and this password, then choose their own. Faculty accounts each get their own temporary password.",
+        keys: ["student.defaultPassword"],
       },
       {
         title: "Authentication",
@@ -103,7 +121,11 @@ const TABS: TabDef[] = [
 
 const LABELS: Record<string, string> = {
   "student.defaultPassword": "Default student password",
-  "faculty.defaultPassword": "Default faculty password",
+  "finance.bankName": "Bank name",
+  "finance.bankBranch": "Branch",
+  "finance.bankAccount": "Account number / IBAN",
+  "finance.paymentChannel": "Payment channel",
+  "finance.booksClosedThrough": "Books closed through",
   "academic.defaultProgramDuration": "Program duration (years)",
   "academic.defaultSectionCapacity": "Default section capacity",
   "allocation.maxPerFacultyPerSession": "Max allocations per faculty / session",
@@ -152,9 +174,9 @@ export default function SystemSettingsPage() {
   const [snapshot, setSnapshot] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [passwordVisibility, setPasswordVisibility] = useState<Record<string, boolean>>({});
   const queryClient = useQueryClient();
 
   const load = async () => {
@@ -286,7 +308,6 @@ export default function SystemSettingsPage() {
       );
     }
 
-    const numeric = typeof setting.value === "number";
     if (setting.sensitive) {
       return (
         <label className="field-label" key={key}>
@@ -294,42 +315,40 @@ export default function SystemSettingsPage() {
           <span className="settings-password">
             <input
               className="field-control"
-              type={passwordVisibility[key] ? "text" : "password"}
+              type={passwordVisible ? "text" : "password"}
               value={String(value ?? "")}
               autoComplete="new-password"
+              placeholder="Not set: students cannot be added yet"
               onChange={(event) => setValue(key, event.target.value)}
             />
             <button
               type="button"
               className="icon-btn"
-              aria-label={passwordVisibility[key] ? "Hide password" : "Show password"}
-              onClick={() =>
-                setPasswordVisibility((current) => ({
-                  ...current,
-                  [key]: !current[key],
-                }))
-              }
+              aria-label={passwordVisible ? "Hide password" : "Show password"}
+              onClick={() => setPasswordVisible((visible) => !visible)}
             >
-              {passwordVisibility[key] ? (
+              {passwordVisible ? (
                 <VisibilityOffRounded sx={{ fontSize: 18 }} />
               ) : (
                 <VisibilityRounded sx={{ fontSize: 18 }} />
               )}
             </button>
           </span>
-          <span className="field-hint">
-            Administrator-only default. Account passwords are stored hashed.
-          </span>
+          <span className="field-hint">{hint}</span>
         </label>
       );
     }
+
+    const numeric = typeof setting.value === "number";
 
     return (
       <label className="field-label" key={key}>
         {label}
         <input
           className="field-control"
-          type={numeric ? "number" : "text"}
+          type={
+            numeric ? "number" : key === "finance.booksClosedThrough" ? "date" : "text"
+          }
           min={numeric ? 1 : undefined}
           step={numeric ? 1 : undefined}
           value={String(value ?? "")}

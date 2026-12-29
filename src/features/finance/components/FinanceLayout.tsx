@@ -14,6 +14,7 @@ import {
   LocalParkingRounded as VoucherIcon,
   PaymentsRounded as PaymentIcon,
   AssessmentRounded as ReportsIcon,
+  HistoryRounded as AuditLogIcon,
   PersonSearchRounded as StudentFeesIcon,
   ReportProblemRounded as DefaulterIcon,
   LogoutRounded as LogoutIcon,
@@ -30,6 +31,7 @@ const navIcons: Record<string, ReactNode> = {
   [financePaths.feeDefaulters]: <DefaulterIcon fontSize="small" />,
   [financePaths.payments]: <PaymentIcon fontSize="small" />,
   [financePaths.reports]: <ReportsIcon fontSize="small" />,
+  [financePaths.auditLog]: <AuditLogIcon fontSize="small" />,
 };
 
 function FinanceLayout() {

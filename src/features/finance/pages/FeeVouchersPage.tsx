@@ -45,6 +45,7 @@ import {
   useSemesterOptions,
   useSplitInstallments,
 } from "../hooks/useFinanceQueries";
+import CustomChallanDialog from "../components/CustomChallanDialog";
 import { openPrintDocument } from "../components/printDocument";
 import StatusBadge, { type BadgeTone } from "../components/StatusBadge";
 import { ButtonLoader, Skeleton, TableSkeleton } from "../../../components/loading";
@@ -176,8 +177,9 @@ function buildRow(record: StudentFeeRecord): VoucherRow {
   const vouchers = record.vouchers ?? [];
 
   const liveFor = (installmentId: string | null) => {
+    // A challan for the whole fee covers every installment.
     const candidates = vouchers.filter(
-      (v) => (v.installmentId ?? null) === installmentId,
+      (v) => !v.installmentId || v.installmentId === installmentId,
     );
     // Latest first (backend orders by createdAt desc): prefer the challan that
     // is still in play, falling back to a cancelled one so the row shows why.
@@ -206,10 +208,18 @@ function buildRow(record: StudentFeeRecord): VoucherRow {
   };
 }
 
+/** Fee and late fine together, as printed on the challan. */
 const rowAmount = (row: VoucherRow) =>
-  row.installment ? row.installment.amount : row.record.netAmount;
+  row.installment
+    ? Number(row.installment.amount) + Number(row.installment.fineAmount)
+    : Number(row.record.netAmount) + Number(row.record.fineAmount);
 
 const rowDueDate = (row: VoucherRow) => row.voucher?.dueDate ?? null;
+
+/** Any fee that still owes something can get a challan for a chosen amount. */
+const canCustomise = (record: StudentFeeRecord) =>
+  record.status !== "CANCELLED" &&
+  (record.installments ?? []).some((i) => installmentRemaining(i) > 0);
 
 const canIssueRow = (row: VoucherRow) => {
   if (row.voucher && row.effective !== "CANCELLED") return false;
@@ -368,6 +378,7 @@ function RecordDetailsDialog({
                     <TableRow>
                       <TableCell>#</TableCell>
                       <TableCell>Amount</TableCell>
+                      <TableCell>Fine</TableCell>
                       <TableCell>Paid</TableCell>
                       <TableCell>Status</TableCell>
                     </TableRow>
@@ -377,6 +388,7 @@ function RecordDetailsDialog({
                       <TableRow key={i.id}>
                         <TableCell>{i.sequence}</TableCell>
                         <TableCell>{money(i.amount)}</TableCell>
+                        <TableCell>{money(i.fineAmount)}</TableCell>
                         <TableCell>{money(i.paidAmount)}</TableCell>
                         <TableCell>
                           <Chip
@@ -1349,7 +1361,12 @@ function GenerateVouchersDialog({
 // Main page
 // ---------------------------------------------------------------------------
 
-export default function FeeVouchersPage() {
+export default function FeeVouchersPage({
+  embedded = false,
+}: {
+  /** Shown below the tabs of the admin finance page, which has its own title. */
+  embedded?: boolean;
+}) {
   const [batchId, setBatchId] = useState("");
   const [semesterId, setSemesterId] = useState("");
   const [sectionId, setSectionId] = useState("");
@@ -1370,6 +1387,9 @@ export default function FeeVouchersPage() {
     useState<StudentFeeRecord | null>(null);
   const [installmentVoucherRecord, setInstallmentVoucherRecord] =
     useState<StudentFeeRecord | null>(null);
+  const [customRecord, setCustomRecord] = useState<StudentFeeRecord | null>(
+    null,
+  );
   const [reissueTarget, setReissueTarget] = useState<{
     id: string;
     voucherNo: string;
@@ -1510,9 +1530,9 @@ export default function FeeVouchersPage() {
 
   return (
     <>
-      <div className="topbar">
+      <div className="topbar" style={embedded ? { marginTop: 20 } : undefined}>
         <div>
-          <h1>Fee Vouchers</h1>
+          {!embedded && <h1>Fee Vouchers</h1>}
           <div className="today">
             {sessionLoading
               ? "Loading the active academic session…"
@@ -1962,6 +1982,17 @@ export default function FeeVouchersPage() {
             Issue voucher
           </MenuItem>
         )}
+        {menuRow && canCustomise(menuRow.record) && (
+          <MenuItem
+            onClick={() => {
+              const record = menuRow.record;
+              closeMenu();
+              setCustomRecord(record);
+            }}
+          >
+            Challan for another amount…
+          </MenuItem>
+        )}
         {menuRow?.effective === "ISSUED" && (
           <MenuItem
             onClick={() => {
@@ -2046,6 +2077,18 @@ export default function FeeVouchersPage() {
           record={installmentsRecord}
           onClose={() => setInstallmentsRecord(null)}
           notify={notify}
+        />
+      )}
+
+      {customRecord && (
+        <CustomChallanDialog
+          record={customRecord}
+          studentName={studentName(customRecord)}
+          onClose={() => setCustomRecord(null)}
+          onIssued={(message) => {
+            setCustomRecord(null);
+            notify(message);
+          }}
         />
       )}
 

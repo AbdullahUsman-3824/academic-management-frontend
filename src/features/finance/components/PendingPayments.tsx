@@ -4,6 +4,7 @@ import type { PaymentRecord } from "../../../api/finance";
 import ConfirmationDialog from "../../../components/modals/ConfirmationDialog";
 import { TableSkeleton } from "../../../components/loading";
 import { useAuth } from "../../../hooks/useAuth";
+import { useIsAdmin } from "../../../hooks/useIsAdmin";
 import {
   formatInstitutionCurrency,
   formatInstitutionDate,
@@ -11,11 +12,15 @@ import {
 import { errorText } from "../errorText";
 import { usePayments, useRejectPayment, useVerifyPayment } from "../hooks/useFinanceQueries";
 
-const HEADERS = ["Student", "Challan", "Paid on", "Method", "Amount", "Recorded by", ""];
+const HEADERS = ["Student", "Challan", "Paid on", "Method / reference", "Amount", "Recorded by", ""];
 
-/** Recorded payments that a second person still has to approve or reject. */
+/**
+ * Recorded payments waiting to be approved or rejected. Finance officers cannot
+ * approve their own; admins can.
+ */
 export default function PendingPayments() {
   const { user } = useAuth();
+  const isAdmin = useIsAdmin();
   const payments = usePayments({ status: "PENDING", limit: 100 });
   const verify = useVerifyPayment();
   const reject = useRejectPayment();
@@ -86,7 +91,7 @@ export default function PendingPayments() {
                 <th>Student</th>
                 <th>Challan</th>
                 <th className="col-hide-sm">Paid on</th>
-                <th className="col-hide-sm">Method</th>
+                <th>Method / reference</th>
                 <th className="num">Amount</th>
                 <th>Recorded by</th>
                 <th></th>
@@ -109,12 +114,22 @@ export default function PendingPayments() {
                     <td className="col-hide-sm" style={{ whiteSpace: "nowrap" }}>
                       {formatInstitutionDate(p.paidAt)}
                     </td>
-                    <td className="col-hide-sm">{p.method}</td>
-                    <td className="num">{formatInstitutionCurrency(p.amount)}</td>
+                    <td>
+                      <div>{p.method}</div>
+                      <div className="subj-sub code">{p.transactionRef}</div>
+                    </td>
+                    <td className="num">
+                      {formatInstitutionCurrency(p.amount)}
+                      {Number(p.fineAmount) > 0 && (
+                        <div className="subj-sub">
+                          adds a fine of {formatInstitutionCurrency(p.fineAmount)}
+                        </div>
+                      )}
+                    </td>
                     <td>{own ? "You" : recorder ?? "—"}</td>
                     <td>
                       <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
-                        {!own && (
+                        {(isAdmin || !own) && (
                           <button
                             type="button"
                             className="btn"
@@ -149,7 +164,11 @@ export default function PendingPayments() {
         title={target?.approve ? "Approve payment" : "Reject payment"}
         message={
           target?.approve
-            ? `Confirm that ${formatInstitutionCurrency(target.payment.amount)} was really received. It will be applied to the student's fee.`
+            ? `Confirm that ${formatInstitutionCurrency(target.payment.amount)} was really received${
+                target.payment.transactionRef
+                  ? ` under reference ${target.payment.transactionRef}`
+                  : ""
+              }. It will be applied to the student's fee.`
             : "The payment will not count towards the student's fee."
         }
         confirmLabel={target?.approve ? "Approve payment" : "Reject payment"}

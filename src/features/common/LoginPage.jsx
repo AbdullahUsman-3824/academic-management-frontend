@@ -16,6 +16,18 @@ import background from "../../assets/images/lawcollegeimage1.webp";
 import { useInstitutionSettings } from "../../shared/institution/InstitutionSettingsProvider";
 import { ButtonLoader } from "../../components/loading";
 
+// The server words 4xx answers for the person signing in: wrong details, or too
+// many attempts. Anything else is not something they can fix.
+const loginErrorText = (error) => {
+  if (!error.response) return "Cannot reach the server. Check your connection and try again.";
+  const { status, data } = error.response;
+  // Refused before any lookup, for example a password that is too short.
+  if (status === 400) return "Invalid username or password";
+  return status < 500 && typeof data?.message === "string"
+    ? data.message
+    : "Something went wrong. Please try again later.";
+};
+
 const LoginPage = () => {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -44,7 +56,8 @@ const LoginPage = () => {
         display: "flex",
         justifyContent: "center",
         alignItems: "center",
-        height: "100vh",
+        minHeight: "100vh",
+        py: 2,
         backgroundImage: `url(${background})`,
         backgroundSize: "cover",
         backgroundPosition: "center",
@@ -66,7 +79,9 @@ const LoginPage = () => {
         component="form"
         onSubmit={handleSubmit}
         sx={{
-          height: 420,
+          // Grows with the error message instead of squeezing the button out.
+          minHeight: 420,
+          py: 4,
           width: 370,
           backgroundColor: "background.paper",
           display: "flex",
@@ -159,11 +174,13 @@ const LoginPage = () => {
 
           {/* Error Message */}
           {loginError && (
-            <Typography color="error" variant="body2" sx={{ mt: -1 }}>
-              {loginError?.response?.data?.message ===
-              "Invalid username or password"
-                ? "Invalid username or password"
-                : "Something went wrong. Please try again later."}
+            <Typography
+              role="alert"
+              color="error"
+              variant="body2"
+              sx={{ mt: -1, width: "100%" }}
+            >
+              {loginErrorText(loginError)}
             </Typography>
           )}
 
