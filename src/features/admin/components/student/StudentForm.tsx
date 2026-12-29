@@ -3,6 +3,11 @@ import { useState } from "react";
 import { useInstitutionSettings } from "../../../../shared/institution/InstitutionSettingsProvider";
 import { ButtonLoader } from "../../../../components/loading";
 import {
+  MAX_SOURCE_IMAGE_MB,
+  PROFILE_IMAGE_TYPES,
+  toProfileImage,
+} from "../../helpers/profileImage";
+import {
   Card,
   CardContent,
   TextField,
@@ -15,8 +20,6 @@ import {
   Box,
   Avatar,
 } from "@mui/material";
-
-const MAX_IMAGE_SIZE_MB = 2;
 
 function getStudentInitials(values: StudentFormValues) {
   const first = values.firstName.trim()[0] ?? "";
@@ -47,30 +50,19 @@ export function StudentForm({
   const institution = useInstitutionSettings();
   const [imageError, setImageError] = useState("");
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      setImageError("Please select an image file.");
-      e.target.value = "";
-      return;
-    }
-    if (file.size > MAX_IMAGE_SIZE_MB * 1024 * 1024) {
-      setImageError(`Image must be smaller than ${MAX_IMAGE_SIZE_MB} MB.`);
-      e.target.value = "";
-      return;
-    }
-
     setImageError("");
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      onChange("profileImageUrl", reader.result as string);
-    };
-    reader.readAsDataURL(file);
-
-    e.target.value = "";
+    try {
+      onChange("profileImageUrl", await toProfileImage(file));
+    } catch (err) {
+      setImageError((err as Error).message);
+    } finally {
+      input.value = "";
+    }
   };
 
   const handleRemoveImage = () => {
@@ -335,9 +327,9 @@ export function StudentForm({
 
                   <Grid size={{ xs: 12 }}>
                     <Typography variant="caption" color="text.secondary">
-                      This concession is applied automatically to every fee
-                      assigned to the student. It can be revoked later from the
-                      Scholarships screen.
+                      Another authorised person must approve this concession on
+                      the Scholarships screen. After that it is applied to the
+                      student&apos;s fees automatically and can be revoked there.
                     </Typography>
                   </Grid>
                 </>
@@ -525,9 +517,9 @@ export function StudentForm({
                       : "Upload Picture"}
                     <input
                       type="file"
-                      accept="image/*"
+                      accept={PROFILE_IMAGE_TYPES.join(",")}
                       hidden
-                      onChange={handleImageChange}
+                      onChange={(e) => void handleImageChange(e)}
                     />
                   </Button>
 
@@ -551,7 +543,7 @@ export function StudentForm({
                     color: imageError ? "error.main" : "text.secondary",
                   }}
                 >
-                  {imageError || `Max size ${MAX_IMAGE_SIZE_MB} MB`}
+                  {imageError || `PNG, JPEG or WebP, up to ${MAX_SOURCE_IMAGE_MB} MB`}
                 </Typography>
               </Box>
             </Stack>

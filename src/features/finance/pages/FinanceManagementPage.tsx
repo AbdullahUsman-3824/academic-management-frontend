@@ -2,12 +2,14 @@ import { useSearchParams } from "react-router-dom";
 import FeePlansPage from "./FeePlansPage";
 import ScholarshipsPage from "./ScholarshipsPage";
 import ReportsPage from "./ReportsPage";
+import PendingPayments from "../components/PendingPayments";
 
-type FinanceTab = "structure" | "scholarships" | "reports";
+type FinanceTab = "structure" | "scholarships" | "payments" | "reports";
 
 const TABS: ReadonlyArray<readonly [FinanceTab, string]> = [
   ["structure", "Fee Structure"],
   ["scholarships", "Scholarships"],
+  ["payments", "Payment Approvals"],
   ["reports", "Reports"],
 ];
 
@@ -34,8 +36,8 @@ export default function FinanceManagementPage() {
         <div>
           <h1>Finance Management</h1>
           <div className="today">
-            Configure batch fee structures, grant scholarships, and review
-            collections and outstanding fees.
+            Configure batch fee structures, grant scholarships, approve payments,
+            and review collections and outstanding fees.
           </div>
         </div>
       </div>
@@ -62,6 +64,7 @@ export default function FinanceManagementPage() {
 
         {mainTab === "structure" && <FeePlansPage embedded />}
         {mainTab === "scholarships" && <ScholarshipsPage embedded />}
+        {mainTab === "payments" && <PendingPayments />}
         {mainTab === "reports" && <ReportsPage embedded />}
       </div>
     </>

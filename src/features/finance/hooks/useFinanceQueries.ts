@@ -268,9 +268,18 @@ export function useGrantScholarship() {
   return useMutation({
     mutationFn: (payload: GrantScholarshipPayload) =>
       scholarshipsApi.grant(payload),
+    onSuccess: () => qc.invalidateQueries({ queryKey: financeKeys.scholarships }),
+  });
+}
+
+export function useDecideScholarship() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, approve }: { id: string; approve: boolean }) =>
+      approve ? scholarshipsApi.approve(id) : scholarshipsApi.reject(id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: financeKeys.scholarships });
-      // The grant re-prices the student's open fee record.
+      // Approval re-prices the student's open fee record.
       qc.invalidateQueries({ queryKey: financeKeys.records });
       qc.invalidateQueries({ queryKey: financeKeys.currentFee });
     },

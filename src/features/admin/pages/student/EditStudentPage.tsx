@@ -53,7 +53,10 @@ function EditStudentPage() {
     dateOfBirth: toNullable(draft.dateOfBirth),
     gender: (toNullable(draft.gender) as Gender | null) ?? null,
     cnic: toNullable(draft.cnic),
-    profileImageUrl: toNullable(draft.profileImageUrl),
+    // Unchanged pictures are left out: older ones may exceed today's size cap.
+    ...(draft.profileImageUrl !== (student?.profileImageUrl ?? "") && {
+      profileImageUrl: toNullable(draft.profileImageUrl),
+    }),
     phone: toNullable(draft.phone),
     address: toNullable(draft.address),
     city: toNullable(draft.city),

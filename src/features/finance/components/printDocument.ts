@@ -33,6 +33,10 @@ export function printErrorMessage(err: unknown): string {
  * Opens a printable document in a new tab. The tab is opened synchronously so
  * the browser treats it as a user gesture, then filled once the HTML arrives;
  * if the fetch fails the tab is closed and the reason is reported in-app.
+ *
+ * The HTML is shown in a sandboxed frame without scripts: the new tab shares
+ * this site's origin, so markup written into it directly could act as the user.
+ * That also stops the document's own auto-print, so printing starts from here.
  */
 export async function openPrintDocument(
   load: () => Promise<string>,
@@ -46,9 +50,21 @@ export async function openPrintDocument(
 
   try {
     const html = await load();
-    win.document.open();
-    win.document.write(html);
-    win.document.close();
+    win.opener = null;
+    win.document.title = "Print";
+    win.document.body.style.margin = "0";
+
+    const frame = win.document.createElement("iframe");
+    frame.title = "Printable document";
+    frame.setAttribute("sandbox", "allow-same-origin allow-modals");
+    frame.style.cssText = "display:block;width:100vw;height:100vh;border:0";
+    frame.onload = () => {
+      win.document.title = frame.contentDocument?.title || "Print";
+      frame.contentWindow?.focus();
+      frame.contentWindow?.print();
+    };
+    frame.srcdoc = html;
+    win.document.body.append(frame);
     win.focus();
   } catch (err) {
     win.close();

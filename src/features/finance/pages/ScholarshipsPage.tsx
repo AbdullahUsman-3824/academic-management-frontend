@@ -5,12 +5,14 @@ import { ButtonLoader, TableSkeleton } from "../../../components/loading";
 import ConfirmationDialog from "../../../components/modals/ConfirmationDialog";
 import {
   useBatchOptions,
+  useDecideScholarship,
   useGrantScholarship,
   useRevokeScholarship,
   useScholarships,
   useStudentCurrentFee,
   useStudentOptions,
 } from "../hooks/useFinanceQueries";
+import { errorText } from "../errorText";
 import type {
   Scholarship,
   ScholarshipStatus,
@@ -60,6 +62,7 @@ export default function ScholarshipsPage({ embedded = false }: ScholarshipsPageP
   const batches = useBatchOptions();
   const grant = useGrantScholarship();
   const revoke = useRevokeScholarship();
+  const decide = useDecideScholarship();
 
   const [open, setOpen] = useState(false);
   const [snack, setSnack] = useState<{
@@ -74,6 +77,7 @@ export default function ScholarshipsPage({ embedded = false }: ScholarshipsPageP
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [picked, setPicked] = useState<StudentSearchRow | null>(null);
+  const [decision, setDecision] = useState<{ scholarship: Scholarship; approve: boolean } | null>(null);
   const [revokeTarget, setRevokeTarget] = useState<Scholarship | null>(null);
 
   // ── Grant fields ─────────────────────────────────────────────────────────
@@ -162,24 +166,20 @@ export default function ScholarshipsPage({ embedded = false }: ScholarshipsPageP
   const submit = async () => {
     if (!picked || storedValue === null) return;
     try {
-      const res = await grant.mutateAsync({
+      await grant.mutateAsync({
         studentId: picked.id,
         type: scholarshipType,
         value: storedValue,
         reason: reason.trim() || undefined,
       });
-      const applied = (res as { appliedTo?: { netAmount: string } }).appliedTo;
       setSnack({
-        msg: applied
-          ? `Scholarship granted · fee is now ${money(applied.netAmount)}`
-          : "Scholarship granted · applies to the next fee assignment",
+        msg: "Scholarship sent for approval. Another person must approve it.",
         severity: "success",
       });
       setOpen(false);
     } catch (e) {
       setSnack({
-        msg:
-          (e as { message?: string })?.message ?? "Could not grant scholarship",
+        msg: errorText(e, "Could not grant scholarship"),
         severity: "error",
       });
     }
@@ -189,8 +189,25 @@ export default function ScholarshipsPage({ embedded = false }: ScholarshipsPageP
     try {
       await revoke.mutateAsync(s.id);
       setSnack({ msg: "Scholarship revoked", severity: "info" });
-    } catch {
-      setSnack({ msg: "Could not revoke scholarship", severity: "error" });
+    } catch (e) {
+      setSnack({ msg: errorText(e, "Could not revoke scholarship"), severity: "error" });
+    }
+  };
+
+  const doDecide = async (id: string, approve: boolean) => {
+    try {
+      const res = await decide.mutateAsync({ id, approve });
+      const applied = (res as { appliedTo?: { netAmount: string } | null }).appliedTo;
+      setSnack({
+        msg: !approve
+          ? "Scholarship rejected"
+          : applied
+            ? `Scholarship approved. The fee is now ${money(applied.netAmount)}.`
+            : "Scholarship approved. It applies to the next fee assignment.",
+        severity: approve ? "success" : "info",
+      });
+    } catch (e) {
+      setSnack({ msg: errorText(e, "Could not update the scholarship"), severity: "error" });
     }
   };
 
@@ -262,6 +279,22 @@ export default function ScholarshipsPage({ embedded = false }: ScholarshipsPageP
                     </span>
                   </td>
                   <td style={{ textAlign: "right" }}>
+                    {s.status === "PENDING" && (
+                      <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
+                        {([true, false] as const).map((approve) => (
+                          <button
+                            key={String(approve)}
+                            type="button"
+                            className={approve ? "btn" : "btn secondary"}
+                            style={{ padding: "4px 10px", fontSize: 12 }}
+                            disabled={decide.isPending}
+                            onClick={() => setDecision({ scholarship: s, approve })}
+                          >
+                            {approve ? "Approve" : "Reject"}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     {s.status === "ACTIVE" && (
                       <button
                         type="button"
@@ -478,8 +511,8 @@ export default function ScholarshipsPage({ embedded = false }: ScholarshipsPageP
                   {!feeQuery.isFetching && !fee && (
                     <div className="notice">
                       No open fee for this student yet. Enter the concession
-                      directly below — it is applied automatically when their
-                      next fee is assigned.
+                      directly below — once approved, it is applied automatically
+                      when their next fee is assigned.
                     </div>
                   )}
 
@@ -590,7 +623,7 @@ export default function ScholarshipsPage({ embedded = false }: ScholarshipsPageP
                       Current payable {money(payablePaisa / 100)} → New
                       payable {money((resultingPaisa ?? 0) / 100)} ·
                       concession {money(concessionPaisa / 100)}, applied to
-                      this fee now.
+                      this fee once another person approves it.
                     </div>
                   )}
 
@@ -600,7 +633,7 @@ export default function ScholarshipsPage({ embedded = false }: ScholarshipsPageP
                       style={{ marginTop: 14, marginBottom: 0 }}
                     >
                       Concession {money(storedValue)} · applied when this
-                      student&apos;s next fee is assigned.
+                      student&apos;s next fee is assigned, once approved.
                     </div>
                   )}
                 </>
@@ -632,15 +665,33 @@ export default function ScholarshipsPage({ embedded = false }: ScholarshipsPageP
                 onClick={submit}
               >
                 {grant.isPending ? (
-                  <ButtonLoader label="Granting scholarship">Granting…</ButtonLoader>
+                  <ButtonLoader label="Sending for approval">Sending…</ButtonLoader>
                 ) : (
-                  "Grant"
+                  "Send for approval"
                 )}
               </button>
             </div>
           </div>
         </div>
       )}
+
+      <ConfirmationDialog
+        open={!!decision}
+        title={decision?.approve ? "Approve scholarship" : "Reject scholarship"}
+        message={
+          decision?.approve
+            ? `Approve "${decision.scholarship.title}" for ${decision.scholarship.student?.stdRegNumber ?? "this student"}? It reduces the student's open fee immediately.`
+            : "The concession will not be applied to the student's fees."
+        }
+        confirmLabel={decision?.approve ? "Approve scholarship" : "Reject scholarship"}
+        tone={decision?.approve ? "primary" : "danger"}
+        onCancel={() => setDecision(null)}
+        onConfirm={() => {
+          const target = decision;
+          setDecision(null);
+          if (target) void doDecide(target.scholarship.id, target.approve);
+        }}
+      />
 
       <ConfirmationDialog
         open={!!revokeTarget}
@@ -684,7 +735,7 @@ export default function ScholarshipsPage({ embedded = false }: ScholarshipsPageP
         <div>
           <h1>Scholarships</h1>
           <div className="today">
-            Grant or revoke fee concessions for individual students.
+            Grant, approve or revoke fee concessions for individual students.
           </div>
         </div>
       </div>

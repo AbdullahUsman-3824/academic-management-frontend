@@ -474,7 +474,6 @@ export interface GrantScholarshipPayload {
   recurring?: boolean;
   effectiveFromSemesterId?: string;
   effectiveUntilSemesterId?: string;
-  status?: ScholarshipStatus;
   reason?: string;
 }
 
@@ -529,6 +528,12 @@ export const scholarshipsApi = {
 
   update: (id: string, payload: UpdateScholarshipPayload): Promise<Scholarship> =>
     apiClient.patch(`/finance/scholarships/${id}`, payload).then((r) => r.data.data),
+
+  approve: (id: string): Promise<Scholarship> =>
+    apiClient.post(`/finance/scholarships/${id}/approve`).then((r) => r.data.data),
+
+  reject: (id: string): Promise<Scholarship> =>
+    apiClient.post(`/finance/scholarships/${id}/reject`).then((r) => r.data.data),
 
   revoke: (id: string): Promise<Scholarship> =>
     apiClient.post(`/finance/scholarships/${id}/revoke`).then((r) => r.data.data),
@@ -595,6 +600,8 @@ export interface FeeVoucher {
   effectiveStatus?: VoucherStatus;
   /** List only: verified money received against this challan. */
   receivedAmount?: string;
+  /** List only: money recorded but not approved yet. */
+  pendingAmount?: string;
   /** List only: the most that can still be paid against this challan. */
   remainingAmount?: string;
   /** Stopped by the finance desk for the whole class — hidden from students. */

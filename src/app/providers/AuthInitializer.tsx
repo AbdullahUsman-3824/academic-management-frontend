@@ -1,9 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../../hooks/useAuth";
-import { useDispatch, useSelector } from "react-redux";
-import { RootState } from "../store";
-import { clearUser } from "../store/authSlice";
-import { Box } from "@mui/material";
+import { Alert, Box, Button } from "@mui/material";
 import logo from "../../assets/icons/law-college-logo.png";
 import background from "../../assets/images/lawcollegeimage1.webp";
 import { useInstitutionSettings } from "../../shared/institution/InstitutionSettingsProvider";
@@ -15,43 +12,31 @@ interface AuthInitializerProps {
 
 const AuthInitializer = ({ children }: AuthInitializerProps) => {
   const { refetchUser } = useAuth();
-  const dispatch = useDispatch();
-  const user = useSelector((state: RootState) => state.auth.user);
-  const [hasChecked, setHasChecked] = useState(false);
+  const [status, setStatus] = useState<"checking" | "ready" | "failed">("checking");
   const institution = useInstitutionSettings();
 
+  // Nothing renders until the server has said who this is. A 401 means nobody
+  // is signed in; any other failure says nothing about the session, so offer a
+  // retry instead of sending the user to the login page.
+  const checkSession = async () => {
+    const { error } = await refetchUser();
+    const httpStatus = (error as { response?: { status?: number } } | null)?.response?.status;
+    setStatus(!error || httpStatus === 401 ? "ready" : "failed");
+  };
+
+  const retry = () => {
+    setStatus("checking");
+    void checkSession();
+  };
+
   useEffect(() => {
-    // A cached user lets the page render immediately after reload; verify the
-    // cookie in the background so stale sessions are still rejected.
-    if (user) setHasChecked(true);
-
-    let isMounted = true;
-    const MIN_LOADING_TIME = 1400; // 1.4 seconds = one full pulse
-
-    const startTime = Date.now();
-
-    Promise.resolve(refetchUser()).then((result) => {
-      const status = (result.error as { response?: { status?: number } } | null)
-        ?.response?.status;
-      if (status === 401) dispatch(clearUser());
-    }).finally(() => {
-      if (!isMounted) return;
-
-      const elapsed = Date.now() - startTime;
-      const remaining = Math.max(0, MIN_LOADING_TIME - elapsed);
-
-      setTimeout(() => {
-        if (isMounted) setHasChecked(true);
-      }, remaining);
-    });
-
-    return () => {
-      isMounted = false;
-    };
+    // Left behind by earlier versions, which cached the user here.
+    window.localStorage.removeItem("auth.user");
+    void checkSession();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (!hasChecked) {
+  if (status !== "ready") {
     return (
       <Box
         sx={{
@@ -76,12 +61,25 @@ const AuthInitializer = ({ children }: AuthInitializerProps) => {
         />
 
         <Box sx={{ position: "relative", zIndex: 1 }}>
-          <PageLoader
-            label={`Loading ${institution.name}…`}
-            logo={institution.logo || logo}
-            logoAlt={`${institution.name} logo`}
-            logoClassName="auth-boot__logo"
-          />
+          {status === "failed" ? (
+            <Alert
+              severity="error"
+              action={
+                <Button color="inherit" size="small" onClick={retry}>
+                  Retry
+                </Button>
+              }
+            >
+              Could not reach the server. Check your connection and try again.
+            </Alert>
+          ) : (
+            <PageLoader
+              label={`Loading ${institution.name}…`}
+              logo={institution.logo || logo}
+              logoAlt={`${institution.name} logo`}
+              logoClassName="auth-boot__logo"
+            />
+          )}
         </Box>
 
         <style>
