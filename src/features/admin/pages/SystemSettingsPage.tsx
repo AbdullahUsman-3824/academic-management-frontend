@@ -2,9 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import SaveRounded from "@mui/icons-material/SaveRounded";
+import ReceiptLongRounded from "@mui/icons-material/ReceiptLongRounded";
 import VisibilityRounded from "@mui/icons-material/VisibilityRounded";
 import VisibilityOffRounded from "@mui/icons-material/VisibilityOffRounded";
 import apiClient from "../../../api/client";
+import { openPreviewDocument } from "../../finance/components/printDocument";
 import { ButtonLoader, CardSkeleton, Skeleton } from "../../../components/loading";
 
 type Setting = {
@@ -17,7 +19,12 @@ type Setting = {
 };
 type GroupedSettings = Record<string, Setting[]>;
 
-type SectionDef = { title: string; hint?: string; keys: string[] };
+type SectionDef = {
+  title: string;
+  hint?: string;
+  keys: string[];
+  action?: "voucher-preview";
+};
 type TabDef = { key: string; label: string; sections: SectionDef[] };
 
 const TABS: TabDef[] = [
@@ -28,7 +35,7 @@ const TABS: TabDef[] = [
       {
         title: "Identity",
         hint: "Shown in the portal header, page titles, and printed documents.",
-        keys: ["institution.name", "institution.logo"],
+        keys: ["institution.name", "institution.affiliations", "institution.logo"],
       },
       {
         title: "Contact details",
@@ -80,6 +87,7 @@ const TABS: TabDef[] = [
           "finance.bankAccount",
           "finance.paymentChannel",
         ],
+        action: "voucher-preview",
       },
       {
         title: "Closed period",
@@ -139,6 +147,7 @@ const LABELS: Record<string, string> = {
   "security.allowSelfServicePasswordReset": "Allow self-service password reset",
   "institution.name": "Institution name",
   "institution.logo": "Institution logo",
+  "institution.affiliations": "Affiliations",
   "institution.address": "Address",
   "institution.contactEmail": "Contact email",
   "institution.contactPhone": "Contact phone",
@@ -222,6 +231,19 @@ export default function SystemSettingsPage() {
 
   const setValue = (key: string, value: unknown) =>
     setValues((current) => ({ ...current, [key]: value }));
+
+  const previewVoucherTemplate = () => {
+    setError("");
+    void openPreviewDocument(
+      () =>
+        apiClient
+          .get<string>("/finance/vouchers/template-preview", {
+            responseType: "text",
+          })
+          .then((response) => String(response.data)),
+      (msg) => setError(msg),
+    );
+  };
 
   const save = async () => {
     setSaving(true);
@@ -308,8 +330,22 @@ export default function SystemSettingsPage() {
       );
     }
 
-    if (setting.sensitive) {
+    if (setting.key === "institution.affiliations") {
       return (
+        <label className="field-label" key={key}>
+          {label}
+          <textarea
+            className="field-control"
+            rows={2}
+            value={String(value ?? "")}
+            onChange={(event) => setValue(key, event.target.value)}
+          />
+          <span className="field-hint">{hint}</span>
+        </label>
+      );
+    }
+
+    if (setting.sensitive) {      return (
         <label className="field-label" key={key}>
           {label}
           <span className="settings-password">
@@ -436,10 +472,22 @@ export default function SystemSettingsPage() {
           <div className="settings-body" role="tabpanel">
             {currentTab.sections.map((section) => (
               <section className="settings-section" key={section.title}>
-                <div>
-                  <h2 className="settings-section__title">{section.title}</h2>
-                  {section.hint && (
-                    <p className="settings-section__hint">{section.hint}</p>
+                <div className="settings-section__head">
+                  <div>
+                    <h2 className="settings-section__title">{section.title}</h2>
+                    {section.hint && (
+                      <p className="settings-section__hint">{section.hint}</p>
+                    )}
+                  </div>
+                  {section.action === "voucher-preview" && (
+                    <button
+                      type="button"
+                      className="btn secondary small"
+                      onClick={previewVoucherTemplate}
+                    >
+                      <ReceiptLongRounded sx={{ fontSize: 16 }} />
+                      Preview voucher template
+                    </button>
                   )}
                 </div>
                 <div className="settings-grid">

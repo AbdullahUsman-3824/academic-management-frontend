@@ -42,16 +42,34 @@ export async function openPrintDocument(
   load: () => Promise<string>,
   onError: (message: string) => void,
 ): Promise<void> {
+  return openDocument(load, onError, true);
+}
+
+/** Opens a document for on-screen review in a new tab without the print dialog. */
+export async function openPreviewDocument(
+  load: () => Promise<string>,
+  onError: (message: string) => void,
+): Promise<void> {
+  return openDocument(load, onError, false);
+}
+
+async function openDocument(
+  load: () => Promise<string>,
+  onError: (message: string) => void,
+  printOnLoad: boolean,
+): Promise<void> {
   const win = window.open("", "_blank");
   if (!win) {
-    onError("Your browser blocked the print window — allow pop-ups for this site.");
+    onError(
+      `Your browser blocked the ${printOnLoad ? "print" : "preview"} window — allow pop-ups for this site.`,
+    );
     return;
   }
 
   try {
     const html = await load();
     win.opener = null;
-    win.document.title = "Print";
+    win.document.title = printOnLoad ? "Print" : "Preview";
     win.document.body.style.margin = "0";
 
     const frame = win.document.createElement("iframe");
@@ -59,9 +77,10 @@ export async function openPrintDocument(
     frame.setAttribute("sandbox", "allow-same-origin allow-modals");
     frame.style.cssText = "display:block;width:100vw;height:100vh;border:0";
     frame.onload = () => {
-      win.document.title = frame.contentDocument?.title || "Print";
+      win.document.title =
+        frame.contentDocument?.title || (printOnLoad ? "Print" : "Preview");
       frame.contentWindow?.focus();
-      frame.contentWindow?.print();
+      if (printOnLoad) frame.contentWindow?.print();
     };
     frame.srcdoc = html;
     win.document.body.append(frame);
