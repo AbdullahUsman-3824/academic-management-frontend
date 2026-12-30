@@ -41,6 +41,14 @@ VITE_CLOUDFLARE_TURNSTILE_SITE_KEY=<site key>
 - `npm run lint` — ESLint for all JavaScript and TypeScript files.
 - `npm run typecheck` — TypeScript type check.
 
+## Docker
+
+The image serves the built app on port 8080 with the security headers from `vercel.json`:
+
+```bash
+docker build --build-arg VITE_API_BASE_URL=<API URL> --build-arg VITE_CLOUDFLARE_TURNSTILE_SITE_KEY=<site key> -t academics-web .
+```
+
 ## Structure
 
 ```text
