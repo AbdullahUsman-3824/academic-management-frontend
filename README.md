@@ -26,10 +26,11 @@ npm install
 npm run dev
 ```
 
-Set the API base URL in `.env`:
+Set the API base URL and the public Cloudflare Turnstile site key in `.env`:
 
 ```text
 VITE_API_BASE_URL=http://localhost:3000
+VITE_CLOUDFLARE_TURNSTILE_SITE_KEY=<site key>
 ```
 
 ## Scripts

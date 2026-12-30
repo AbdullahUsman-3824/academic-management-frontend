@@ -3,6 +3,7 @@ import apiClient from "./client";
 export interface LoginRequest {
   username: string;
   password: string;
+  turnstileToken?: string;
 }
 
 export interface User {

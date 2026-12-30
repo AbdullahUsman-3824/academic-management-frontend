@@ -15,6 +15,8 @@ import logo from "../../assets/icons/law-college-logo.png";
 import background from "../../assets/images/lawcollegeimage1.webp";
 import { useInstitutionSettings } from "../../shared/institution/InstitutionSettingsProvider";
 import { ButtonLoader } from "../../components/loading";
+import TurnstileWidget from "./TurnstileWidget";
+import { TURNSTILE_SITE_KEY } from "./turnstile";
 
 // The server words 4xx answers for the person signing in: wrong details, or too
 // many attempts. Anything else is not something they can fix.
@@ -32,6 +34,8 @@ const LoginPage = () => {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState(null);
+  const [attempt, setAttempt] = useState(0);
 
   const { login, isLoggingIn, loginError } = useAuth();
   const navigate = useNavigate();
@@ -41,10 +45,15 @@ const LoginPage = () => {
     e.preventDefault();
 
     login(
-      { username, password },
+      { username, password, turnstileToken: turnstileToken ?? undefined },
       {
         onSuccess: () => {
           navigate("/");
+        },
+        onError: () => {
+          // The token is spent, so ask for a new one.
+          setTurnstileToken(null);
+          setAttempt((count) => count + 1);
         },
       },
     );
@@ -99,7 +108,8 @@ const LoginPage = () => {
             flexDirection: "column",
             alignItems: "center",
             gap: 2.5,
-            width: 280,
+            // The Turnstile widget needs at least 300px.
+            width: 300,
           }}
         >
           {/* Logo */}
@@ -172,6 +182,11 @@ const LoginPage = () => {
             }}
           />
 
+          {/* Bot Check */}
+          {TURNSTILE_SITE_KEY && (
+            <TurnstileWidget key={attempt} onToken={setTurnstileToken} />
+          )}
+
           {/* Error Message */}
           {loginError && (
             <Typography
@@ -189,7 +204,7 @@ const LoginPage = () => {
             type="submit"
             variant="contained"
             fullWidth
-            disabled={isLoggingIn}
+            disabled={isLoggingIn || Boolean(TURNSTILE_SITE_KEY && !turnstileToken)}
             sx={{
               mt: 1,
               backgroundColor: "#017348",
