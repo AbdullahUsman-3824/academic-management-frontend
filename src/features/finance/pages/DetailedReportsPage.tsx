@@ -242,6 +242,9 @@ function ReportState({
   );
 }
 
+const entryLabel = (r: CollectionReportRow) =>
+  r.type === "REVERSED" ? "Reversal" : "Payment";
+
 const COLLECTION_COLUMNS: Column<CollectionReportRow>[] = [
   { label: "Date", render: (r) => <DateText value={r.date} /> },
   { label: "Reg No", render: (r) => <span className="code">{r.stdRegNumber}</span> },
@@ -250,6 +253,7 @@ const COLLECTION_COLUMNS: Column<CollectionReportRow>[] = [
   { label: "Voucher", render: (r) => <span className="code">{r.voucherNo ?? "—"}</span>, minor: true },
   { label: "Method", render: (r) => r.method, minor: true },
   { label: "Received by", render: (r) => r.receivedBy ?? "—", minor: true },
+  { label: "Entry", render: (r) => entryLabel(r) },
   { label: "Amount", render: (r) => money(r.amount), numeric: true },
 ];
 
@@ -283,7 +287,7 @@ function CollectionsReport() {
   const exportRows = () =>
     downloadCsv(
       `fee-collection_${from}_to_${to}.csv`,
-      ["Date", "Reg No", "Student", "Batch", "Voucher", "Method", "Reference", "Received by", "Amount"],
+      ["Date", "Reg No", "Student", "Batch", "Voucher", "Method", "Reference", "Received by", "Entry", "Amount"],
       rows.map((r) => [
         r.date,
         r.stdRegNumber,
@@ -293,6 +297,7 @@ function CollectionsReport() {
         r.method,
         r.transactionRef,
         r.receivedBy,
+        entryLabel(r),
         r.amount,
       ]),
     );
@@ -345,7 +350,7 @@ function CollectionsReport() {
                 value={money(sum(rows.map((r) => r.amount)))}
                 sub={`${formatInstitutionDate(from)} to ${formatInstitutionDate(to)}`}
               />
-              <Kpi label="Payments" value={String(rows.length)} sub="Verified only" />
+              <Kpi label="Payments" value={String(rows.filter((r) => r.type === "RECEIVED").length)} sub="Verified, reversals subtracted" />
               <Kpi
                 label="Students"
                 value={String(new Set(rows.map((r) => r.stdRegNumber)).size)}
@@ -356,7 +361,7 @@ function CollectionsReport() {
               key={`${from}|${to}|${batch}|${term}`}
               rows={rows}
               columns={COLLECTION_COLUMNS}
-              rowKey={(r) => r.paymentId}
+              rowKey={(r) => `${r.paymentId}-${r.type}`}
               empty={
                 all.length === 0
                   ? "No verified payments in these dates."

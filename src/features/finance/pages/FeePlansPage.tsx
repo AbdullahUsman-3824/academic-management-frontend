@@ -2,7 +2,12 @@ import { formatInstitutionCurrency, formatInstitutionDate, useInstitutionSetting
 import { useState } from "react";
 import { Alert, Snackbar, type AlertColor } from "@mui/material";
 import { ButtonLoader, TableSkeleton } from "../../../components/loading";
+import ConfirmationDialog from "../../../components/modals/ConfirmationDialog";
+import { useAuth } from "../../../hooks/useAuth";
+import { useIsAdmin } from "../../../hooks/useIsAdmin";
+import { errorText } from "../errorText";
 import {
+  useActivateFeeStructure,
   useBatchOptions,
   useFeeStructures,
   useUpsertFeeStructure,
@@ -110,6 +115,10 @@ export default function FeePlansPage({ embedded = false }: FeePlansPageProps) {
   const structures = useFeeStructures();
   const batches = useBatchOptions();
   const upsert = useUpsertFeeStructure();
+  const activate = useActivateFeeStructure();
+  const { user } = useAuth();
+  const isAdmin = useIsAdmin();
+  const [approveTarget, setApproveTarget] = useState<FeeStructure | null>(null);
 
   const [selectedBatchId, setSelectedBatchId] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
@@ -200,12 +209,28 @@ export default function FeePlansPage({ embedded = false }: FeePlansPageProps) {
         },
       });
       setEditing(false);
-      setSnack({ msg: "Fee structure saved", severity: "success" });
+      setSnack({
+        msg: isAdmin
+          ? "Fee structure saved. It is now in force."
+          : "Draft saved. It takes effect once another person approves it.",
+        severity: "success",
+      });
     } catch (e) {
       setSnack({
-        msg: (e as { message?: string })?.message ?? "Could not save structure",
+        msg: errorText(e, "Could not save structure"),
         severity: "error",
       });
+    }
+  };
+
+  const approve = async (plan: FeeStructure) => {
+    try {
+      await activate.mutateAsync({ id: plan.id, updatedAt: plan.updatedAt ?? "" });
+      setSnack({ msg: "Fee structure approved and in force.", severity: "success" });
+    } catch (e) {
+      setSnack({ msg: errorText(e, "Could not approve the structure"), severity: "error" });
+    } finally {
+      setApproveTarget(null);
     }
   };
 
@@ -322,13 +347,12 @@ export default function FeePlansPage({ embedded = false }: FeePlansPageProps) {
       </div>
 
       <div className="card-body" style={{ display: "grid", gap: 22 }}>
-        {selected && selected.feeRecords > 0 && (
-          <div className="notice info" style={{ marginBottom: 0 }}>
-            {selected.feeRecords} student(s) already use this structure. Saving
-            will publish a new version (v{selected.version + 1}); existing fee
-            records keep their assigned amounts.
-          </div>
-        )}
+        <div className="notice info" style={{ marginBottom: 0 }}>
+          {isAdmin
+            ? "Saving puts these changes into force at once."
+            : "Saving keeps these changes as a draft. They take effect once another person approves them."}{" "}
+          Fees that are already assigned keep their amounts.
+        </div>
 
         <div className="form-grid two-col">
           <label className="field-label">
@@ -438,7 +462,7 @@ export default function FeePlansPage({ embedded = false }: FeePlansPageProps) {
           {upsert.isPending ? (
             <ButtonLoader label="Saving structure">Saving…</ButtonLoader>
           ) : (
-            "Save structure"
+            isAdmin ? "Save structure" : "Save draft"
           )}
         </button>
       </div>
@@ -460,10 +484,34 @@ export default function FeePlansPage({ embedded = false }: FeePlansPageProps) {
           </div>
           <StatusBadge status={s.status} />
         </div>
-        <button type="button" className="btn" onClick={startEdit}>
-          Edit structure
-        </button>
+        <div className="inline-actions">
+          <button type="button" className="btn secondary" onClick={startEdit}>
+            Edit structure
+          </button>
+          {s.status === "DRAFT" && (isAdmin || (s.proposedById && s.proposedById !== user?.id)) && (
+            <button type="button" className="btn" onClick={() => setApproveTarget(s)}>
+              Approve
+            </button>
+          )}
+        </div>
       </div>
+
+      {s.status === "DRAFT" && (
+        <div className="card-body" style={{ paddingBottom: 0 }}>
+          <div className="notice warning" style={{ marginBottom: 12 }}>
+            {isAdmin
+              ? "This draft is waiting for approval."
+              : !s.proposedById
+              ? "This draft must be opened and saved again before it can be approved."
+              : s.proposedById === user?.id
+                ? "You saved this draft. Another person has to approve it."
+                : "This draft is waiting for approval."}{" "}
+            {s.current
+              ? `Until then v${s.current.version} stays in force: ${money(s.current.recurringTotal)} per semester, ${money(s.current.firstSemesterTotal)} in the first.`
+              : "Until then no fee can be assigned to this batch."}
+          </div>
+        </div>
+      )}
 
       <div className="table-scroll">
         <table>
@@ -588,6 +636,9 @@ export default function FeePlansPage({ embedded = false }: FeePlansPageProps) {
                   </td>
                   <td>
                     <StatusBadge status={s.status} />
+                    {s.current && (
+                      <div className="subj-sub">v{s.current.version} in force</div>
+                    )}
                   </td>
                   <td>v{s.version}</td>
                   <td className="num">{money(s.recurringTotal)}</td>
@@ -719,6 +770,21 @@ export default function FeePlansPage({ embedded = false }: FeePlansPageProps) {
           </div>
         </div>
       )}
+
+      <ConfirmationDialog
+        open={!!approveTarget}
+        tone="primary"
+        title="Approve fee structure"
+        message={
+          approveTarget
+            ? `Put v${approveTarget.version} for ${approveTarget.batch?.name ?? "this batch"} into force? Students will be charged ${money(approveTarget.recurringTotal)} per semester and ${money(approveTarget.firstSemesterTotal)} in the first.`
+            : ""
+        }
+        confirmLabel="Approve structure"
+        loading={activate.isPending}
+        onCancel={() => setApproveTarget(null)}
+        onConfirm={() => approveTarget && void approve(approveTarget)}
+      />
 
       <Snackbar
         open={!!snack}

@@ -12,6 +12,8 @@ import {
   useStartInitialization,
   useValidateInitialization,
 } from "../../hooks/useInitializationQueries";
+import { initializationApi } from "../../api/initialization.api";
+import { downloadCredentials } from "../../components/users/NewCredentials";
 import { DatasetCard } from "../../components/initialization/DatasetCard";
 import { AcademicStructureCard } from "../../components/initialization/AcademicStructureCard";
 import { ValidationPanel } from "../../components/initialization/ValidationPanel";
@@ -168,6 +170,45 @@ function ImportReportView({ status }: { status: InitializationStatus }) {
   );
 }
 
+function DownloadPasswords() {
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const download = async () => {
+    setLoading(true);
+    setMessage("");
+    try {
+      const credentials = await initializationApi.credentials();
+      if (credentials.length > 0) {
+        downloadCredentials("imported-faculty-passwords.csv", credentials);
+      } else {
+        setMessage(
+          "The passwords are no longer available. Reset an account's password from its profile.",
+        );
+      }
+    } catch (error) {
+      setMessage(errorText(error, "Could not load the passwords."));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="init-actions">
+      <button type="button" className="btn secondary" onClick={() => void download()} disabled={loading}>
+        {loading ? (
+          <ButtonLoader label="Loading passwords">Loading…</ButtonLoader>
+        ) : (
+          "Download faculty passwords"
+        )}
+      </button>
+      <span className="meta" role="status">
+        {message || "Available for one day after the import, until the server restarts."}
+      </span>
+    </div>
+  );
+}
+
 export default function InitializationPage() {
   const statusQuery = useInitializationStatus();
   const schemaQuery = useInitializationSchema();
@@ -294,6 +335,7 @@ export default function InitializationPage() {
               normal workflows (Academic, Students, Faculty and Courses).
             </div>
             <ImportReportView status={status} />
+            <DownloadPasswords />
           </div>
         </div>
       </>
@@ -336,7 +378,11 @@ export default function InitializationPage() {
                 The student template has one sheet per batch. Students are enrolled in the
                 current session, and sections are created and filled automatically.
               </li>
-              <li>Accounts use the default passwords configured in System Settings.</li>
+              <li>
+                Students start with the default student password from System Settings. Each
+                faculty account gets its own temporary password; download that list within a day
+                of the import. Both must be changed at the first sign-in.
+              </li>
               <li>
                 No assessments, marks, results, fees or other operational history are
                 created.
@@ -498,6 +544,7 @@ export default function InitializationPage() {
                       "The previous initialization attempt did not complete."}
                   </div>
                   <ImportReportView status={status} />
+                  <DownloadPasswords />
                   <div className="init-actions">
                     <button type="button" className="btn" onClick={() => setCommitOpen(true)}>
                       Retry initialization

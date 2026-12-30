@@ -5,12 +5,17 @@ import { ButtonLoader, TableSkeleton } from "../../../components/loading";
 import ConfirmationDialog from "../../../components/modals/ConfirmationDialog";
 import {
   useBatchOptions,
+  useDecideScholarship,
   useGrantScholarship,
+  useKeepScholarship,
   useRevokeScholarship,
   useScholarships,
   useStudentCurrentFee,
   useStudentOptions,
 } from "../hooks/useFinanceQueries";
+import { useAuth } from "../../../hooks/useAuth";
+import { useIsAdmin } from "../../../hooks/useIsAdmin";
+import { errorText } from "../errorText";
 import type {
   Scholarship,
   ScholarshipStatus,
@@ -60,6 +65,10 @@ export default function ScholarshipsPage({ embedded = false }: ScholarshipsPageP
   const batches = useBatchOptions();
   const grant = useGrantScholarship();
   const revoke = useRevokeScholarship();
+  const keep = useKeepScholarship();
+  const { user } = useAuth();
+  const isAdmin = useIsAdmin();
+  const decide = useDecideScholarship();
 
   const [open, setOpen] = useState(false);
   const [snack, setSnack] = useState<{
@@ -74,7 +83,9 @@ export default function ScholarshipsPage({ embedded = false }: ScholarshipsPageP
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [picked, setPicked] = useState<StudentSearchRow | null>(null);
+  const [decision, setDecision] = useState<{ scholarship: Scholarship; approve: boolean } | null>(null);
   const [revokeTarget, setRevokeTarget] = useState<Scholarship | null>(null);
+  const [revokeReason, setRevokeReason] = useState("");
 
   // ── Grant fields ─────────────────────────────────────────────────────────
   const [amount, setAmount] = useState("");
@@ -162,35 +173,64 @@ export default function ScholarshipsPage({ embedded = false }: ScholarshipsPageP
   const submit = async () => {
     if (!picked || storedValue === null) return;
     try {
-      const res = await grant.mutateAsync({
+      await grant.mutateAsync({
         studentId: picked.id,
         type: scholarshipType,
         value: storedValue,
         reason: reason.trim() || undefined,
       });
-      const applied = (res as { appliedTo?: { netAmount: string } }).appliedTo;
       setSnack({
-        msg: applied
-          ? `Scholarship granted · fee is now ${money(applied.netAmount)}`
-          : "Scholarship granted · applies to the next fee assignment",
+        msg: isAdmin
+          ? "Scholarship granted. It applies now."
+          : "Scholarship sent for approval. Another person must approve it.",
         severity: "success",
       });
       setOpen(false);
     } catch (e) {
       setSnack({
-        msg:
-          (e as { message?: string })?.message ?? "Could not grant scholarship",
+        msg: errorText(e, "Could not grant scholarship"),
         severity: "error",
       });
     }
   };
 
-  const doRevoke = async (s: Scholarship) => {
+  const doRevoke = async (s: Scholarship, reasonText: string) => {
     try {
-      await revoke.mutateAsync(s.id);
-      setSnack({ msg: "Scholarship revoked", severity: "info" });
-    } catch {
-      setSnack({ msg: "Could not revoke scholarship", severity: "error" });
+      const res = await revoke.mutateAsync({ id: s.id, reason: reasonText || undefined });
+      setSnack({
+        msg: res.awaitingConfirmation
+          ? "Revocation requested. Another person must confirm it."
+          : "Scholarship revoked",
+        severity: "info",
+      });
+    } catch (e) {
+      setSnack({ msg: errorText(e, "Could not revoke scholarship"), severity: "error" });
+    }
+  };
+
+  const doKeep = async (s: Scholarship) => {
+    try {
+      await keep.mutateAsync(s.id);
+      setSnack({ msg: "Revocation turned down. The scholarship stays.", severity: "success" });
+    } catch (e) {
+      setSnack({ msg: errorText(e, "Could not update the scholarship"), severity: "error" });
+    }
+  };
+
+  const doDecide = async (scholarship: Scholarship, approve: boolean) => {
+    try {
+      const res = await decide.mutateAsync({ scholarship, approve });
+      const applied = (res as { appliedTo?: { netAmount: string } | null }).appliedTo;
+      setSnack({
+        msg: !approve
+          ? "Scholarship rejected"
+          : applied
+            ? `Scholarship approved. The fee is now ${money(applied.netAmount)}.`
+            : "Scholarship approved. It applies to the next fee assignment.",
+        severity: approve ? "success" : "info",
+      });
+    } catch (e) {
+      setSnack({ msg: errorText(e, "Could not update the scholarship"), severity: "error" });
     }
   };
 
@@ -252,7 +292,7 @@ export default function ScholarshipsPage({ embedded = false }: ScholarshipsPageP
                   <td>{s.type === "PERCENTAGE" ? "Percentage" : "Fixed amount"}</td>
                   <td>
                     <span className="credit-pill">
-                      {s.type === "PERCENTAGE" ? `${money(s.value)}%` : `${money(s.value)}`}
+                      {s.type === "PERCENTAGE" ? `${Number(s.value)}%` : `${money(s.value)}`}
                     </span>
                   </td>
                   <td className="subj-sub">{s.reason || "—"}</td>
@@ -260,17 +300,54 @@ export default function ScholarshipsPage({ embedded = false }: ScholarshipsPageP
                     <span className={`status ${STATUS_CLASS[s.status] ?? "closed"}`}>
                       {s.status}
                     </span>
+                    {s.revokeRequestedById && s.status === "ACTIVE" && (
+                      <div className="subj-sub">Revocation requested: {s.revokeReason}</div>
+                    )}
                   </td>
                   <td style={{ textAlign: "right" }}>
+                    {s.status === "PENDING" && (
+                      <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
+                        {([true, false] as const).map((approve) => (
+                          <button
+                            key={String(approve)}
+                            type="button"
+                            className={approve ? "btn" : "btn secondary"}
+                            style={{ padding: "4px 10px", fontSize: 12 }}
+                            disabled={decide.isPending}
+                            onClick={() => setDecision({ scholarship: s, approve })}
+                          >
+                            {approve ? "Approve" : "Reject"}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     {s.status === "ACTIVE" && (
-                      <button
-                        type="button"
-                        className="btn secondary"
-                        style={{ padding: "4px 10px", fontSize: 12 }}
-                        onClick={() => setRevokeTarget(s)}
-                      >
-                        Revoke
-                      </button>
+                      <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
+                        {s.revokeRequestedById && (
+                          <button
+                            type="button"
+                            className="btn secondary"
+                            style={{ padding: "4px 10px", fontSize: 12 }}
+                            disabled={keep.isPending}
+                            onClick={() => void doKeep(s)}
+                          >
+                            Keep
+                          </button>
+                        )}
+                        {(isAdmin || s.revokeRequestedById !== user?.id) && (
+                          <button
+                            type="button"
+                            className="btn secondary"
+                            style={{ padding: "4px 10px", fontSize: 12 }}
+                            onClick={() => {
+                              setRevokeReason("");
+                              setRevokeTarget(s);
+                            }}
+                          >
+                            {s.revokeRequestedById ? "Confirm revocation" : "Revoke"}
+                          </button>
+                        )}
+                      </div>
                     )}
                   </td>
                 </tr>
@@ -478,8 +555,8 @@ export default function ScholarshipsPage({ embedded = false }: ScholarshipsPageP
                   {!feeQuery.isFetching && !fee && (
                     <div className="notice">
                       No open fee for this student yet. Enter the concession
-                      directly below — it is applied automatically when their
-                      next fee is assigned.
+                      directly below — once approved, it is applied automatically
+                      when their next fee is assigned.
                     </div>
                   )}
 
@@ -590,7 +667,7 @@ export default function ScholarshipsPage({ embedded = false }: ScholarshipsPageP
                       Current payable {money(payablePaisa / 100)} → New
                       payable {money((resultingPaisa ?? 0) / 100)} ·
                       concession {money(concessionPaisa / 100)}, applied to
-                      this fee now.
+                      this fee {isAdmin ? "at once" : "once another person approves it"}.
                     </div>
                   )}
 
@@ -600,7 +677,7 @@ export default function ScholarshipsPage({ embedded = false }: ScholarshipsPageP
                       style={{ marginTop: 14, marginBottom: 0 }}
                     >
                       Concession {money(storedValue)} · applied when this
-                      student&apos;s next fee is assigned.
+                      student&apos;s next fee is assigned, once approved.
                     </div>
                   )}
                 </>
@@ -632,9 +709,11 @@ export default function ScholarshipsPage({ embedded = false }: ScholarshipsPageP
                 onClick={submit}
               >
                 {grant.isPending ? (
-                  <ButtonLoader label="Granting scholarship">Granting…</ButtonLoader>
+                  <ButtonLoader label={isAdmin ? "Granting" : "Sending for approval"}>
+                    {isAdmin ? "Granting…" : "Sending…"}
+                  </ButtonLoader>
                 ) : (
-                  "Grant"
+                  isAdmin ? "Grant scholarship" : "Send for approval"
                 )}
               </button>
             </div>
@@ -643,21 +722,60 @@ export default function ScholarshipsPage({ embedded = false }: ScholarshipsPageP
       )}
 
       <ConfirmationDialog
+        open={!!decision}
+        title={decision?.approve ? "Approve scholarship" : "Reject scholarship"}
+        message={
+          decision?.approve
+            ? `Approve "${decision.scholarship.title}" (${
+                decision.scholarship.type === "PERCENTAGE"
+                  ? `${Number(decision.scholarship.value)}%`
+                  : money(decision.scholarship.value)
+              }) for ${decision.scholarship.student?.stdRegNumber ?? "this student"}? It reduces the student's open fee immediately.`
+            : "The concession will not be applied to the student's fees."
+        }
+        confirmLabel={decision?.approve ? "Approve scholarship" : "Reject scholarship"}
+        tone={decision?.approve ? "primary" : "danger"}
+        onCancel={() => setDecision(null)}
+        onConfirm={() => {
+          const target = decision;
+          setDecision(null);
+          if (target) void doDecide(target.scholarship, target.approve);
+        }}
+      />
+
+      <ConfirmationDialog
         open={!!revokeTarget}
         title="Revoke scholarship"
         message={
           revokeTarget
-            ? `Revoke "${revokeTarget.title}" for ${revokeTarget.student?.stdRegNumber ?? "this student"}?`
+            ? revokeTarget.revokeRequestedById
+              ? `Revoke "${revokeTarget.title}" for ${revokeTarget.student?.stdRegNumber ?? "this student"}? The open fee goes back up by the discount. Reason given: ${revokeTarget.revokeReason ?? "none"}`
+              : isAdmin
+                ? `Revoke "${revokeTarget.title}" for ${revokeTarget.student?.stdRegNumber ?? "this student"}? The open fee goes back up by the discount.`
+                : `Ask to revoke "${revokeTarget.title}" for ${revokeTarget.student?.stdRegNumber ?? "this student"}? Another person has to confirm it.`
             : ""
         }
-        confirmLabel="Revoke scholarship"
+        confirmLabel={isAdmin || revokeTarget?.revokeRequestedById ? "Revoke scholarship" : "Request revocation"}
+        confirmDisabled={!revokeTarget?.revokeRequestedById && revokeReason.trim().length < 5}
         onCancel={() => setRevokeTarget(null)}
         onConfirm={() => {
           const target = revokeTarget;
           setRevokeTarget(null);
-          if (target) void doRevoke(target);
+          if (target) void doRevoke(target, revokeReason.trim());
         }}
-      />
+      >
+        {!revokeTarget?.revokeRequestedById && (
+          <label className="field-label" style={{ marginTop: 14 }}>
+            Reason
+            <input
+              className="field-control"
+              maxLength={500}
+              value={revokeReason}
+              onChange={(e) => setRevokeReason(e.target.value)}
+            />
+          </label>
+        )}
+      </ConfirmationDialog>
 
       <Snackbar
         open={!!snack}
@@ -684,7 +802,7 @@ export default function ScholarshipsPage({ embedded = false }: ScholarshipsPageP
         <div>
           <h1>Scholarships</h1>
           <div className="today">
-            Grant or revoke fee concessions for individual students.
+            Grant, approve or revoke fee concessions for individual students.
           </div>
         </div>
       </div>

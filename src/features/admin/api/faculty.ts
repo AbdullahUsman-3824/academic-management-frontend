@@ -55,7 +55,6 @@ export interface CreateFacultyPayload {
   qualification?: string;
   joiningDate?: string;
   username?: string;
-  password?: string;
 }
 
 export interface UpdateFacultyPayload {
@@ -122,8 +121,11 @@ export async function getFacultyById(id: string): Promise<FacultyWithUser> {
 
 export async function createFaculty(
   payload: CreateFacultyPayload,
-): Promise<FacultyWithUser> {
-  const { data } = await apiClient.post<ApiOne>("/faculty", payload);
+): Promise<FacultyWithUser & { temporaryPassword: string }> {
+  const { data } = await apiClient.post<{
+    success: boolean;
+    data: FacultyWithUser & { temporaryPassword: string };
+  }>("/faculty", payload);
   return data.data;
 }
 

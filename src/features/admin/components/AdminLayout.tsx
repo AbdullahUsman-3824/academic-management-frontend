@@ -21,6 +21,7 @@ import {
   ManageAccountsRounded as UsersIcon,
   CampaignRounded as CampaignIcon,
   SettingsRounded as SettingsIcon,
+  HistoryRounded as AuditLogIcon,
   CloudUploadRounded as InitializationIcon,
 } from "@mui/icons-material";
 
@@ -34,6 +35,7 @@ const navIcons: Record<string, ReactNode> = {
   [adminPaths.batchCourses]: <BatchCoursesIcon fontSize="small" />,
   [adminPaths.finance]: <FinanceIcon fontSize="small" />,
   [adminPaths.announcements]: <CampaignIcon fontSize="small" />,
+  [adminPaths.auditLog]: <AuditLogIcon fontSize="small" />,
   [adminPaths.settings]: <SettingsIcon fontSize="small" />,
   [adminPaths.initialization]: <InitializationIcon fontSize="small" />,
 };

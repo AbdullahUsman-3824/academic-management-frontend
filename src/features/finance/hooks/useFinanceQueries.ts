@@ -3,9 +3,11 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  type QueryClient,
 } from "@tanstack/react-query";
 import { academicSessionsApi } from "../../../api/academics";
 import {
+  auditLogApi,
   feePlansApi,
   feeRecordsApi,
   financeOptionsApi,
@@ -15,12 +17,15 @@ import {
   paymentsApi,
   reportsApi,
   type AssignSessionPayload,
+  type AuditLogParams,
   type ClassScopePayload,
   type GrantScholarshipPayload,
+  type IssueCustomVoucherPayload,
   type IssueVoucherPayload,
   type PaymentStatus,
   type RecordPaymentPayload,
   type ReissueVoucherPayload,
+  type Scholarship,
   type ScholarshipStatus,
   type SplitInstallmentsPayload,
   type StudentSearchParams,
@@ -205,6 +210,18 @@ export function useUpsertFeeStructure() {
   });
 }
 
+export function useActivateFeeStructure() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, updatedAt }: { id: string; updatedAt: string }) =>
+      feePlansApi.activate(id, updatedAt),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: financeKeys.plans });
+      qc.invalidateQueries({ queryKey: ["finance", "assignment-preview"] });
+    },
+  });
+}
+
 export function useAssignSession() {
   const qc = useQueryClient();
   return useMutation({
@@ -268,12 +285,31 @@ export function useGrantScholarship() {
   return useMutation({
     mutationFn: (payload: GrantScholarshipPayload) =>
       scholarshipsApi.grant(payload),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: financeKeys.scholarships });
-      // The grant re-prices the student's open fee record.
-      qc.invalidateQueries({ queryKey: financeKeys.records });
-      qc.invalidateQueries({ queryKey: financeKeys.currentFee });
-    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: financeKeys.scholarships }),
+  });
+}
+
+/** Approving or revoking a scholarship re-prices the open fee and its challans. */
+function invalidateRepricedFees(qc: QueryClient) {
+  for (const queryKey of [
+    financeKeys.scholarships,
+    financeKeys.records,
+    financeKeys.currentFee,
+    financeKeys.vouchers,
+    financeKeys.reports,
+  ]) {
+    void qc.invalidateQueries({ queryKey });
+  }
+}
+
+export function useDecideScholarship() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ scholarship, approve }: { scholarship: Scholarship; approve: boolean }) =>
+      approve
+        ? scholarshipsApi.approve(scholarship.id, scholarship.updatedAt)
+        : scholarshipsApi.reject(scholarship.id),
+    onSuccess: () => invalidateRepricedFees(qc),
   });
 }
 
@@ -289,7 +325,16 @@ export function useUpdateScholarship() {
 export function useRevokeScholarship() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => scholarshipsApi.revoke(id),
+    mutationFn: ({ id, reason }: { id: string; reason?: string }) =>
+      scholarshipsApi.revoke(id, reason),
+    onSuccess: () => invalidateRepricedFees(qc),
+  });
+}
+
+export function useKeepScholarship() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => scholarshipsApi.keep(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: financeKeys.scholarships }),
   });
 }
@@ -314,6 +359,20 @@ export function useIssueVoucher() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (payload: IssueVoucherPayload) => vouchersApi.issue(payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: financeKeys.vouchers });
+      qc.invalidateQueries({ queryKey: financeKeys.records });
+      qc.invalidateQueries({ queryKey: financeKeys.feeHistory });
+    },
+  });
+}
+
+/** Challan for an amount of the desk's choice; changes the installments too. */
+export function useIssueCustomVoucher() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: IssueCustomVoucherPayload) =>
+      vouchersApi.issueCustom(payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: financeKeys.vouchers });
       qc.invalidateQueries({ queryKey: financeKeys.records });
@@ -456,7 +515,8 @@ export function useRejectPayment() {
 export function useReversePayment() {
   const invalidate = useInvalidatePaymentState();
   return useMutation({
-    mutationFn: (id: string) => paymentsApi.reverse(id),
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      paymentsApi.reverse(id, reason),
     onSuccess: invalidate,
   });
 }
@@ -476,6 +536,14 @@ export function useCollectionSummary(params?: { from?: string; to?: string }) {
     queryKey: [...financeKeys.reports, "collection", params ?? {}] as const,
     queryFn: () => reportsApi.collectionSummary(params),
     staleTime: 60 * 1000,
+  });
+}
+
+export function useAuditLog(params: AuditLogParams) {
+  return useQuery({
+    queryKey: ["finance", "audit-log", params] as const,
+    queryFn: () => auditLogApi.list(params),
+    placeholderData: keepPreviousData,
   });
 }
 

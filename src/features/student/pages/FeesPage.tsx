@@ -123,7 +123,7 @@ function FeesPage() {
                 <button
                   type="button"
                   className="btn"
-                  onClick={() => window.open(myVoucherPrintUrl(active.id), "_blank")}
+                  onClick={() => window.open(myVoucherPrintUrl(active.id), "_blank", "noopener")}
                 >
                   Print / Download challan
                 </button>

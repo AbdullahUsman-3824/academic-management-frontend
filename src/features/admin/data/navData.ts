@@ -26,6 +26,7 @@ export const adminPaths = {
   finance: "/finance",
   announcements: "/announcements",
   settings: "/settings",
+  auditLog: "/audit-log",
   initialization: "/initialization",
 };
 
@@ -64,6 +65,7 @@ export const adminNavSections: AdminNavSection[] = [
     label: "System",
     items: [
       { label: "Data Initialization", path: adminPaths.initialization },
+      { label: "Audit Log", path: adminPaths.auditLog },
       { label: "System Settings", path: adminPaths.settings },
     ],
   },

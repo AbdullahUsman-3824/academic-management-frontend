@@ -15,9 +15,9 @@ export interface InstitutionSettings {
 }
 
 const defaults: InstitutionSettings = {
-  name: "Muhammadan Law College", logo: "", address: "", contactEmail: "",
-  contactPhone: "", websiteUrl: "", timezone: "Asia/Karachi",
-  dateFormat: "DD-MM-YYYY", currency: "PKR",
+  name: "Muhammadan Law College Sahiwal", logo: "", address: "6-A Stadium Road, Sahiwal",
+  contactEmail: "", contactPhone: "040-4221132, 0300-9693059", websiteUrl: "",
+  timezone: "Asia/Karachi", dateFormat: "DD-MM-YYYY", currency: "PKR",
 };
 let currentSettings: InstitutionSettings = defaults;
 export function getInstitutionSettingsSnapshot() { return currentSettings; }

@@ -8,10 +8,12 @@ import {
 } from "../hooks/useFacultyQueries";
 import { previewFacultyUsername } from "../api/faculty";
 import type { CreateFacultyPayload, FacultyStatus } from "../api/faculty";
+import NewCredentials from "../components/users/NewCredentials";
+import type { NewCredential } from "../components/users/NewCredentials";
 import AdminPasswordResetDialog from "../components/users/AdminPasswordResetDialog";
 import { BackButton } from "../components/BackButton";
 import { PageHeader } from "../components/PageHeader";
-import { toLabel } from "../helpers/student.helpers";
+import { extractErrorMessage, toLabel } from "../helpers/student.helpers";
 import { ButtonLoader, ProfileSkeleton, TableSkeleton } from "../../../components/loading";
 
 const statusClass: Record<FacultyStatus, string> = {
@@ -283,7 +285,7 @@ function CreateFacultyDialog({ onClose }: { onClose: () => void }) {
     username: "",
   });
   const [usernameEdited, setUsernameEdited] = useState(false);
-  const [createdUsername, setCreatedUsername] = useState("");
+  const [created, setCreated] = useState<NewCredential | null>(null);
   const [formError, setFormError] = useState("");
 
   useEffect(() => {
@@ -332,10 +334,13 @@ function CreateFacultyDialog({ onClose }: { onClose: () => void }) {
       username: values.username.trim() || undefined,
     };
     try {
-      const created = await createFaculty.mutateAsync(payload);
-      setCreatedUsername(created.user?.username ?? values.username.trim());
+      const faculty = await createFaculty.mutateAsync(payload);
+      setCreated({
+        username: faculty.user?.username ?? values.username.trim(),
+        temporaryPassword: faculty.temporaryPassword,
+      });
     } catch (error) {
-      setFormError((error as Error).message || "Could not create faculty account.");
+      setFormError(extractErrorMessage(error, "Could not create faculty account."));
     }
   };
 
@@ -353,7 +358,7 @@ function CreateFacultyDialog({ onClose }: { onClose: () => void }) {
   );
 
   return (
-    <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && !createFaculty.isPending && onClose()} style={{ position: "fixed", inset: 0, zIndex: 1000, display: "grid", placeItems: "center", padding: 16, background: "rgba(0, 0, 0, .45)" }}>
+    <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && !createFaculty.isPending && !created && onClose()} style={{ position: "fixed", inset: 0, zIndex: 1000, display: "grid", placeItems: "center", padding: 16, background: "rgba(0, 0, 0, .45)" }}>
       <form className="card" onSubmit={submit} style={{ width: "min(680px, calc(100vw - 32px))", maxHeight: "90vh", overflow: "auto", padding: 24 }}>
         <div className="card-head"><h2>Add faculty member</h2></div>
         <div className="toolbar-grid" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 14 }}>
@@ -391,14 +396,14 @@ function CreateFacultyDialog({ onClose }: { onClose: () => void }) {
             <span className="meta">Generated from the faculty name. You can edit it before creating the account.</span>
           </label>
         </div>
-        {createdUsername ? (
-          <div className="notice success" role="status" style={{ marginTop: 14 }}>
-            Faculty account created. Username: <strong>{createdUsername}</strong>
+        {created && (
+          <div style={{ marginTop: 14 }}>
+            <NewCredentials {...created} />
           </div>
-        ) : null}
+        )}
         {formError && <p className="notice error" role="alert">{formError}</p>}
         <div className="inline-actions" style={{ justifyContent: "flex-end", marginTop: 18 }}>
-          {createdUsername ? (
+          {created ? (
             <button type="button" className="btn" onClick={onClose}>Done</button>
           ) : (
             <>

@@ -2,9 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import SaveRounded from "@mui/icons-material/SaveRounded";
+import ReceiptLongRounded from "@mui/icons-material/ReceiptLongRounded";
 import VisibilityRounded from "@mui/icons-material/VisibilityRounded";
 import VisibilityOffRounded from "@mui/icons-material/VisibilityOffRounded";
 import apiClient from "../../../api/client";
+import { openPreviewDocument } from "../../finance/components/printDocument";
 import { ButtonLoader, CardSkeleton, Skeleton } from "../../../components/loading";
 
 type Setting = {
@@ -17,7 +19,12 @@ type Setting = {
 };
 type GroupedSettings = Record<string, Setting[]>;
 
-type SectionDef = { title: string; hint?: string; keys: string[] };
+type SectionDef = {
+  title: string;
+  hint?: string;
+  keys: string[];
+  action?: "voucher-preview";
+};
 type TabDef = { key: string; label: string; sections: SectionDef[] };
 
 const TABS: TabDef[] = [
@@ -28,7 +35,7 @@ const TABS: TabDef[] = [
       {
         title: "Identity",
         hint: "Shown in the portal header, page titles, and printed documents.",
-        keys: ["institution.name", "institution.logo"],
+        keys: ["institution.name", "institution.affiliations", "institution.logo"],
       },
       {
         title: "Contact details",
@@ -68,16 +75,35 @@ const TABS: TabDef[] = [
     ],
   },
   {
+    key: "finance",
+    label: "Finance",
+    sections: [
+      {
+        title: "Bank account on challans",
+        hint: "Printed on every new challan. The finance desk cannot change it per challan.",
+        keys: [
+          "finance.bankName",
+          "finance.bankBranch",
+          "finance.bankAccount",
+          "finance.paymentChannel",
+        ],
+        action: "voucher-preview",
+      },
+      {
+        title: "Closed period",
+        hint: "Protects months that were already reported.",
+        keys: ["finance.booksClosedThrough"],
+      },
+    ],
+  },
+  {
     key: "accounts",
     label: "Accounts & Security",
     sections: [
       {
-        title: "Default account setup",
-        hint: "Applied when student and faculty accounts are created.",
-        keys: [
-          "student.defaultPassword",
-          "faculty.defaultPassword",
-        ],
+        title: "Student accounts",
+        hint: "Students sign in with their registration number and this password, then choose their own. Faculty accounts each get their own temporary password.",
+        keys: ["student.defaultPassword"],
       },
       {
         title: "Authentication",
@@ -103,7 +129,11 @@ const TABS: TabDef[] = [
 
 const LABELS: Record<string, string> = {
   "student.defaultPassword": "Default student password",
-  "faculty.defaultPassword": "Default faculty password",
+  "finance.bankName": "Bank name",
+  "finance.bankBranch": "Branch",
+  "finance.bankAccount": "Account number / IBAN",
+  "finance.paymentChannel": "Payment channel",
+  "finance.booksClosedThrough": "Books closed through",
   "academic.defaultProgramDuration": "Program duration (years)",
   "academic.defaultSectionCapacity": "Default section capacity",
   "allocation.maxPerFacultyPerSession": "Max allocations per faculty / session",
@@ -117,6 +147,7 @@ const LABELS: Record<string, string> = {
   "security.allowSelfServicePasswordReset": "Allow self-service password reset",
   "institution.name": "Institution name",
   "institution.logo": "Institution logo",
+  "institution.affiliations": "Affiliations",
   "institution.address": "Address",
   "institution.contactEmail": "Contact email",
   "institution.contactPhone": "Contact phone",
@@ -152,9 +183,9 @@ export default function SystemSettingsPage() {
   const [snapshot, setSnapshot] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [passwordVisibility, setPasswordVisibility] = useState<Record<string, boolean>>({});
   const queryClient = useQueryClient();
 
   const load = async () => {
@@ -200,6 +231,19 @@ export default function SystemSettingsPage() {
 
   const setValue = (key: string, value: unknown) =>
     setValues((current) => ({ ...current, [key]: value }));
+
+  const previewVoucherTemplate = () => {
+    setError("");
+    void openPreviewDocument(
+      () =>
+        apiClient
+          .get<string>("/finance/vouchers/template-preview", {
+            responseType: "text",
+          })
+          .then((response) => String(response.data)),
+      (msg) => setError(msg),
+    );
+  };
 
   const save = async () => {
     setSaving(true);
@@ -286,50 +330,61 @@ export default function SystemSettingsPage() {
       );
     }
 
-    const numeric = typeof setting.value === "number";
-    if (setting.sensitive) {
+    if (setting.key === "institution.affiliations") {
       return (
+        <label className="field-label" key={key}>
+          {label}
+          <textarea
+            className="field-control"
+            rows={2}
+            value={String(value ?? "")}
+            onChange={(event) => setValue(key, event.target.value)}
+          />
+          <span className="field-hint">{hint}</span>
+        </label>
+      );
+    }
+
+    if (setting.sensitive) {      return (
         <label className="field-label" key={key}>
           {label}
           <span className="settings-password">
             <input
               className="field-control"
-              type={passwordVisibility[key] ? "text" : "password"}
+              type={passwordVisible ? "text" : "password"}
               value={String(value ?? "")}
               autoComplete="new-password"
+              placeholder="Not set: students cannot be added yet"
               onChange={(event) => setValue(key, event.target.value)}
             />
             <button
               type="button"
               className="icon-btn"
-              aria-label={passwordVisibility[key] ? "Hide password" : "Show password"}
-              onClick={() =>
-                setPasswordVisibility((current) => ({
-                  ...current,
-                  [key]: !current[key],
-                }))
-              }
+              aria-label={passwordVisible ? "Hide password" : "Show password"}
+              onClick={() => setPasswordVisible((visible) => !visible)}
             >
-              {passwordVisibility[key] ? (
+              {passwordVisible ? (
                 <VisibilityOffRounded sx={{ fontSize: 18 }} />
               ) : (
                 <VisibilityRounded sx={{ fontSize: 18 }} />
               )}
             </button>
           </span>
-          <span className="field-hint">
-            Administrator-only default. Account passwords are stored hashed.
-          </span>
+          <span className="field-hint">{hint}</span>
         </label>
       );
     }
+
+    const numeric = typeof setting.value === "number";
 
     return (
       <label className="field-label" key={key}>
         {label}
         <input
           className="field-control"
-          type={numeric ? "number" : "text"}
+          type={
+            numeric ? "number" : key === "finance.booksClosedThrough" ? "date" : "text"
+          }
           min={numeric ? 1 : undefined}
           step={numeric ? 1 : undefined}
           value={String(value ?? "")}
@@ -417,10 +472,22 @@ export default function SystemSettingsPage() {
           <div className="settings-body" role="tabpanel">
             {currentTab.sections.map((section) => (
               <section className="settings-section" key={section.title}>
-                <div>
-                  <h2 className="settings-section__title">{section.title}</h2>
-                  {section.hint && (
-                    <p className="settings-section__hint">{section.hint}</p>
+                <div className="settings-section__head">
+                  <div>
+                    <h2 className="settings-section__title">{section.title}</h2>
+                    {section.hint && (
+                      <p className="settings-section__hint">{section.hint}</p>
+                    )}
+                  </div>
+                  {section.action === "voucher-preview" && (
+                    <button
+                      type="button"
+                      className="btn secondary small"
+                      onClick={previewVoucherTemplate}
+                    >
+                      <ReceiptLongRounded sx={{ fontSize: 16 }} />
+                      Preview voucher template
+                    </button>
                   )}
                 </div>
                 <div className="settings-grid">

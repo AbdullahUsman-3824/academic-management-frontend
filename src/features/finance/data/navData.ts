@@ -12,6 +12,7 @@ export const financePaths = {
   vouchers: "/vouchers",
   payments: "/payments",
   reports: "/reports",
+  auditLog: "/audit-log",
 };
 
 export const financeNavItems = [
@@ -23,4 +24,5 @@ export const financeNavItems = [
   { label: "Fee Defaulters", path: financePaths.feeDefaulters },
   { label: "Payments", path: financePaths.payments },
   { label: "Reports", path: financePaths.reports },
+  { label: "Audit Log", path: financePaths.auditLog },
 ];

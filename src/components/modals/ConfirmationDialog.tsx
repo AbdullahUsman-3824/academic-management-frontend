@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   Dialog,
   DialogActions,
@@ -16,6 +17,9 @@ type Props = {
   onCancel: () => void;
   tone?: "danger" | "primary";
   loading?: boolean;
+  /** Extra input the decision needs, shown under the message. */
+  children?: ReactNode;
+  confirmDisabled?: boolean;
 };
 
 export default function ConfirmationDialog({
@@ -27,6 +31,8 @@ export default function ConfirmationDialog({
   onCancel,
   tone = "danger",
   loading = false,
+  children,
+  confirmDisabled = false,
 }: Props) {
   return (
     <Dialog
@@ -72,6 +78,7 @@ export default function ConfirmationDialog({
         >
           {message}
         </DialogContentText>
+        {children}
       </DialogContent>
       <DialogActions sx={{ px: 2.5, pb: 2 }}>
         <button type="button" className="btn secondary" onClick={onCancel} disabled={loading}>
@@ -81,7 +88,7 @@ export default function ConfirmationDialog({
           type="button"
           className="btn"
           onClick={onConfirm}
-          disabled={loading}
+          disabled={loading || confirmDisabled}
           style={
             tone === "danger"
               ? {
